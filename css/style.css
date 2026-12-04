@@ -6067,5 +6067,129 @@
       }
     }
 
+    /* ==================== AVALIAÇÃO 1-5 ESTRELAS NO QR CODE & DASHBOARD ==================== */
+    .aval-qr-box {
+      margin-top: 16px;
+    }
+    .aval-form-card, .aval-done-card {
+      background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
+      border: 1.5px solid #fde68a;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+    .aval-done-card {
+      background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
+      border-color: #86efac;
+    }
+    .aval-form-title {
+      font-family: var(--font-heading);
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #0b1324;
+      margin-bottom: 4px;
+    }
+    .aval-form-sub {
+      font-size: 0.78rem;
+      color: #475569;
+      margin-bottom: 10px;
+    }
+    .aval-stars-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .aval-star-btn {
+      background: transparent;
+      border: none;
+      font-size: 2rem;
+      line-height: 1;
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: transform 0.15s ease, color 0.15s ease;
+      padding: 2px 4px;
+    }
+    .aval-star-btn.lit {
+      color: #f59e0b;
+      text-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+    }
+    .aval-star-btn:hover {
+      transform: scale(1.18);
+    }
+    .aval-nota-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #b45309;
+      margin-bottom: 10px;
+    }
+    .aval-comment-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.82rem;
+      outline: none;
+      background: #ffffff;
+    }
+    .aval-comment-input:focus {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+    }
+    .aval-done-stars {
+      font-size: 1.45rem;
+      color: #f59e0b;
+      margin: 4px 0;
+    }
+    .aval-done-stars span {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #0b1324;
+    }
+    .aval-done-comment {
+      font-size: 0.82rem;
+      font-style: italic;
+      color: #334155;
+      margin-top: 4px;
+    }
+    .dash-aval-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 18px;
+      margin-top: 8px;
+    }
+    @media (max-width: 820px) {
+      .dash-aval-grid { grid-template-columns: 1fr; }
+    }
+    .aval-rank-row {
+      margin-bottom: 10px;
+    }
+    .aval-rank-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #0b1324;
+      margin-bottom: 4px;
+    }
+    .aval-rank-bar {
+      height: 8px;
+      background: #fef3c7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .aval-rank-bar div {
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #d97706);
+      border-radius: 999px;
+    }
+    .aval-recent-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+    }
+
     #laudo-print-area { display: none; }
   

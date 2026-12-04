@@ -5216,6 +5216,7 @@
       localStorage.setItem('klimatek_contratos_pmoc_db', '[]');
       localStorage.setItem('klimatek_estoque_db', '[]');
       localStorage.setItem('klimatek_estoque_mov_db', '[]');
+      localStorage.setItem('klimatek_avaliacoes_db', '[]');
 
       if (typeof enviarTudoParaNuvem === 'function' && obterConfigNuvem()) {
         enviarTudoParaNuvem(true);
@@ -5242,7 +5243,8 @@
       'klimatek_emergencias_db',
       'klimatek_contratos_pmoc_db',
       'klimatek_estoque_db',
-      'klimatek_estoque_mov_db'
+      'klimatek_estoque_mov_db',
+      'klimatek_avaliacoes_db'
     ];
     let cloudSyncInterval = null;
     let cloudUltimaSinc = '';
@@ -5660,6 +5662,7 @@
     ============================================================ */
     function renderizarDashboardGerencial() {
       if (typeof renderizarEmergenciasNoDashboard === 'function') renderizarEmergenciasNoDashboard();
+      if (typeof renderizarAvaliacoesNoDashboard === 'function') renderizarAvaliacoesNoDashboard();
       const osList  = obterListaOS();
       const crmList = obterListaCRM();
       const orcList = obterListaOrcamentos();
@@ -7319,7 +7322,7 @@
 
     // Escuta instantânea entre abas no mesmo computador/dispositivo
     window.addEventListener('storage', (ev) => {
-      if (ev.key === 'klimatek_emergencias_db' || ev.key === 'klimatek_os_db') {
+      if (ev.key === 'klimatek_emergencias_db' || ev.key === 'klimatek_os_db' || ev.key === 'klimatek_avaliacoes_db') {
         if (!tecnicoLogado) return;
         renderizarQuadroOS();
         if (typeof renderizarAgendaTecnicos === 'function') renderizarAgendaTecnicos();
@@ -7946,7 +7949,186 @@
         sigWrap.style.display = 'none';
       }
 
+      if (typeof renderizarBoxAvaliacaoLaudo === 'function') renderizarBoxAvaliacaoLaudo(laudo);
       abrirModal('modal-ver-laudo');
+    }
+
+    /* ============================================================
+       AVALIAÇÃO DO ATENDIMENTO (1 A 5 ESTRELAS) VIA QR CODE + RANKING
+    ============================================================ */
+    let notaEstrelaSelecionada = 5;
+
+    function inicializarBancoAvaliacoes() {
+      if (localStorage.getItem('klimatek_modo_producao') === 'true') return;
+      if (!localStorage.getItem('klimatek_avaliacoes_db')) {
+        const seedAval = [
+          {
+            id: 'AVAL-101',
+            laudoNum: 'KTK-2024-892110',
+            cliente: 'Nexus Tech Brasil',
+            tecnico: 'Ana Ferreira',
+            nota: 5,
+            comentario: 'Higienização impecável no CPD, equipe super pontual e laudo PMOC entregue na hora!',
+            dataHora: new Date().toLocaleDateString('pt-BR')
+          },
+          {
+            id: 'AVAL-102',
+            laudoNum: 'OS-2024-101',
+            cliente: 'Roberto Mendes',
+            tecnico: 'Carlos Oliveira',
+            nota: 5,
+            comentario: 'Instalação muito limpa, sem sujeira, explicou tudo certinho e deixou o QR Code na máquina.',
+            dataHora: new Date().toLocaleDateString('pt-BR')
+          }
+        ];
+        localStorage.setItem('klimatek_avaliacoes_db', JSON.stringify(seedAval));
+      }
+    }
+
+    function obterAvaliacoes() {
+      inicializarBancoAvaliacoes();
+      try { return JSON.parse(localStorage.getItem('klimatek_avaliacoes_db') || '[]'); } catch (e) { return []; }
+    }
+
+    function salvarAvaliacoes(lista) {
+      localStorage.setItem('klimatek_avaliacoes_db', JSON.stringify(lista));
+      if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_avaliacoes_db', lista);
+    }
+
+    function selecionarEstrelaAvaliacao(n) {
+      notaEstrelaSelecionada = Number(n);
+      const legendas = {
+        1: '1/5 — Precisa melhorar muito',
+        2: '2/5 — Abaixo do esperado',
+        3: '3/5 — Atendimento regular',
+        4: '4/5 — Muito bom!',
+        5: '5/5 — Excelente atendimento!'
+      };
+      document.querySelectorAll('#aval-stars-row .aval-star-btn').forEach((btn, i) => {
+        btn.classList.toggle('lit', (i + 1) <= notaEstrelaSelecionada);
+      });
+      const lbl = document.getElementById('aval-nota-label');
+      if (lbl) lbl.textContent = legendas[notaEstrelaSelecionada] || '';
+    }
+
+    function renderizarBoxAvaliacaoLaudo(laudo) {
+      const box = document.getElementById('view-avaliacao-box');
+      if (!box || !laudo) return;
+      const chaveLaudo = laudo.numLaudo || laudo.id || 'LAUDO';
+      const existente = obterAvaliacoes().find(a => a.laudoNum === chaveLaudo);
+
+      if (existente) {
+        const estrelas = '★'.repeat(existente.nota) + '☆'.repeat(5 - existente.nota);
+        box.innerHTML = `
+          <div class="aval-done-card">
+            <div style="font-size:0.78rem;font-weight:800;color:#15803d;text-transform:uppercase;letter-spacing:0.05em;">✅ Avaliação Registrada — Obrigado!</div>
+            <div class="aval-done-stars">${estrelas} <span>(${existente.nota}/5)</span></div>
+            ${existente.comentario ? `<div class="aval-done-comment">"${escHtml(existente.comentario)}"</div>` : ''}
+            <div style="font-size:0.72rem;color:#64748b;margin-top:4px;">Técnico avaliado: <strong>${escHtml(existente.tecnico || laudo.tecnico || 'Equipe KLIMATEK')}</strong> • ${escHtml(existente.dataHora)}</div>
+          </div>
+        `;
+        return;
+      }
+
+      notaEstrelaSelecionada = 5;
+      box.innerHTML = `
+        <div class="aval-form-card">
+          <div class="aval-form-title">⭐ Como foi o atendimento da KLIMATEK?</div>
+          <div class="aval-form-sub">Avalie o serviço realizado por <strong>${escHtml(laudo.tecnico || laudo.tecnicoNome || 'nossa equipe')}</strong> em 1 toque:</div>
+          <div class="aval-stars-row" id="aval-stars-row">
+            ${[1,2,3,4,5].map(n => `<button type="button" class="aval-star-btn lit" onclick="selecionarEstrelaAvaliacao(${n})" aria-label="${n} estrelas">★</button>`).join('')}
+          </div>
+          <div id="aval-nota-label" class="aval-nota-label">5/5 — Excelente atendimento!</div>
+          <input type="text" id="aval-comentario-input" class="aval-comment-input" maxlength="220" placeholder="Deixe um elogio ou sugestão (opcional)..." />
+          <button type="button" class="btn-emitir" style="width:100%;margin-top:10px;padding:10px;font-size:0.86rem;" onclick="enviarAvaliacaoLaudo()">
+            ⭐ Enviar Minha Avaliação
+          </button>
+        </div>
+      `;
+    }
+
+    function enviarAvaliacaoLaudo() {
+      const laudo = laudoVisualizadoAtual;
+      if (!laudo) return;
+      const chaveLaudo = laudo.numLaudo || laudo.id || 'LAUDO';
+      const comentario = (document.getElementById('aval-comentario-input')?.value || '').trim();
+
+      const lista = obterAvaliacoes();
+      const novaAval = {
+        id: 'AVAL-' + String(Date.now()).slice(-5),
+        laudoNum: chaveLaudo,
+        cliente: laudo.cliente || 'Cliente KLIMATEK',
+        tecnico: laudo.tecnico || laudo.tecnicoNome || 'Equipe KLIMATEK',
+        nota: notaEstrelaSelecionada || 5,
+        comentario,
+        dataHora: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      };
+      lista.unshift(novaAval);
+      salvarAvaliacoes(lista);
+      renderizarBoxAvaliacaoLaudo(laudo);
+      if (typeof renderizarAvaliacoesNoDashboard === 'function') renderizarAvaliacoesNoDashboard();
+    }
+
+    function renderizarAvaliacoesNoDashboard() {
+      const box = document.getElementById('dash-avaliacoes-box');
+      const badge = document.getElementById('dash-aval-resumo-badge');
+      if (!box) return;
+      const lista = obterAvaliacoes();
+
+      if (lista.length === 0) {
+        if (badge) badge.textContent = 'Sem avaliações ainda';
+        box.innerHTML = `<div style="font-size:0.82rem;color:#64748b;padding:10px 0;">Quando os clientes escanearem o QR Code do laudo e avaliarem o serviço, o ranking da equipe aparecerá aqui automaticamente.</div>`;
+        return;
+      }
+
+      const mediaGeral = (lista.reduce((s, a) => s + Number(a.nota || 0), 0) / lista.length).toFixed(1);
+      if (badge) badge.textContent = `★ ${mediaGeral} / 5.0 (${lista.length} ${lista.length === 1 ? 'avaliação' : 'avaliações'})`;
+
+      // Agrupar ranking por técnico
+      const mapaTec = {};
+      lista.forEach(a => {
+        const nome = a.tecnico || 'Equipe KLIMATEK';
+        if (!mapaTec[nome]) mapaTec[nome] = { nome, soma: 0, qtd: 0 };
+        mapaTec[nome].soma += Number(a.nota || 0);
+        mapaTec[nome].qtd += 1;
+      });
+      const ranking = Object.values(mapaTec)
+        .map(t => ({ ...t, media: t.soma / t.qtd }))
+        .sort((a, b) => b.media - a.media || b.qtd - a.qtd);
+
+      box.innerHTML = `
+        <div class="dash-aval-grid">
+          <div class="dash-aval-ranking">
+            <div style="font-size:0.75rem;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:8px;">🏆 Ranking de Satisfação por Técnico</div>
+            ${ranking.map((r, idx) => {
+              const pct = Math.round((r.media / 5) * 100);
+              return `
+                <div class="aval-rank-row">
+                  <div class="aval-rank-top">
+                    <span><strong>#${idx + 1} ${escHtml(r.nome)}</strong> <small style="color:#64748b;">(${r.qtd} ${r.qtd === 1 ? 'avaliação' : 'avaliações'})</small></span>
+                    <strong style="color:#b45309;">★ ${r.media.toFixed(1)}</strong>
+                  </div>
+                  <div class="aval-rank-bar"><div style="width:${pct}%;"></div></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="dash-aval-recent">
+            <div style="font-size:0.75rem;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:8px;">💬 Últimas Avaliações Recebidas</div>
+            ${lista.slice(0, 4).map(a => `
+              <div class="aval-recent-item">
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <strong>${escHtml(a.cliente)}</strong>
+                  <span style="color:#d97706;font-weight:800;">${'★'.repeat(a.nota)}${'☆'.repeat(5 - a.nota)}</span>
+                </div>
+                ${a.comentario ? `<div style="font-size:0.78rem;color:#334155;margin:3px 0;">"${escHtml(a.comentario)}"</div>` : ''}
+                <div style="font-size:0.71rem;color:#64748b;">👷 ${escHtml(a.tecnico)} • Ref: ${escHtml(a.laudoNum)} • ${escHtml(a.dataHora)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
     }
 
     // Auto-detectar QR Code lido pelo celular (URL com ?cloud=..., ?cliente=..., ?laudo=..., ?os=... ou ?d=...)

@@ -1887,6 +1887,15 @@
             <div class="dash-bar-list" id="dash-chart-servicos"></div>
           </div>
         </div>
+
+        <!-- Satisfação dos Clientes & Ranking de Técnicos (Avaliações via QR Code) -->
+        <div class="dash-card" style="margin-top:16px;">
+          <div class="dash-card-title">
+            <span>⭐ Satisfação dos Clientes &amp; Ranking da Equipe (QR Code)</span>
+            <span id="dash-aval-resumo-badge" style="font-size:0.74rem;color:#b45309;font-weight:800;background:#fef3c7;padding:3px 10px;border-radius:999px;">—</span>
+          </div>
+          <div id="dash-avaliacoes-box"></div>
+        </div>
       </div>
 
       <!-- ================= ABA 8: AGENDA / CALENDÁRIO VISUAL DOS TÉCNICOS ================= -->
@@ -2645,6 +2654,9 @@
           <img id="view-assinatura-img" src="" alt="Assinatura do Cliente" style="max-height:85px;margin:0 auto;display:block;" />
         </div>
       </div>
+
+      <!-- Avaliação do Atendimento pelo Cliente (1 a 5 Estrelas via QR Code) -->
+      <div id="view-avaliacao-box" class="aval-qr-box"></div>
 
       <div class="laudo-actions" style="margin-top:20px;flex-direction:column;gap:8px;">
         <button class="btn-action-qr btn-emergencia-qr" style="width:100%;padding:14px;font-size:0.94rem;" onclick="abrirModalEmergenciaCliente()">
