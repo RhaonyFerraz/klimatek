@@ -6386,5 +6386,158 @@
       color: #0369a1;
     }
 
+    /* ==================== BOTÃO FLUTUANTE WHATSAPP INTELIGENTE ==================== */
+    .wa-smart-wrap {
+      position: fixed;
+      right: 22px;
+      bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+      z-index: 950;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .wa-smart-trigger {
+      position: relative !important;
+      right: auto !important;
+      bottom: auto !important;
+      border: none;
+      cursor: pointer;
+    }
+    .wa-badge-dot {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45);
+    }
+    .wa-smart-menu {
+      width: 318px;
+      max-width: calc(100vw - 28px);
+      background: #ffffff;
+      border-radius: 18px;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      box-shadow: 0 20px 52px rgba(11, 19, 36, 0.28);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(14px) scale(0.95);
+      pointer-events: none;
+      visibility: hidden;
+      transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .wa-smart-menu.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      visibility: visible;
+    }
+    .wa-smart-head {
+      background: linear-gradient(135deg, #0b1324 0%, #0f294a 100%);
+      color: #ffffff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .wa-smart-brand {
+      font-family: var(--font-heading);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .wa-smart-online {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: #bbf7d0;
+      margin-top: 2px;
+    }
+    .wa-online-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+    .wa-smart-close {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #e2e8f0;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .wa-smart-close:hover { background: rgba(255, 255, 255, 0.24); }
+    .wa-smart-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: #f8fafc;
+    }
+    .wa-smart-prompt {
+      font-size: 0.78rem;
+      color: #334155;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 2px;
+    }
+    .wa-smart-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .wa-smart-opt:hover {
+      border-color: #25d366;
+      background: #f0fdf4;
+      transform: translateX(3px);
+    }
+    .wa-smart-opt > span {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .wa-smart-opt strong {
+      display: block;
+      font-size: 0.81rem;
+      color: #0b1324;
+      line-height: 1.2;
+    }
+    .wa-smart-opt small {
+      display: block;
+      font-size: 0.7rem;
+      color: #64748b;
+      margin-top: 1px;
+    }
+    @media (max-width: 560px) {
+      .wa-smart-wrap {
+        right: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
     #laudo-print-area { display: none; }
   

@@ -8565,4 +8565,34 @@
 
       atualizarCinema();
     })();
+
+    /* ============================================================
+       BOTÃO FLUTUANTE DE WHATSAPP INTELIGENTE (MENU POR ASSUNTO)
+    ============================================================ */
+    const KLIMATEK_WHATSAPP_OFICIAL = '5511999999999';
+
+    function alternarMenuWhatsApp(forcarEstado) {
+      const menu = document.getElementById('wa-smart-menu');
+      if (!menu) return;
+      if (typeof forcarEstado === 'boolean') {
+        menu.classList.toggle('open', forcarEstado);
+      } else {
+        menu.classList.toggle('open');
+      }
+    }
+
+    function abrirWhatsAppAssunto(assunto) {
+      const msg = `Olá *KLIMATEK Climatização*! ❄️\nVim pelo site e gostaria de falar sobre: *${assunto}*.\nPode me atender por aqui?`;
+      const url = `https://wa.me/${KLIMATEK_WHATSAPP_OFICIAL}?text=${encodeURIComponent(msg)}`;
+      alternarMenuWhatsApp(false);
+      window.open(url, '_blank', 'noopener');
+    }
+
+    document.addEventListener('click', (ev) => {
+      const wrap = document.getElementById('wa-smart-widget');
+      const menu = document.getElementById('wa-smart-menu');
+      if (wrap && menu && menu.classList.contains('open') && !wrap.contains(ev.target)) {
+        menu.classList.remove('open');
+      }
+    });
   
