@@ -7,5 +7,15 @@
   },
   "assets": {
     "directory": "."
-  }
+  },
+  "routes": [
+    {
+      "pattern": "klimatek.com.br",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.klimatek.com.br",
+      "custom_domain": true
+    }
+  ]
 }
