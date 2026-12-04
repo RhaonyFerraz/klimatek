@@ -1,15 +1,17 @@
 /* KLIMATEK Pro — Service Worker (Exclusivo Equipe Técnica & Gerência) */
-const CACHE_NAME = 'klimatek-pro-v2';
+const CACHE_NAME = 'klimatek-pro-v9';
 const APP_SHELL = [
   './',
   './index.html',
+  './css/style.css',
+  './js/app.js',
   './site.webmanifest',
   './img/favicon-klimatek.svg',
   './img/favicon-klimatek-32.png',
   './img/favicon-klimatek-192.png',
   './img/favicon-klimatek-512.png',
   './img/apple-touch-icon.png',
-  './img/Logo%203D%20KlimaTek%20com%20Swooshes%20Azuis.png'
+  './img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png'
 ];
 
 self.addEventListener('install', (event) => {
