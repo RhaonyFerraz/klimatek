@@ -8773,6 +8773,7 @@
     }
 
     function abrirWhatsAppAssunto(assunto) {
+      try { if (typeof gtag === 'function') gtag('event', 'clique_whatsapp', { assunto }); } catch (e) {}
       const msg = `Olá *KLIMATEK Climatização*! ❄️\nVim pelo site e gostaria de falar sobre: *${assunto}*.\nPode me atender por aqui?`;
       const url = `https://wa.me/${KLIMATEK_WHATSAPP_OFICIAL}?text=${encodeURIComponent(msg)}`;
       alternarMenuWhatsApp(false);
