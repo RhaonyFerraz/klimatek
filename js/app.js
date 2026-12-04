@@ -4990,7 +4990,10 @@
       const panel = document.getElementById('eq-panel-' + sub);
       if (panel) panel.classList.add('active');
       if (sub === 'backup') atualizarResumoBackup();
-      if (sub === 'nuvem') atualizarIndicadoresNuvem();
+      if (sub === 'nuvem') {
+        atualizarIndicadoresNuvem();
+        if (typeof atualizarStatusServidorFotos === 'function') atualizarStatusServidorFotos();
+      }
       if (sub === 'auditoria') renderizarLogAuditoria();
     }
 
@@ -6571,28 +6574,113 @@
       document.querySelectorAll('.laudo-chk').forEach(chk => { chk.checked = !!marcar; });
     }
 
+    function obterConfigServidorFotos() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem('klimatek_vps_fotos_cfg') || 'null');
+        return (cfg && cfg.url) ? cfg : null;
+      } catch (e) { return null; }
+    }
+
+    function atualizarStatusServidorFotos() {
+      const cfg = obterConfigServidorFotos();
+      const badge = document.getElementById('vps-fotos-status-badge');
+      const uEl = document.getElementById('vps-fotos-url');
+      const kEl = document.getElementById('vps-fotos-key');
+      if (cfg) {
+        if (uEl && !uEl.value) uEl.value = cfg.url;
+        if (kEl && !kEl.value && cfg.key) kEl.value = cfg.key;
+        if (badge) {
+          badge.style.background = '#dcfce7';
+          badge.style.color = '#15803d';
+          badge.textContent = '🟢 VPS de Fotos Ativo';
+        }
+      } else if (badge) {
+        badge.style.background = '#f1f5f9';
+        badge.style.color = '#475569';
+        badge.textContent = '💾 Modo Compacto (Base64)';
+      }
+    }
+
+    async function salvarServidorFotosVPS() {
+      const rawUrl = (document.getElementById('vps-fotos-url')?.value || '').trim().replace(/\/+$/, '');
+      const key = (document.getElementById('vps-fotos-key')?.value || '').trim();
+      if (!rawUrl || !/^https:\/\//i.test(rawUrl)) {
+        alert('Informe uma URL HTTPS válida do seu servidor de fotos (ex.: https://fotos.seudominio.com.br).');
+        return;
+      }
+      try {
+        const res = await fetch(`${rawUrl}/health`, { method: 'GET' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error('Resposta inválida do servidor');
+        localStorage.setItem('klimatek_vps_fotos_cfg', JSON.stringify({ url: rawUrl, key }));
+        atualizarStatusServidorFotos();
+        if (typeof registrarAuditoria === 'function') registrarAuditoria('VPS_FOTOS_CONECTADO', rawUrl);
+        alert(`✅ Servidor de Fotos VPS conectado!\n\n📸 Fotos já armazenadas no VPS: ${data.fotosArmazenadas || 0}\nTodas as próximas fotos dos laudos PMOC serão salvas em alta qualidade direto no seu VPS!`);
+      } catch (err) {
+        alert(`❌ Não foi possível conectar em ${rawUrl}/health.\n\nVerifique se o serviço klimatek-fotos está rodando no VPS com HTTPS ativo.\nDetalhe: ${err.message}`);
+      }
+    }
+
+    function desconectarServidorFotosVPS() {
+      if (!confirm('Desconectar o Servidor de Fotos VPS? As fotos voltarão a ser salvas em modo compacto Base64.')) return;
+      localStorage.removeItem('klimatek_vps_fotos_cfg');
+      const uEl = document.getElementById('vps-fotos-url');
+      const kEl = document.getElementById('vps-fotos-key');
+      if (uEl) uEl.value = '';
+      if (kEl) kEl.value = '';
+      atualizarStatusServidorFotos();
+    }
+
+    async function enviarFotoParaVPSSeAtivo(dataUrl, slot) {
+      const cfg = obterConfigServidorFotos();
+      if (!cfg || !cfg.url) return dataUrl;
+      try {
+        const osRef = document.getElementById('l-os')?.value || ('slot' + slot);
+        const res = await fetch(`${cfg.url}/api/upload-foto`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-KlimaTek-Key': cfg.key || ''
+          },
+          body: JSON.stringify({ dataUrl, laudo: osRef })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (json && json.ok && json.url) return json.url;
+      } catch (err) {
+        console.warn('Upload VPS indisponível, usando fallback compacto:', err);
+      }
+      return dataUrl;
+    }
+
     function carregarFotoLaudo(slot, inputEl) {
       const file = inputEl.files?.[0];
       if (!file) return;
+      const temVPS = !!obterConfigServidorFotos();
       const reader = new FileReader();
       reader.onload = function(ev) {
         const img = new Image();
-        img.onload = function() {
-          // Redimensiona e comprime para JPEG leve (~40-80 KB)
-          const maxW = 640;
+        img.onload = async function() {
+          // Alta qualidade (1080px) quando VPS 100GB está ativo; compacto (640px) no modo Base64
+          const maxW = temVPS ? 1080 : 640;
+          const qual = temVPS ? 0.82 : 0.72;
           const scale = img.width > maxW ? (maxW / img.width) : 1;
           const cv = document.createElement('canvas');
           cv.width  = Math.round(img.width * scale);
           cv.height = Math.round(img.height * scale);
           const ctx = cv.getContext('2d');
           ctx.drawImage(img, 0, 0, cv.width, cv.height);
-          const dataUrl = cv.toDataURL('image/jpeg', 0.72);
+          const dataUrl = cv.toDataURL('image/jpeg', qual);
 
-          fotosLaudoTemp[slot] = dataUrl;
           const prev = document.getElementById('preview-foto-laudo-' + slot);
           const btnRem = document.getElementById('btn-rem-foto-' + slot);
           if (prev) { prev.src = dataUrl; prev.classList.add('show'); }
           if (btnRem) btnRem.style.display = 'inline-flex';
+
+          // Envia para o VPS de 100 GB (salva apenas o link HTTPS leve no laudo!)
+          const urlFinal = await enviarFotoParaVPSSeAtivo(dataUrl, slot);
+          fotosLaudoTemp[slot] = urlFinal;
         };
         img.src = ev.target.result;
       };

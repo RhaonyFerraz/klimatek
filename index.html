@@ -1898,6 +1898,31 @@
             </div>
           </div>
 
+          <!-- Servidor Dedicado de Fotos dos Laudos (VPS Hostinger 100 GB) -->
+          <div style="margin-top:16px;background:#ffffff;border:1.5px solid #bae6fd;border-radius:12px;padding:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <div>
+                <div style="font-family:var(--font-heading);font-size:0.88rem;font-weight:800;color:#0b1324;">📸 Servidor de Fotos dos Laudos (VPS 100 GB)</div>
+                <div style="font-size:0.76rem;color:#475569;">Armazene milhares de fotos de laudos PMOC em alta qualidade no seu VPS Hostinger — o Firebase guarda só o link leve!</div>
+              </div>
+              <span id="vps-fotos-status-badge" style="font-size:0.72rem;font-weight:800;padding:4px 10px;border-radius:999px;background:#f1f5f9;color:#475569;">💾 Modo Compacto (Base64)</span>
+            </div>
+            <div class="laudo-grid">
+              <div class="laudo-field">
+                <label for="vps-fotos-url" style="color:#0284c7;font-weight:700;">URL do Servidor de Fotos (HTTPS)</label>
+                <input type="url" id="vps-fotos-url" placeholder="https://fotos.seudominio.com.br" />
+              </div>
+              <div class="laudo-field">
+                <label for="vps-fotos-key">Chave Secreta de Upload (X-KlimaTek-Key)</label>
+                <input type="password" id="vps-fotos-key" placeholder="Chave definida no seu VPS" />
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+              <button type="button" class="crm-action-btn primary" onclick="salvarServidorFotosVPS()">🔗 Testar &amp; Salvar Servidor de Fotos</button>
+              <button type="button" class="crm-action-btn danger" onclick="desconectarServidorFotosVPS()">Desconectar VPS Fotos</button>
+            </div>
+          </div>
+
           <!-- Guia Rápido de 2 minutos -->
           <div class="cloud-guide-box">
             <strong style="color:#0b1324;">🚀 Como criar seu Banco na Nuvem GRATUITO (em 2 minutos):</strong>
