@@ -7957,8 +7957,247 @@
         sigWrap.style.display = 'none';
       }
 
+      if (typeof renderizarGarantiaETimelineMaquina === 'function') renderizarGarantiaETimelineMaquina(laudo);
       if (typeof renderizarBoxAvaliacaoLaudo === 'function') renderizarBoxAvaliacaoLaudo(laudo);
       abrirModal('modal-ver-laudo');
+    }
+
+    /* ============================================================
+       COMPROVANTE DE GARANTIA & HISTÓRICO DA MÁQUINA EM LINHA DO TEMPO
+    ============================================================ */
+    function coletarEventosTimelineMaquina(laudo) {
+      const eventos = [];
+      const cliLower = String(laudo.cliente || '').trim().toLowerCase();
+      const marcaLower = String(laudo.marca || '').trim().toLowerCase();
+      const movsEst = (typeof obterMovimentosEstoque === 'function') ? obterMovimentosEstoque() : [];
+
+      // 1. Laudos salvos no banco para o mesmo cliente/equipamento
+      let laudosObj = {};
+      try { laudosObj = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}'); } catch (e) {}
+      Object.values(laudosObj).forEach(item => {
+        if (!item || !item.cliente) return;
+        const mesmoCli = String(item.cliente).trim().toLowerCase() === cliLower;
+        const mesmaMaq = !marcaLower || !item.marca || String(item.marca).trim().toLowerCase() === marcaLower;
+        if (mesmoCli && mesmaMaq) {
+          const refOS = item.os || item.id || '';
+          const pecas = movsEst.filter(m => m.osId && refOS && m.osId === refOS);
+          eventos.push({
+            chave: item.numLaudo || refOS || ('L-' + eventos.length),
+            tipo: 'laudo',
+            dataOrd: item.dataServISO || item.dataAgendada || '',
+            dataLabel: item.dataServFmt || (item.dataAgendada ? formatarDataBR(item.dataAgendada) : 'Registrado'),
+            titulo: item.tipoServ || 'Atendimento Técnico & Laudo',
+            ref: item.numLaudo || refOS,
+            tecnico: item.tecnico || item.tecnicoNome || 'Equipe KLIMATEK',
+            desc: item.desc || 'Atendimento técnico concluído dentro dos padrões KLIMATEK.',
+            pecas: pecas.map(p => `${p.qtd} ${p.unidade} ${p.itemNome}`),
+            atual: (item.numLaudo && laudo.numLaudo && item.numLaudo === laudo.numLaudo)
+          });
+        }
+      });
+
+      // 2. Ordens de Serviço do mesmo cliente/equipamento que ainda não estejam na lista
+      const listaOS = (typeof obterListaOS === 'function') ? obterListaOS() : [];
+      listaOS.forEach(os => {
+        if (!os || !os.cliente) return;
+        const mesmoCli = String(os.cliente).trim().toLowerCase() === cliLower;
+        const mesmaMaq = !marcaLower || !os.marca || String(os.marca).trim().toLowerCase() === marcaLower;
+        if (mesmoCli && mesmaMaq) {
+          const jaTem = eventos.some(ev => ev.ref === os.id || (os.numLaudo && ev.ref === os.numLaudo));
+          if (!jaTem) {
+            const pecas = movsEst.filter(m => m.osId === os.id);
+            const tempoCampo = (os.checkinHora && os.checkoutHora) ? ` • Em campo: ${os.checkinHora}–${os.checkoutHora}` : '';
+            eventos.push({
+              chave: os.id,
+              tipo: 'os',
+              dataOrd: os.dataAgendada || '',
+              dataLabel: os.dataAgendada ? formatarDataBR(os.dataAgendada) : (os.dataServFmt || 'Agendado'),
+              titulo: os.tipoServ || 'Ordem de Serviço',
+              ref: os.id,
+              tecnico: (os.tecnicoNome || 'Equipe KLIMATEK') + tempoCampo,
+              desc: os.desc || 'Serviço registrado na agenda técnica KLIMATEK.',
+              pecas: pecas.map(p => `${p.qtd} ${p.unidade} ${p.itemNome}`),
+              status: os.status,
+              atual: (os.id && laudo.id && os.id === laudo.id)
+            });
+          }
+        }
+      });
+
+      // Garante que o laudo atual sempre esteja na linha do tempo
+      if (eventos.length === 0) {
+        const refOS = laudo.os || laudo.id || '';
+        const pecas = movsEst.filter(m => m.osId && refOS && m.osId === refOS);
+        eventos.push({
+          chave: laudo.numLaudo || refOS || 'ATUAL',
+          tipo: 'laudo',
+          dataOrd: laudo.dataServISO || laudo.dataAgendada || obterHojeISO(),
+          dataLabel: laudo.dataServFmt || formatarDataBR(obterHojeISO()),
+          titulo: laudo.tipoServ || 'Atendimento Técnico KLIMATEK',
+          ref: laudo.numLaudo || refOS || 'KTK',
+          tecnico: laudo.tecnico || laudo.tecnicoNome || 'Equipe KLIMATEK',
+          desc: laudo.desc || 'Serviço executado com garantia digital KLIMATEK.',
+          pecas: pecas.map(p => `${p.qtd} ${p.unidade} ${p.itemNome}`),
+          atual: true
+        });
+      }
+
+      eventos.sort((a, b) => String(b.dataOrd || '').localeCompare(String(a.dataOrd || '')));
+      return eventos;
+    }
+
+    function renderizarGarantiaETimelineMaquina(laudo) {
+      const garBox = document.getElementById('view-garantia-card');
+      const tlBox  = document.getElementById('view-timeline-maquina');
+      if (!laudo) return;
+
+      // 1. Comprovante Visual de Garantia
+      if (garBox) {
+        const codAuth = laudo.numLaudo || laudo.id || 'KTK-AUTH';
+        const dataInicio = laudo.dataServFmt || (laudo.dataAgendada ? formatarDataBR(laudo.dataAgendada) : formatarDataBR(obterHojeISO()));
+        const dataFim = laudo.dataFimFmt || '90 dias a partir da conclusão';
+        const isAtiva = laudo.status !== 'cancelado';
+        const proxPrev = laudo.pmocProxData ? formatarDataBR(laudo.pmocProxData) : formatarDataBR(somarDiasISO(laudo.dataAgendada || obterHojeISO(), 180));
+
+        garBox.innerHTML = `
+          <div class="gar-card-head">
+            <div>
+              <div class="gar-card-kicker">🛡️ COMPROVANTE DIGITAL DE GARANTIA</div>
+              <div class="gar-card-title">${isAtiva ? '✅ Garantia Oficial KLIMATEK Ativa' : '⚠️ Verificar Vigência'}</div>
+            </div>
+            <span class="gar-auth-pill">Cód: ${escHtml(codAuth)}</span>
+          </div>
+          <div class="gar-card-meta">
+            <div><span>Equipamento</span><strong>${escHtml(laudo.marca || 'Ar-Condicionado')} ${laudo.modelo && laudo.modelo !== '—' ? escHtml(laudo.modelo) : ''} ${laudo.btu && laudo.btu !== '—' ? '• ' + escHtml(laudo.btu) : ''}</strong></div>
+            <div><span>Data do Serviço</span><strong>${escHtml(dataInicio)}</strong></div>
+            <div><span>Validade da Garantia</span><strong style="color:#15803d;">${escHtml(dataFim)}</strong></div>
+            <div><span>Próx. Preventiva Sugerida</span><strong style="color:#0369a1;">${escHtml(proxPrev)}</strong></div>
+          </div>
+          <div class="gar-card-foot">
+            <span>Cobertura de mão de obra e peças aplicadas conforme laudo técnico.</span>
+            <button type="button" class="gar-print-btn" onclick="imprimirComprovanteGarantiaPDF()">🧾 Imprimir Comprovante</button>
+          </div>
+        `;
+      }
+
+      // 2. Linha do Tempo do Histórico da Máquina
+      if (tlBox) {
+        const eventos = coletarEventosTimelineMaquina(laudo);
+        tlBox.style.display = 'block';
+        tlBox.innerHTML = `
+          <div class="maq-tl-header">
+            <div>
+              <div class="maq-tl-title">📜 Histórico da Máquina em Linha do Tempo</div>
+              <div class="maq-tl-sub">Registro completo de visitas, manutenções, peças aplicadas e laudos desta máquina.</div>
+            </div>
+            <span class="maq-tl-count">${eventos.length} ${eventos.length === 1 ? 'registro' : 'registros'}</span>
+          </div>
+          <div class="maq-tl-list">
+            ${eventos.map(ev => `
+              <div class="maq-tl-item ${ev.atual ? 'is-current' : ''}">
+                <div class="maq-tl-dot"></div>
+                <div class="maq-tl-content">
+                  <div class="maq-tl-row-top">
+                    <strong>${escHtml(ev.titulo)}</strong>
+                    <span class="maq-tl-date">📅 ${escHtml(ev.dataLabel)}</span>
+                  </div>
+                  <div class="maq-tl-meta">
+                    <span>🔖 ${escHtml(ev.ref)}</span>
+                    <span>👷 ${escHtml(ev.tecnico)}</span>
+                    ${ev.atual ? '<span class="maq-tl-now">Laudo Atual</span>' : ''}
+                  </div>
+                  <div class="maq-tl-desc">${escHtml(ev.desc)}</div>
+                  ${ev.pecas && ev.pecas.length > 0 ? `
+                    <div class="maq-tl-pecas">📦 <strong>Peças / Materiais:</strong> ${escHtml(ev.pecas.join(' • '))}</div>
+                  ` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function imprimirComprovanteGarantiaPDF() {
+      const L = laudoVisualizadoAtual;
+      if (!L) return;
+      const eventos = coletarEventosTimelineMaquina(L);
+      const codAuth = L.numLaudo || L.id || 'KTK-AUTH';
+      const logoUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png';
+
+      const htmlDoc = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Comprovante de Garantia &amp; Histórico — ${escHtml(codAuth)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 14mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; font-size: 11px; line-height: 1.5; }
+    .hdr { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #0b1324; padding-bottom: 12px; margin-bottom: 16px; }
+    .logo { height: 42px; background: #0b1324; padding: 6px 12px; border-radius: 8px; }
+    .ttl { font-size: 15px; font-weight: 900; color: #0b1324; }
+    .sub { font-size: 10px; color: #475569; }
+    .cert-box { border: 2px solid #16a34a; background: #f0fdf4; border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+    .cert-ttl { font-size: 13px; font-weight: 900; color: #15803d; margin-bottom: 8px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+    h3 { font-size: 12px; color: #0b1324; border-left: 3.5px solid #0284c7; padding-left: 8px; margin: 14px 0 8px; text-transform: uppercase; }
+    .tl-item { border: 1px solid #cbd5e1; border-left: 4px solid #0284c7; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; page-break-inside: avoid; }
+    .tl-top { display: flex; justify-content: space-between; font-weight: 700; color: #0b1324; margin-bottom: 3px; }
+    .tl-meta { font-size: 9.5px; color: #475569; margin-bottom: 4px; }
+    .pecas { margin-top: 4px; font-size: 9.5px; color: #0369a1; font-weight: 700; }
+    .foot { margin-top: 24px; border-top: 1px dashed #cbd5e1; padding-top: 10px; display: flex; justify-content: space-between; font-size: 9.5px; color: #64748b; }
+    @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <img src="${logoUrl}" alt="KLIMATEK" class="logo" />
+      <div>
+        <div class="ttl">COMPROVANTE DE GARANTIA &amp; HISTÓRICO DA MÁQUINA</div>
+        <div class="sub">KLIMATEK Climatização &amp; Sistemas HVAC • Autenticação Digital via QR Code</div>
+      </div>
+    </div>
+    <div style="text-align:right;font-size:10px;">
+      <strong>Código: ${escHtml(codAuth)}</strong><br/>Emitido em ${new Date().toLocaleDateString('pt-BR')}
+    </div>
+  </div>
+
+  <div class="cert-box">
+    <div class="cert-ttl">✅ GARANTIA OFICIAL KLIMATEK VERIFICADA</div>
+    <div class="grid2">
+      <div><strong>Cliente:</strong> ${escHtml(L.cliente || '—')}</div>
+      <div><strong>Equipamento:</strong> ${escHtml(L.marca || 'Ar-Condicionado')} ${L.btu && L.btu !== '—' ? '• ' + escHtml(L.btu) : ''}</div>
+      <div><strong>Serviço Coberto:</strong> ${escHtml(L.tipoServ || '—')}</div>
+      <div><strong>Técnico Responsável:</strong> ${escHtml(L.tecnico || L.tecnicoNome || 'Equipe KLIMATEK')}</div>
+      <div><strong>Data do Atendimento:</strong> ${escHtml(L.dataServFmt || '—')}</div>
+      <div><strong>Validade da Garantia:</strong> ${escHtml(L.dataFimFmt || 'Conforme laudo técnico')}</div>
+    </div>
+  </div>
+
+  <h3>Linha do Tempo de Manutenções &amp; Peças (${eventos.length} registros)</h3>
+  ${eventos.map(ev => `
+    <div class="tl-item">
+      <div class="tl-top"><span>${escHtml(ev.titulo)}</span><span>📅 ${escHtml(ev.dataLabel)}</span></div>
+      <div class="tl-meta">Ref: ${escHtml(ev.ref)} • Técnico: ${escHtml(ev.tecnico)}</div>
+      <div>${escHtml(ev.desc)}</div>
+      ${ev.pecas && ev.pecas.length > 0 ? `<div class="pecas">📦 Peças/Materiais aplicados: ${escHtml(ev.pecas.join(' • '))}</div>` : ''}
+    </div>
+  `).join('')}
+
+  <div class="foot">
+    <span>KLIMATEK Climatização &amp; Sistemas HVAC — Garantia Digital Autenticada</span>
+    <span>Consulte sempre pelo QR Code colado no equipamento</span>
+  </div>
+  <script>window.onload = function(){ setTimeout(() => window.print(), 400); };<\/script>
+</body>
+</html>`;
+      const win = window.open('', '_blank');
+      if (!win) { alert('Permita pop-ups para imprimir o comprovante de garantia.'); return; }
+      win.document.open();
+      win.document.write(htmlDoc);
+      win.document.close();
     }
 
     /* ============================================================
