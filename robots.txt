@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://klimatek.alinebferraz-07.workers.dev/sitemap.xml
+Sitemap: https://klimatek.com.br/sitemap.xml

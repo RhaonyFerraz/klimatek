@@ -304,7 +304,7 @@
 
     // Equipe técnica padrão (APENAS HASH SHA-256 — ZERO SENHAS EM TEXTO PURO — CONTA ADMIN REMOVIDA)
     const TECNICOS_PADRAO = [
-      { usuario: 'rhaony',   senhaHash: '155d21f40886e243564a634dfc46fd3aff459f623a06db89bd8f0bd2ef1289bb', nome: 'Rhaony',          cargo: 'gerente', titulo: 'Gerente Geral',         crea: 'CREA-SP Autorizado', telefone: '(11) 99999-9999', ativo: true },
+      { usuario: 'rhaony',   senhaHash: '155d21f40886e243564a634dfc46fd3aff459f623a06db89bd8f0bd2ef1289bb', nome: 'Rhaony',          cargo: 'gerente', titulo: 'Gerente Geral',         crea: 'CREA-SP Autorizado', telefone: '(11) 99869-5746', ativo: true },
       { usuario: 'tecnico1', senhaHash: '3835a906e0f5b9ebeefdaf862a6097102f1bb2028fc4eecb0b0c95347b139c45', nome: 'Carlos Oliveira', cargo: 'tecnico', titulo: 'Técnico de Instalação', crea: 'NR-10 / NR-35',      telefone: '(11) 98888-1111', ativo: true },
       { usuario: 'tecnico2', senhaHash: 'a6784c4f33dcf27c8c5064dea9f3cd4885cf32bdf3403ac6a29268af30337664', nome: 'Ana Ferreira',    cargo: 'tecnico', titulo: 'Técnica de Manutenção', crea: 'CREA-SP 506912/D',   telefone: '(11) 98888-2222', ativo: true }
     ];
@@ -4690,7 +4690,7 @@
 
   <div class="ftr">
     <img src="${logoAbsUrl}" alt="KlimaTek" style="height:22px;width:auto;" />
-    <div>contato@klimatek.com.br • (11) 9999-9999 • São Paulo - SP</div>
+    <div>contato@klimatek.com.br • (11) 99869-5746 • Itobi - SP • CNPJ 26.265.129/0001-15</div>
   </div>
 </div>
 <script>window.onload = function(){ setTimeout(() => window.print(), 450); };<\/script>
@@ -4942,7 +4942,7 @@
 
   <div class="sig-wrap">
     <div style="font-size:11px;color:#64748b;">
-      São Paulo - SP, ${formatarDataBR(f.data)}<br>
+      Itobi - SP, ${formatarDataBR(f.data)}<br>
       Autenticação digital: <strong>${f.id}</strong>
     </div>
     <div class="sig-col">
@@ -4953,7 +4953,7 @@
 
   <div class="ftr">
     <img src="${logoAbsUrl}" alt="KlimaTek" style="height:20px;width:auto;" />
-    <div>contato@klimatek.com.br • (11) 9999-9999 • KLIMATEK Climatização</div>
+    <div>contato@klimatek.com.br • (11) 99869-5746 • KLIMATEK Climatização • CNPJ 26.265.129/0001-15</div>
   </div>
 </div>
 <script>window.onload = function(){ setTimeout(() => window.print(), 400); };<\/script>
@@ -6322,7 +6322,7 @@
       const suc = document.getElementById('btu-lead-sucesso');
       document.getElementById('btu-suc-val').textContent = `${idealFmt} BTU`;
       const msgWa = encodeURIComponent(`Olá KLIMATEK! Fiz o cálculo na Calculadora de BTUs do site:\n• Nome: ${nome}\n• Ambiente: ${area}m² (${btuEstado.solLabel}, ${btuEstado.pessoas} pessoas)\n• Potência ideal: *${idealFmt} BTU*\n\nGostaria de um orçamento!`);
-      document.getElementById('btu-suc-wa-link').href = `https://wa.me/5511999999999?text=${msgWa}`;
+      document.getElementById('btu-suc-wa-link').href = `https://wa.me/5511998695746?text=${msgWa}`;
       suc.style.display = 'block';
     }
 
@@ -6960,7 +6960,7 @@
     </div>
     <div class="st-footer">
       <div>Laudo: <strong>${L.numLaudo}</strong> • O.S.: ${L.os}</div>
-      <div>WhatsApp: <strong>(11) 9999-9999</strong></div>
+      <div>WhatsApp: <strong>(11) 99869-5746</strong></div>
     </div>
   </div>
   <script>window.onload=function(){window.print();};<\/script>
@@ -7201,7 +7201,7 @@
         <li>Intervenção técnica realizada por terceiros não autorizados durante o período de vigência</li>
         <li>Descumprimento das rotinas periódicas de higienização previstas neste PMOC</li>
       </ul>
-      <p style="margin-top:8px;font-size:10px;color:#64748b;">Para acionar a garantia ou consultar o histórico completo PMOC, aponte a câmera para o QR Code ou ligue: <strong>(11) 9999-9999</strong></p>
+      <p style="margin-top:8px;font-size:10px;color:#64748b;">Para acionar a garantia ou consultar o histórico completo PMOC, aponte a câmera para o QR Code ou ligue: <strong>(11) 99869-5746</strong></p>
     </div>
   </div>
 
@@ -7238,10 +7238,10 @@
   <div class="doc-footer">
     <div>
       <div class="doc-footer-logo"><img src="${logoAbsUrl}" alt="KlimaTek" style="height:22px;width:auto;display:block;" /></div>
-      <div style="font-size:9.5px;color:#94a3b8;margin-top:2px">Especialistas em Climatização — São Paulo, SP</div>
+      <div style="font-size:9.5px;color:#94a3b8;margin-top:2px">Especialistas em Climatização &amp; HVAC — Itobi, SP • CNPJ 26.265.129/0001-15</div>
     </div>
     <div class="doc-footer-contact">
-      (11) 9999-9999 • contato@klimatek.com.br<br>
+      (11) 99869-5746 • contato@klimatek.com.br<br>
       Documento com validação digital via QR Code • Ref.: ${L.numLaudo}
     </div>
   </div>
@@ -7288,7 +7288,7 @@
         `• Equipamento: *${L.marca} ${L.btu !== '—' ? L.btu : ''}*\n` +
         `• O.S.: *${L.os}*`
       );
-      window.open(`https://wa.me/5511999999999?text=${msg}`, '_blank');
+      window.open(`https://wa.me/5511998695746?text=${msg}`, '_blank');
     }
 
     /* ============================================================
@@ -7401,7 +7401,7 @@
       document.getElementById('emg-form-wrap').style.display = 'none';
       document.getElementById('emg-res-os').textContent = osId;
       const msgWa = encodeURIComponent(`🚨 *CHAMADO DE EMERGÊNCIA KLIMATEK (${osId})*\n• Cliente: *${novaOS.cliente}*\n• Máquina: *${eqDesc}* (Ref: ${emg.laudoNum})\n• Problema: ${desc}\n• Telefone: ${tel}`);
-      document.getElementById('emg-res-wa').href = `https://wa.me/5511999999999?text=${msgWa}`;
+      document.getElementById('emg-res-wa').href = `https://wa.me/5511998695746?text=${msgWa}`;
       document.getElementById('emg-sucesso-wrap').style.display = 'block';
     }
 
@@ -7836,7 +7836,7 @@
       </div>
     </div>
     <div class="ftr">
-      <span>Suporte Técnico: <strong>(11) 9999-9999</strong></span>
+      <span>Suporte Técnico: <strong>(11) 99869-5746</strong></span>
       <span><strong>KLIMATEK</strong> Climatização</span>
     </div>
   </div>
@@ -8760,7 +8760,7 @@
     /* ============================================================
        BOTÃO FLUTUANTE DE WHATSAPP INTELIGENTE (MENU POR ASSUNTO)
     ============================================================ */
-    const KLIMATEK_WHATSAPP_OFICIAL = '5511999999999';
+    const KLIMATEK_WHATSAPP_OFICIAL = '5511998695746';
 
     function alternarMenuWhatsApp(forcarEstado) {
       const menu = document.getElementById('wa-smart-menu');
