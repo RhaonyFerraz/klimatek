@@ -374,6 +374,17 @@
 
     let tecnicoLogado = null;
     let filtroStatusOSAtual = 'todos';
+    let modoCampoOSAtivo = false;
+
+    function alternarModoCampoOS(forcar) {
+      modoCampoOSAtivo = (typeof forcar === 'boolean') ? forcar : !modoCampoOSAtivo;
+      const btn = document.getElementById('btn-toggle-modo-campo');
+      if (btn) {
+        btn.classList.toggle('active', modoCampoOSAtivo);
+        btn.textContent = modoCampoOSAtivo ? '📱 Modo Campo: ON' : '📱 Modo Campo';
+      }
+      renderizarQuadroOS();
+    }
 
     // Banco de O.S. inicial
     function inicializarBancoOS() {
@@ -706,9 +717,17 @@
         Notification.requestPermission().catch(() => {});
       }
       if (isGerente) {
+        modoCampoOSAtivo = false;
         setTimeout(() => { if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente(); }, 400);
       } else {
+        // Técnicos em celular já entram automaticamente no Modo Campo 1-Mão!
+        modoCampoOSAtivo = (window.innerWidth <= 900);
         setTimeout(() => { if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(true); }, 300);
+      }
+      const btnCampoInit = document.getElementById('btn-toggle-modo-campo');
+      if (btnCampoInit) {
+        btnCampoInit.classList.toggle('active', modoCampoOSAtivo);
+        btnCampoInit.textContent = modoCampoOSAtivo ? '📱 Modo Campo: ON' : '📱 Modo Campo';
       }
 
       fecharModal('modal-login');
@@ -864,12 +883,82 @@
         const telLimpo = os.telefone ? os.telefone.replace(/\D/g, '') : '';
         const msgWa = encodeURIComponent(`Olá ${os.cliente}! Aqui é o técnico ${os.tecnicoNome} da KLIMATEK Climatização sobre seu atendimento de ${os.tipoServ} (${os.id}).`);
         const linkWa = telLimpo.length >= 10 ? `https://wa.me/55${telLimpo}?text=${msgWa}` : `https://api.whatsapp.com/send?text=${msgWa}`;
-        const linkMap = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(os.endereco)}`;
+        const linkTel = telLimpo.length >= 8 ? `tel:+55${telLimpo}` : '';
+        const linkMap = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(os.endereco || '')}`;
+        const linkWaze = `https://waze.com/ul?q=${encodeURIComponent(os.endereco || '')}&navigate=yes`;
 
         const prioClass = os.prioridade === 'urgente' ? 'prio-urgente' : os.prioridade === 'alta' ? 'prio-alta' : 'prio-normal';
         const prioLabel = os.prioridade === 'urgente' ? '🔴 Urgente' : os.prioridade === 'alta' ? '🟡 Alta' : 'Normal';
 
         const selClass = os.status === 'aberto' ? 'sel-aberto' : os.status === 'andamento' ? 'sel-andamento' : 'sel-finalizado';
+
+        // ===== MODO CAMPO 1-MÃO (BOTÕES GRANDES + WAZE + MAPS + GPS) =====
+        if (modoCampoOSAtivo) {
+          const dtCampo = os.dataAgendada ? formatarDataBR(os.dataAgendada) : 'Hoje';
+          const hrCampo = os.horaAgendada || '09:00';
+          return `
+            <div class="os-card os-field-card status-${os.status}">
+              <div class="field-card-top">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="os-code-badge">${escHtml(os.id)}</span>
+                  <span class="os-priority-badge ${prioClass}">${prioLabel}</span>
+                </div>
+                <span class="field-when-pill">📅 ${dtCampo} • ⏰ ${escHtml(hrCampo)}</span>
+              </div>
+
+              <div class="field-client-block">
+                <div class="field-client-name">👤 ${escHtml(os.cliente)}</div>
+                <div class="field-addr">📍 ${escHtml(os.endereco || 'Endereço a confirmar')}</div>
+                <div class="field-equip">❄️ <strong>${escHtml(os.marca || 'Ar-Condicionado')}</strong> ${os.btu ? '• ' + escHtml(os.btu) : ''} — <span style="color:#0284c7;font-weight:700;">${escHtml(os.tipoServ)}</span></div>
+                <div class="field-desc">${escHtml(os.desc || '')}</div>
+                ${renderizarBadgePontoCampo(os)}
+                ${typeof renderizarResumoMateriaisOS === 'function' ? renderizarResumoMateriaisOS(os.id) : ''}
+              </div>
+
+              <div class="field-nav-grid">
+                <a href="${linkWaze}" target="_blank" rel="noopener" class="field-big-btn waze">🚗 Waze</a>
+                <a href="${linkMap}" target="_blank" rel="noopener" class="field-big-btn maps">🗺️ Maps</a>
+                <a href="${linkWa}" target="_blank" rel="noopener" class="field-big-btn wa">💬 WhatsApp</a>
+                ${linkTel ? `<a href="${linkTel}" class="field-big-btn call">📞 Ligar</a>` : `<button type="button" class="field-big-btn call" onclick="abrirModalNotificarCaminho('${os.id}')">🚗 A Caminho</button>`}
+              </div>
+
+              <div class="field-primary-stack">
+                ${!os.checkinHora && os.status !== 'finalizado' ? `
+                  <button type="button" class="field-hero-btn checkin" onclick="registrarCheckinOS('${os.id}')">
+                    📍 CHEGUEI NO SERVIÇO (REGISTRAR GPS)
+                  </button>
+                ` : ''}
+
+                ${os.checkinHora && !os.checkoutHora ? `
+                  <button type="button" class="field-hero-btn checkout" onclick="registrarCheckoutOS('${os.id}')">
+                    🏁 SAÍ DO SERVIÇO (FINALIZAR PONTO GPS)
+                  </button>
+                  <button type="button" class="field-hero-btn laudo" onclick="concluirOSComLaudo('${os.id}')">
+                    📄 CONCLUIR &amp; EMITIR LAUDO PMOC
+                  </button>
+                ` : ''}
+
+                ${os.status === 'andamento' && (!os.checkinHora || os.checkoutHora) ? `
+                  <button type="button" class="field-hero-btn laudo" onclick="concluirOSComLaudo('${os.id}')">
+                    📄 CONCLUIR &amp; EMITIR LAUDO PMOC
+                  </button>
+                ` : ''}
+
+                ${os.status === 'finalizado' ? `
+                  <button type="button" class="field-hero-btn laudo" onclick="concluirOSComLaudo('${os.id}')">
+                    📄 ${os.laudoNum ? 'VER / 2ª VIA DO LAUDO PMOC' : 'EMITIR LAUDO PMOC'}
+                  </button>
+                ` : ''}
+
+                <div class="field-sec-row">
+                  <button type="button" class="field-sec-btn" onclick="abrirModalNotificarCaminho('${os.id}')">🚗 Avisar a Caminho</button>
+                  <button type="button" class="field-sec-btn" onclick="imprimirEtiquetaOS('${os.id}')">🏷️ Etiqueta QR</button>
+                  ${isGerente ? `<button type="button" class="field-sec-btn" onclick="abrirModalSaidaEstoque('${os.id}')">📦 Materiais</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }
 
         return `
           <div class="os-card status-${os.status}">
@@ -933,8 +1022,11 @@
                 <a href="${linkWa}" target="_blank" class="btn-os-mini btn-os-wa" title="Chamar cliente no WhatsApp">
                   💬 WhatsApp
                 </a>
-                <a href="${linkMap}" target="_blank" class="btn-os-mini btn-os-map" title="Ver endereço no Google Maps">
-                  📍 Mapa
+                <a href="${linkWaze}" target="_blank" rel="noopener" class="btn-os-mini" style="background:#e0f2fe;border:1px solid #38bdf8;color:#0369a1;" title="Abrir rota direto no Waze">
+                  🚗 Waze
+                </a>
+                <a href="${linkMap}" target="_blank" rel="noopener" class="btn-os-mini btn-os-map" title="Abrir rota no Google Maps">
+                  📍 Maps
                 </a>
 
                 ${!os.checkinHora && os.status !== 'finalizado' ? `

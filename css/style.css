@@ -6545,5 +6545,156 @@
       }
     }
 
+    /* ==================== MODO CAMPO 1-MÃO PARA O TÉCNICO (WAZE / MAPS) ==================== */
+    .btn-campo-toggle {
+      background: #0b1324 !important;
+      color: #38bdf8 !important;
+      border-color: rgba(56, 189, 248, 0.45) !important;
+      font-weight: 800 !important;
+    }
+    .btn-campo-toggle.active {
+      background: linear-gradient(135deg, #16a34a, #15803d) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35) !important;
+    }
+    .os-field-card {
+      padding: 18px !important;
+      border-radius: 18px !important;
+      border-width: 1.5px !important;
+    }
+    .field-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    .field-when-pill {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #0b1324;
+      background: #e0f2fe;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .field-client-block {
+      margin-bottom: 14px;
+    }
+    .field-client-name {
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0b1324;
+      margin-bottom: 4px;
+    }
+    .field-addr {
+      font-size: 0.86rem;
+      color: #334155;
+      font-weight: 600;
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+    .field-equip {
+      font-size: 0.84rem;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+    .field-desc {
+      font-size: 0.82rem;
+      color: #475569;
+      background: #f8fafc;
+      border-left: 3px solid #0284c7;
+      padding: 7px 10px;
+      border-radius: 6px;
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+    .field-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 560px) {
+      .field-nav-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .field-big-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 48px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .field-big-btn:active { transform: scale(0.97); }
+    .field-big-btn.waze { background: #33ccff; color: #0b1324; }
+    .field-big-btn.maps { background: #e0f2fe; color: #0369a1; border: 1.5px solid #7dd3fc; }
+    .field-big-btn.wa   { background: #dcfce7; color: #15803d; border: 1.5px solid #86efac; }
+    .field-big-btn.call { background: #f1f5f9; color: #0b1324; border: 1.5px solid #cbd5e1; }
+    .field-primary-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .field-hero-btn {
+      width: 100%;
+      min-height: 54px;
+      border: none;
+      border-radius: 14px;
+      font-family: var(--font-heading);
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s ease;
+    }
+    .field-hero-btn:active { transform: scale(0.98); }
+    .field-hero-btn.checkin {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.32);
+    }
+    .field-hero-btn.checkout {
+      background: linear-gradient(135deg, #0b1324, #1e293b);
+      color: #38bdf8;
+      box-shadow: 0 8px 20px rgba(11, 19, 36, 0.25);
+    }
+    .field-hero-btn.laudo {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.32);
+    }
+    .field-sec-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .field-sec-btn {
+      flex: 1 1 110px;
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .field-sec-btn:hover { background: #f0f9ff; border-color: #7dd3fc; color: #0369a1; }
+
     #laudo-print-area { display: none; }
   
