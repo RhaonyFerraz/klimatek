@@ -5250,12 +5250,18 @@
     let cloudUltimaSinc = '';
     let cloudIgnorarPush = false;
 
+    const DEFAULT_CLOUD_CONFIG = {
+      url: 'https://klimatek-pro-default-rtdb.firebaseio.com',
+      token: ''
+    };
+
     function obterConfigNuvem() {
+      if (localStorage.getItem('klimatek_cloud_desconectado') === 'true') return null;
       try {
         const cfg = JSON.parse(localStorage.getItem('klimatek_cloud_config') || 'null');
-        return (cfg && cfg.url) ? cfg : null;
+        return (cfg && cfg.url) ? cfg : DEFAULT_CLOUD_CONFIG;
       } catch (e) {
-        return null;
+        return DEFAULT_CLOUD_CONFIG;
       }
     }
 
@@ -5496,6 +5502,7 @@
         const res = await fetch(montarUrlEndpointNuvem(cfgTeste, ''));
         if (!res.ok) throw new Error('HTTP ' + res.status + ' — Verifique se o Realtime Database está em modo de teste ou se o token está correto.');
 
+        localStorage.removeItem('klimatek_cloud_desconectado');
         localStorage.setItem('klimatek_cloud_config', JSON.stringify(cfgTeste));
         const remoto = await res.json();
         if (!remoto) {
@@ -5514,6 +5521,7 @@
 
     function desconectarBancoNuvem() {
       if (!confirm('Deseja desconectar este dispositivo do banco na nuvem? (Os dados já baixados continuam salvos localmente.)')) return;
+      localStorage.setItem('klimatek_cloud_desconectado', 'true');
       localStorage.removeItem('klimatek_cloud_config');
       if (cloudSyncInterval) { clearInterval(cloudSyncInterval); cloudSyncInterval = null; }
       const u = document.getElementById('cloud-db-url');
