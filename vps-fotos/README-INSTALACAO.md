@@ -1,34 +1,54 @@
-# 📸 Servidor de Fotos KLIMATEK (VPS Hostinger — Ubuntu 24.04 LTS)
+# 🚀 Servidor Unificado KLIMATEK na Hostinger (Dados + CRM + Laudos + PMOC + Estoque + Fotos — 100 GB)
 
-Este servidor super leve (< 25 MB de RAM, zero dependências) salva todas as **fotos dos Laudos PMOC** diretamente nos **88 GB livres do seu VPS**, mantendo o Firebase e os celulares sempre leves e rápidos.
+Este servidor roda direto no seu **VPS Ubuntu 24.04 da Hostinger (`72.62.100.169`)** e guarda **TUDO** da KLIMATEK com **88 GB livres** e **backup diário automático em disco**:
+- ✅ CRM & Cadastro de Clientes
+- ✅ Ordens de Serviço & Escalação + GPS
+- ✅ Laudos Técnicos PMOC + Fotos em alta qualidade (1080px)
+- ✅ Contratos PMOC, Estoque, Financeiro, Avaliações e Auditoria
 
-## Instalação rápida no seu VPS (`ssh root@72.62.100.169`)
+---
 
-### 1. Instalar Node.js 20 e Nginx (se ainda não tiver)
+## Passo 1 — Criar o subdomínio `fotos.klimatek.com.br` na Cloudflare
+1. Acesse **https://dash.cloudflare.com** → clique em **`klimatek.com.br`** → menu esquerdo **DNS → Records**.
+2. Clique em **+ Add record** e preencha:
+   - **Type:** `A`
+   - **Name:** `fotos`
+   - **IPv4 address:** `72.62.100.169`
+   - **Proxy status:** deixe **`DNS only`** *(nuvem cinza)* para o Certbot emitir o HTTPS
+   - Clique em **Save**.
+
+---
+
+## Passo 2 — Instalar no VPS Hostinger (Console Web ou `ssh root@72.62.100.169`)
+
+### 2.1 Instalar Node.js, Nginx e Certbot (HTTPS grátis)
 ```bash
-apt update && apt install -y nodejs nginx certbot python3-certbot-nginx
-mkdir -p /opt/klimatek-fotos /var/www/klimatek-fotos
+apt update && apt install -y nodejs nginx certbot python3-certbot-nginx git
+mkdir -p /opt/klimatek-vps /var/www/klimatek-dados /var/www/klimatek-fotos
 ```
 
-### 2. Copiar o arquivo `server.js` para `/opt/klimatek-fotos/server.js`
-Envie o arquivo `vps-fotos/server.js` via SCP ou cole o conteúdo com `nano /opt/klimatek-fotos/server.js`.
-
-### 3. Criar o serviço automático (`systemd`) para iniciar sempre com o VPS
-Substitua `fotos.seudominio.com.br` e `MINHA-CHAVE-FORTE-2026`:
+### 2.2 Baixar o arquivo `server.js` direto do seu GitHub
 ```bash
-cat <<'EOF' > /etc/systemd/system/klimatek-fotos.service
+curl -fsSL https://raw.githubusercontent.com/RhaonyFerraz/klimatek/main/vps-fotos/server.js -o /opt/klimatek-vps/server.js
+```
+
+### 2.3 Ativar como serviço automático (`systemd`)
+*(Troque `KLIMATEK-SEGREDO-2026` por uma senha forte só sua!)*
+```bash
+cat <<'EOF' > /etc/systemd/system/klimatek-vps.service
 [Unit]
-Description=KLIMATEK Servidor de Fotos PMOC
+Description=KLIMATEK Servidor Unificado (Dados + Fotos)
 After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/klimatek-fotos
+WorkingDirectory=/opt/klimatek-vps
 Environment=PORT=3456
+Environment=DATA_DIR=/var/www/klimatek-dados
 Environment=UPLOAD_DIR=/var/www/klimatek-fotos
-Environment=PUBLIC_BASE_URL=https://fotos.seudominio.com.br
-Environment=KLIMATEK_UPLOAD_KEY=MINHA-CHAVE-FORTE-2026
-ExecStart=/usr/bin/node /opt/klimatek-fotos/server.js
+Environment=PUBLIC_BASE_URL=https://fotos.klimatek.com.br
+Environment=KLIMATEK_API_KEY=KLIMATEK-SEGREDO-2026
+ExecStart=/usr/bin/node /opt/klimatek-vps/server.js
 Restart=always
 RestartSec=3
 
@@ -37,22 +57,17 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now klimatek-fotos
+systemctl enable --now klimatek-vps
 curl http://127.0.0.1:3456/health
 ```
 
-### 4. Configurar HTTPS (Nginx + Certbot)
-No DNS do seu domínio (Cloudflare ou Registro.br), crie um registro **Tipo `A`**:
-- **Nome:** `fotos`
-- **IPv4:** `72.62.100.169`
-
-Depois rode no VPS:
+### 2.4 Ativar Nginx + HTTPS grátis em `https://fotos.klimatek.com.br`
 ```bash
-cat <<'EOF' > /etc/nginx/sites-available/klimatek-fotos
+cat <<'EOF' > /etc/nginx/sites-available/klimatek-vps
 server {
     listen 80;
-    server_name fotos.seudominio.com.br;
-    client_max_body_size 6M;
+    server_name fotos.klimatek.com.br;
+    client_max_body_size 18M;
 
     location / {
         proxy_pass http://127.0.0.1:3456;
@@ -62,13 +77,22 @@ server {
 }
 EOF
 
-ln -sf /etc/nginx/sites-available/klimatek-fotos /etc/nginx/sites-enabled/
+ln -sf /etc/nginx/sites-available/klimatek-vps /etc/nginx/sites-enabled/
 nginx -t && systemctl reload nginx
-certbot --nginx -d fotos.seudominio.com.br
+certbot --nginx -d fotos.klimatek.com.br
 ```
 
-### 5. Ativar no Sistema KLIMATEK
-Abra o Portal Técnico → **Equipe & Backup → Nuvem** → **📸 Servidor de Fotos dos Laudos (VPS 100 GB)**, cole:
-- **URL:** `https://fotos.seudominio.com.br`
-- **Chave Secreta:** `MINHA-CHAVE-FORTE-2026`
-- Clique em **🔗 Testar & Salvar Servidor de Fotos**!
+---
+
+## Passo 3 — Conectar no Portal KLIMATEK (Tudo no seu VPS!)
+1. Abra **`https://klimatek.com.br`** → entre como Gerente (`rhaony`) → **Equipe & Backup → Nuvem**.
+2. Em **Banco de Dados na Nuvem**:
+   - **URL:** `https://fotos.klimatek.com.br`
+   - **Token / Chave Secreta:** `KLIMATEK-SEGREDO-2026` *(a mesma que você escolheu no passo 2.3)*
+   - Clique em **🔗 Conectar e Sincronizar Nuvem**.
+3. Em **Servidor de Fotos dos Laudos (VPS 100 GB)**:
+   - **URL:** `https://fotos.klimatek.com.br`
+   - **Chave Secreta:** `KLIMATEK-SEGREDO-2026`
+   - Clique em **🔗 Testar & Salvar Servidor de Fotos**.
+
+Pronto! **100% do seu CRM, Clientes, O.S., Laudos PMOC, Estoque, Financeiro e Fotos** passam a morar no seu VPS Hostinger de 100 GB com backup diário automático!
