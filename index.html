@@ -1751,6 +1751,9 @@
             <button class="fin-subtab-btn" id="subtab-btn-nuvem" onclick="trocarSubAbaEquipe('nuvem', this)">
               ☁️ Nuvem (Vários Celulares)
             </button>
+            <button class="fin-subtab-btn" id="subtab-btn-auditoria" onclick="trocarSubAbaEquipe('auditoria', this)">
+              🛡️ Segurança &amp; Auditoria
+            </button>
           </div>
           <button class="crm-action-btn primary" onclick="abrirModalFormTecnico()">
             ➕ Cadastrar Novo Técnico
@@ -1824,6 +1827,26 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <!-- SUB-PAINEL 4: SEGURANÇA & LOG DE AUDITORIA -->
+        <div class="fin-panel" id="eq-panel-auditoria">
+          <div class="sec-shield-banner">
+            <div>
+              <div style="font-family:var(--font-heading);font-size:0.95rem;font-weight:800;color:#0b1324;">🛡️ Blindagem de Segurança Nível Empresa Ativa</div>
+              <div style="font-size:0.78rem;color:#475569;margin-top:3px;">
+                SHA-256 com Salt • Bloqueio Força Bruta (5 tentativas) • Auto-bloqueio por inatividade (30 min) • Conta genérica <code>admin</code> removida • CSP &amp; HSTS ativos na Cloudflare.
+              </div>
+            </div>
+            <button type="button" class="crm-action-btn primary" style="font-size:0.78rem;" onclick="exportarAuditoriaCSV()">
+              📥 Exportar Log (CSV)
+            </button>
+          </div>
+
+          <div style="font-size:0.78rem;font-weight:800;color:#334155;text-transform:uppercase;margin:14px 0 8px;">
+            📜 Registro de Auditoria (Últimas Ações Críticas)
+          </div>
+          <div id="audit-log-container" class="audit-log-list"></div>
         </div>
 
         <!-- SUB-PAINEL 3: BANCO DE DADOS NA NUVEM (REALTIME MULTI-DISPOSITIVO) -->

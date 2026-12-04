@@ -302,12 +302,11 @@
       return sha256Sync(unescape(encodeURIComponent(texto)));
     }
 
-    // Equipe técnica padrão (APENAS HASH SHA-256 — ZERO SENHAS EM TEXTO PURO)
+    // Equipe técnica padrão (APENAS HASH SHA-256 — ZERO SENHAS EM TEXTO PURO — CONTA ADMIN REMOVIDA)
     const TECNICOS_PADRAO = [
       { usuario: 'rhaony',   senhaHash: '155d21f40886e243564a634dfc46fd3aff459f623a06db89bd8f0bd2ef1289bb', nome: 'Rhaony',          cargo: 'gerente', titulo: 'Gerente Geral',         crea: 'CREA-SP Autorizado', telefone: '(11) 99999-9999', ativo: true },
       { usuario: 'tecnico1', senhaHash: '3835a906e0f5b9ebeefdaf862a6097102f1bb2028fc4eecb0b0c95347b139c45', nome: 'Carlos Oliveira', cargo: 'tecnico', titulo: 'Técnico de Instalação', crea: 'NR-10 / NR-35',      telefone: '(11) 98888-1111', ativo: true },
-      { usuario: 'tecnico2', senhaHash: 'a6784c4f33dcf27c8c5064dea9f3cd4885cf32bdf3403ac6a29268af30337664', nome: 'Ana Ferreira',    cargo: 'tecnico', titulo: 'Técnica de Manutenção', crea: 'CREA-SP 506912/D',   telefone: '(11) 98888-2222', ativo: true },
-      { usuario: 'admin',    senhaHash: '7b2d3ba4e0bbde91cd2f872dfeb37b64cf2a430d829778a1eda70ba055b337de', nome: 'Administrador',   cargo: 'gerente', titulo: 'Diretoria Técnica',     crea: 'Diretoria',          telefone: '(11) 99999-0000', ativo: true }
+      { usuario: 'tecnico2', senhaHash: 'a6784c4f33dcf27c8c5064dea9f3cd4885cf32bdf3403ac6a29268af30337664', nome: 'Ana Ferreira',    cargo: 'tecnico', titulo: 'Técnica de Manutenção', crea: 'CREA-SP 506912/D',   telefone: '(11) 98888-2222', ativo: true }
     ];
 
     function obterListaTecnicos() {
@@ -330,6 +329,12 @@
           }
         });
         if (migrou) localStorage.setItem('klimatek_tecnicos_db', JSON.stringify(lista));
+        // Blindagem: remove conta genérica 'admin' de teste caso ainda exista no localStorage antigo
+        const semAdmin = lista.filter(t => String(t.usuario || '').toLowerCase() !== 'admin');
+        if (semAdmin.length !== lista.length) {
+          localStorage.setItem('klimatek_tecnicos_db', JSON.stringify(semAdmin));
+          return semAdmin;
+        }
         return lista;
       } catch (e) {
         return TECNICOS_PADRAO;
@@ -731,6 +736,8 @@
       }
 
       fecharModal('modal-login');
+      if (typeof registrarAuditoria === 'function') registrarAuditoria('LOGIN_OK', `Acesso ao portal (${encontrado.cargo})`);
+      if (typeof iniciarMonitorInatividade === 'function') iniciarMonitorInatividade();
       trocarAbaPortal('os');
       renderizarQuadroOS();
       setTimeout(() => abrirModal('modal-portal'), 100);
@@ -2491,6 +2498,7 @@
         obs
       });
       salvarMovimentosEstoque(movs);
+      if (typeof registrarAuditoria === 'function') registrarAuditoria('SAIDA_ESTOQUE', `${qtd} ${it.unidade} de ${it.nome} p/ ${os.id} (Técnico: ${os.tecnicoNome})`);
 
       fecharModal('modal-saida-estoque');
       renderizarModuloEstoque();
@@ -2942,6 +2950,7 @@
       novaOS.urlConsulta = urlConsulta;
       novaOS.qrUrl = qrUrl;
 
+      if (typeof registrarAuditoria === 'function') registrarAuditoria('NOVA_OS', `${novoId} — ${novaOS.cliente} (Técnico: ${tecNome})`);
       // Salva no banco de O.S.
       lista.unshift(novaOS);
       salvarListaOS(lista);
@@ -4982,6 +4991,7 @@
       if (panel) panel.classList.add('active');
       if (sub === 'backup') atualizarResumoBackup();
       if (sub === 'nuvem') atualizarIndicadoresNuvem();
+      if (sub === 'auditoria') renderizarLogAuditoria();
     }
 
     function renderizarEquipeEBackup() {
@@ -5336,7 +5346,8 @@
       'klimatek_contratos_pmoc_db',
       'klimatek_estoque_db',
       'klimatek_estoque_mov_db',
-      'klimatek_avaliacoes_db'
+      'klimatek_avaliacoes_db',
+      'klimatek_auditoria_db'
     ];
     let cloudSyncInterval = null;
     let cloudUltimaSinc = '';
@@ -8686,5 +8697,89 @@
       if (wrap && menu && menu.classList.contains('open') && !wrap.contains(ev.target)) {
         menu.classList.remove('open');
       }
+    });
+
+    /* ============================================================
+       BLINDAGEM DE SEGURANÇA: LOG DE AUDITORIA & AUTO-BLOQUEIO 30 MIN
+    ============================================================ */
+    const INATIVIDADE_LIMITE_MS = 30 * 60 * 1000; // 30 minutos
+    let timerInatividadePortal = null;
+
+    function obterLogAuditoria() {
+      try { return JSON.parse(localStorage.getItem('klimatek_auditoria_db') || '[]'); } catch (e) { return []; }
+    }
+
+    function registrarAuditoria(acao, detalhe, usuarioOverride = null) {
+      try {
+        const lista = obterLogAuditoria();
+        const user = usuarioOverride || (tecnicoLogado ? `${tecnicoLogado.nome} (${tecnicoLogado.usuario})` : 'Sistema / Visitante');
+        lista.unshift({
+          id: 'AUD-' + String(Date.now()).slice(-6),
+          dataHora: new Date().toLocaleString('pt-BR'),
+          usuario: user,
+          acao: String(acao || 'EVENTO'),
+          detalhe: String(detalhe || '')
+        });
+        const cortada = lista.slice(0, 200);
+        localStorage.setItem('klimatek_auditoria_db', JSON.stringify(cortada));
+        if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_auditoria_db', cortada);
+      } catch (e) {}
+    }
+
+    function renderizarLogAuditoria() {
+      const box = document.getElementById('audit-log-container');
+      if (!box) return;
+      const lista = obterLogAuditoria();
+      if (lista.length === 0) {
+        box.innerHTML = `<div class="os-empty-state"><span>🛡️</span>Nenhum evento de auditoria registrado ainda.</div>`;
+        return;
+      }
+      box.innerHTML = lista.slice(0, 60).map(ev => {
+        const cor = ev.acao.includes('FALHA') || ev.acao.includes('BLOQUEIO') || ev.acao.includes('EXCLUIR') ? '#dc2626'
+                  : ev.acao.includes('LOGIN') ? '#16a34a' : '#0284c7';
+        return `
+          <div class="audit-row">
+            <span class="audit-badge" style="background:${cor}18;color:${cor};border-color:${cor}44;">${escHtml(ev.acao)}</span>
+            <div class="audit-info">
+              <strong>${escHtml(ev.usuario)}</strong> — ${escHtml(ev.detalhe)}
+            </div>
+            <span class="audit-time">${escHtml(ev.dataHora)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportarAuditoriaCSV() {
+      const lista = obterLogAuditoria();
+      if (lista.length === 0) { alert('Não há registros de auditoria para exportar.'); return; }
+      const linhas = [['ID', 'Data/Hora', 'Usuario', 'Acao', 'Detalhe']];
+      lista.forEach(ev => linhas.push([ev.id, ev.dataHora, ev.usuario, ev.acao, ev.detalhe]));
+      const csv = '\uFEFF' + linhas.map(r => r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `KLIMATEK_Auditoria_${obterHojeISO()}.csv`;
+      a.click();
+    }
+
+    function resetarTimerInatividade() {
+      if (!tecnicoLogado) return;
+      if (timerInatividadePortal) clearTimeout(timerInatividadePortal);
+      timerInatividadePortal = setTimeout(() => {
+        if (!tecnicoLogado) return;
+        registrarAuditoria('AUTO_BLOQUEIO_INATIVIDADE', 'Sessão encerrada automaticamente após 30 minutos sem atividade.');
+        if (typeof fazerLogout === 'function') fazerLogout();
+        alert('🔒 Sessão encerrada automaticamente por inatividade (30 minutos) para proteger os dados da KLIMATEK. Faça login novamente para continuar.');
+      }, INATIVIDADE_LIMITE_MS);
+    }
+
+    function iniciarMonitorInatividade() {
+      resetarTimerInatividade();
+    }
+
+    ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'].forEach(evt => {
+      window.addEventListener(evt, () => {
+        if (tecnicoLogado) resetarTimerInatividade();
+      }, { passive: true });
     });
   
