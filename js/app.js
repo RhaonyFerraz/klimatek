@@ -4348,6 +4348,7 @@
                 <span class="os-code-badge">${o.id}</span>
                 <strong style="font-size:1rem;color:#0b1324;">${o.cliente}</strong>
                 <span class="crm-funil-badge ${badgeCls}">${badgeLbl}</span>
+                ${o.aprovadoDigitalEm ? `<span style="font-size:0.7rem;font-weight:800;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:999px;">✍️ Assinado Digital (${escHtml(o.aprovadoDigitalEm)})</span>` : ''}
               </div>
               <div class="orc-total-pill">${formatarMoedaBR(o.total)}</div>
             </div>
@@ -4361,6 +4362,7 @@
               <div>📅 Emissão: <strong>${formatarDataBR(o.dataEmissao)}</strong> • Válido até: <strong>${formatarDataBR(o.validade)}</strong> • 📞 ${o.telefone || '—'}</div>
               <div class="crm-action-group" style="flex-wrap:wrap;">
                 <button class="crm-action-btn primary" onclick="imprimirOrcamentoPDF('${o.id}')">📄 Gerar PDF</button>
+                <button class="crm-action-btn" style="background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;font-weight:700;" onclick="compartilharLinkAprovacaoOrcamento('${o.id}')" title="Gerar link exclusivo para o cliente assinar e aprovar pelo celular">🔗 Link Aprovação</button>
                 <button class="crm-action-btn" style="background:#dcfce7;border-color:#86efac;color:#15803d;" onclick="enviarOrcamentoWhatsApp('${o.id}')">💬 WhatsApp</button>
                 ${o.status !== 'aprovado' ? `<button class="crm-action-btn" style="background:#059669;color:#fff;border-color:transparent;" onclick="aprovarOrcamentoEVirarOS('${o.id}')">✅ Aprovar & Virar O.S.</button>` : ''}
                 <button class="crm-action-btn" onclick="abrirModalFormOrcamento('${o.id}')">✏️ Editar</button>
@@ -8635,6 +8637,23 @@
       inicializarLaudosExemploCliente();
       const urlParams  = new URLSearchParams(window.location.search);
       const cloudParam = urlParams.get('cloud');
+      const orcParam   = urlParams.get('orc');
+      const orcData    = urlParams.get('od');
+
+      // Aprovação Digital de Orçamento pelo Cliente (?orc=...&od=...)
+      if (orcParam || orcData) {
+        let orcObj = null;
+        if (orcData) {
+          try { orcObj = JSON.parse(decodeURIComponent(atob(orcData))); } catch (e) {}
+        }
+        if (!orcObj && orcParam) {
+          orcObj = obterListaOrcamentos().find(o => o.id === orcParam);
+        }
+        if (orcObj) {
+          setTimeout(() => abrirTelaAprovacaoOrcamentoCliente(orcObj), 250);
+          return;
+        }
+      }
 
       // 0. Pareamento automático de celular via link/QR (?cloud=...)
       if (cloudParam) {
@@ -8932,4 +8951,251 @@
         if (tecnicoLogado) resetarTimerInatividade();
       }, { passive: true });
     });
+
+    /* ============================================================
+       ORÇAMENTO COM APROVAÇÃO DIGITAL EM 1 CLIQUE + ASSINATURA NO CELULAR
+    ============================================================ */
+    let orcAprovacaoAtual = null;
+    let orcSigPronto = false;
+    let orcSigDesenhando = false;
+    let orcSigTemTraco = false;
+
+    function gerarLinkAprovacaoOrcamento(o) {
+      const base = window.location.origin + window.location.pathname;
+      const leve = {
+        id: o.id,
+        cliente: o.cliente,
+        telefone: o.telefone || '',
+        endereco: o.endereco || '',
+        data: o.data || obterHojeISO(),
+        validade: o.validade || '15 dias',
+        condicao: o.condicao || 'Pix / Cartão',
+        desconto: Number(o.desconto || 0),
+        total: Number(o.total || 0),
+        obs: o.obs || '',
+        itens: o.itens || []
+      };
+      let encoded = '';
+      try { encoded = btoa(encodeURIComponent(JSON.stringify(leve))); } catch (e) {}
+      return `${base}?orc=${encodeURIComponent(o.id)}&od=${encodeURIComponent(encoded)}`;
+    }
+
+    function compartilharLinkAprovacaoOrcamento(orcId) {
+      const o = obterListaOrcamentos().find(item => item.id === orcId);
+      if (!o) return;
+      const link = gerarLinkAprovacaoOrcamento(o);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).catch(() => {});
+      }
+      const tel = (o.telefone || '').replace(/\D/g, '');
+      const msg = `Olá *${o.cliente}*! ❄️\n\nSegue o seu *Orçamento KLIMATEK (${o.id})* no valor de *${formatarMoedaBR(o.total)}*.\n\nVocê pode revisar todos os itens, *assinar na tela do celular e aprovar em 1 clique* pelo link abaixo:\n${link}\n\nQualquer dúvida estou à disposição!`;
+      if (confirm(`🔗 Link de Aprovação Digital copiado!\n\nDeseja enviar agora mesmo no WhatsApp de ${o.cliente}?`)) {
+        const waUrl = tel.length >= 10
+          ? `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`
+          : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+        window.open(waUrl, '_blank', 'noopener');
+      }
+    }
+
+    function inicializarCanvasSigOrcCliente() {
+      const cv = document.getElementById('canvas-sig-orc-cli');
+      if (!cv) return;
+      const rect = cv.getBoundingClientRect();
+      if (rect.width > 0) {
+        cv.width = Math.round(rect.width);
+        cv.height = Math.round(rect.height || 140);
+      }
+      if (orcSigPronto) return;
+      orcSigPronto = true;
+
+      const getPos = (ev) => {
+        const r = cv.getBoundingClientRect();
+        const pt = ev.touches ? ev.touches[0] : ev;
+        return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+      };
+      const start = (ev) => {
+        ev.preventDefault();
+        orcSigDesenhando = true;
+        orcSigTemTraco = true;
+        const p = getPos(ev);
+        const ctx = cv.getContext('2d');
+        ctx.strokeStyle = '#0b1324';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        const st = document.getElementById('orc-cli-sig-status');
+        if (st) st.textContent = '✅ Assinatura capturada';
+      };
+      const move = (ev) => {
+        if (!orcSigDesenhando) return;
+        ev.preventDefault();
+        const p = getPos(ev);
+        const ctx = cv.getContext('2d');
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const stop = () => { orcSigDesenhando = false; };
+
+      cv.addEventListener('mousedown', start);
+      cv.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', stop);
+      cv.addEventListener('touchstart', start, { passive: false });
+      cv.addEventListener('touchmove', move, { passive: false });
+      cv.addEventListener('touchend', stop);
+    }
+
+    function limparSigOrcCliente() {
+      const cv = document.getElementById('canvas-sig-orc-cli');
+      if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+      orcSigTemTraco = false;
+      const st = document.getElementById('orc-cli-sig-status');
+      if (st) st.textContent = 'Assine no quadro acima para validar a aprovação';
+    }
+
+    function abrirTelaAprovacaoOrcamentoCliente(orc) {
+      orcAprovacaoAtual = orc;
+      const localMatch = obterListaOrcamentos().find(o => o.id === orc.id);
+      const jaAprovado = (localMatch && localMatch.status === 'aprovado') || orc.status === 'aprovado';
+
+      const tit = document.getElementById('orc-cli-titulo');
+      const det = document.getElementById('orc-cli-detalhes');
+      const frm = document.getElementById('orc-cli-form-aprovacao');
+      const cnf = document.getElementById('orc-cli-confirmado');
+
+      if (tit) tit.textContent = `Orçamento ${orc.id} — ${orc.cliente}`;
+      if (det) {
+        const linhas = (orc.itens || []).map(it => `
+          <tr>
+            <td><strong>${escHtml(it.desc)}</strong></td>
+            <td style="text-align:center;">${it.qtd}</td>
+            <td style="text-align:right;">${formatarMoedaBR(it.unit)}</td>
+            <td style="text-align:right;font-weight:700;">${formatarMoedaBR(Number(it.qtd) * Number(it.unit))}</td>
+          </tr>
+        `).join('');
+
+        det.innerHTML = `
+          <div class="orc-cli-meta">
+            <div><span>Cliente</span><strong>${escHtml(orc.cliente)}</strong></div>
+            <div><span>Validade</span><strong>${escHtml(orc.validade || '15 dias')}</strong></div>
+            <div><span>Pagamento</span><strong>${escHtml(orc.condicao || 'A combinar')}</strong></div>
+            <div><span>Empresa</span><strong>KLIMATEK • CNPJ 26.265.129/0001-15</strong></div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="orc-cli-table">
+              <thead><tr><th>Serviço / Item</th><th style="text-align:center;">Qtd</th><th style="text-align:right;">Unit.</th><th style="text-align:right;">Subtotal</th></tr></thead>
+              <tbody>${linhas}</tbody>
+            </table>
+          </div>
+          ${Number(orc.desconto || 0) > 0 ? `<div style="text-align:right;font-size:0.8rem;color:#15803d;margin-top:6px;">Desconto aplicado: -${formatarMoedaBR(orc.desconto)}</div>` : ''}
+          <div class="orc-cli-total-bar">
+            <span>TOTAL DO ORÇAMENTO</span>
+            <strong>${formatarMoedaBR(orc.total)}</strong>
+          </div>
+          ${orc.obs ? `<div style="font-size:0.78rem;color:#475569;margin-top:8px;background:#f8fafc;padding:8px 10px;border-radius:8px;border:1px solid #e2e8f0;">📝 <strong>Observações:</strong> ${escHtml(orc.obs)}</div>` : ''}
+        `;
+      }
+
+      if (jaAprovado) {
+        if (frm) frm.style.display = 'none';
+        if (cnf) {
+          cnf.style.display = 'block';
+          const sigSrc = (localMatch && localMatch.assinaturaCliente) || orc.assinaturaCliente || '';
+          cnf.innerHTML = `
+            <div class="orc-cli-approved-box">
+              <div style="font-family:var(--font-heading);font-size:0.95rem;font-weight:900;color:#15803d;">✅ ORÇAMENTO APROVADO DIGITALMENTE!</div>
+              <p style="font-size:0.82rem;color:#334155;margin:6px 0;">Sua autorização já foi registrada no sistema da KLIMATEK e nossa equipe técnica está programando o seu atendimento.</p>
+              ${sigSrc ? `<img src="${sigSrc}" alt="Assinatura" style="max-height:70px;margin:8px auto;display:block;border-bottom:1px solid #cbd5e1;" />` : ''}
+            </div>
+          `;
+        }
+      } else {
+        if (frm) frm.style.display = 'block';
+        if (cnf) cnf.style.display = 'none';
+        limparSigOrcCliente();
+      }
+
+      abrirModal('modal-aprovar-orcamento-cliente');
+      if (!jaAprovado) setTimeout(inicializarCanvasSigOrcCliente, 120);
+    }
+
+    function confirmarAprovacaoDigitalCliente() {
+      if (!orcAprovacaoAtual) return;
+      if (!orcSigTemTraco) {
+        alert('Por favor, faça sua assinatura no quadro acima antes de aprovar o orçamento.');
+        return;
+      }
+
+      const cv = document.getElementById('canvas-sig-orc-cli');
+      const sigData = cv ? cv.toDataURL('image/png') : '';
+      const prefData = document.getElementById('orc-cli-pref-data')?.value || obterHojeISO();
+      const prefObs  = (document.getElementById('orc-cli-pref-obs')?.value || '').trim();
+      const agoraStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+      // 1. Atualiza ou salva o orçamento como APROVADO no banco + Nuvem
+      const listaOrc = obterListaOrcamentos();
+      const idx = listaOrc.findIndex(o => o.id === orcAprovacaoAtual.id);
+      const orcAprovado = {
+        ...orcAprovacaoAtual,
+        status: 'aprovado',
+        assinaturaCliente: sigData,
+        aprovadoDigitalEm: agoraStr,
+        preferenciaData: prefData,
+        preferenciaObs: prefObs
+      };
+      if (idx !== -1) listaOrc[idx] = { ...listaOrc[idx], ...orcAprovado };
+      else listaOrc.unshift(orcAprovado);
+      salvarListaOrcamentos(listaOrc);
+
+      // 2. Cria automaticamente a O.S. no sistema + Nuvem!
+      const ano = new Date().getFullYear();
+      const osId = `OS-${ano}-${Math.floor(Math.random() * 899) + 100}`;
+      const itensTxt = (orcAprovacaoAtual.itens || []).map(i => `${i.qtd}x ${i.desc}`).join(', ');
+      const listaOS = obterListaOS();
+      listaOS.unshift({
+        id: osId,
+        cliente: orcAprovacaoAtual.cliente,
+        cpf: '—',
+        telefone: orcAprovacaoAtual.telefone || '',
+        email: '—',
+        endereco: orcAprovacaoAtual.endereco || 'A confirmar',
+        marca: 'Conforme Orçamento',
+        modelo: orcAprovacaoAtual.id,
+        btu: '',
+        tipoEq: 'Climatização / HVAC',
+        tipoServ: 'Serviço Aprovado (' + orcAprovacaoAtual.id + ')',
+        desc: `[APROVADO DIGITALMENTE EM ${agoraStr}] ${itensTxt}${prefObs ? ' • Obs Cliente: ' + prefObs : ''}`,
+        tecnicoId: 'rhaony',
+        tecnicoNome: 'Rhaony',
+        prioridade: 'alta',
+        dataAgendada: prefData,
+        horaAgendada: '09:00',
+        status: 'aberto',
+        dataCriacao: agoraStr
+      });
+      salvarListaOS(listaOS);
+
+      if (typeof registrarAuditoria === 'function') {
+        registrarAuditoria('ORCAMENTO_APROVADO_DIGITAL', `${orcAprovacaoAtual.id} (${orcAprovacaoAtual.cliente}) — ${formatarMoedaBR(orcAprovacaoAtual.total)} → ${osId}`, orcAprovacaoAtual.cliente);
+      }
+
+      const frm = document.getElementById('orc-cli-form-aprovacao');
+      const cnf = document.getElementById('orc-cli-confirmado');
+      if (frm) frm.style.display = 'none';
+      if (cnf) {
+        const msgWa = encodeURIComponent(`Olá KLIMATEK! Acabei de aprovar e assinar digitalmente o Orçamento *${orcAprovacaoAtual.id}* (${formatarMoedaBR(orcAprovacaoAtual.total)})! Melhor data: ${formatarDataBR(prefData)}. ${prefObs}`);
+        cnf.style.display = 'block';
+        cnf.innerHTML = `
+          <div class="orc-cli-approved-box">
+            <div style="font-family:var(--font-heading);font-size:1rem;font-weight:900;color:#15803d;">🎉 APROVAÇÃO CONFIRMADA COM SUCESSO!</div>
+            <p style="font-size:0.84rem;color:#334155;margin:8px 0;">Ordem de Serviço <strong>${osId}</strong> gerada automaticamente para a equipe KLIMATEK!</p>
+            ${sigData ? `<img src="${sigData}" alt="Assinatura" style="max-height:70px;margin:8px auto;display:block;border-bottom:1px solid #cbd5e1;" />` : ''}
+            <a href="https://wa.me/5511998695746?text=${msgWa}" target="_blank" rel="noopener" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:10px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
+              💬 Avisar KLIMATEK no WhatsApp Agora
+            </a>
+          </div>
+        `;
+      }
+    }
   

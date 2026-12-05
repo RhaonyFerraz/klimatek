@@ -2924,6 +2924,51 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL APROVAÇÃO DIGITAL DE ORÇAMENTO PELO CLIENTE ==================== -->
+  <div class="modal-overlay" id="modal-aprovar-orcamento-cliente" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:640px;">
+      <button class="modal-close" onclick="fecharModal('modal-aprovar-orcamento-cliente')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek" class="modal-logo-img" /></div>
+      <div class="modal-tag">🤝 Proposta Comercial • Aprovação Digital</div>
+      <h3 id="orc-cli-titulo" style="font-family:var(--font-heading);font-size:1.12rem;color:#0b1324;margin-bottom:4px;">Orçamento KLIMATEK</h3>
+      <p id="orc-cli-sub" style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;">Revise os itens abaixo, assine na tela e clique em aprovar para autorizar o serviço.</p>
+
+      <div id="orc-cli-detalhes"></div>
+
+      <div id="orc-cli-form-aprovacao">
+        <div class="laudo-grid" style="margin-top:14px;">
+          <div class="laudo-field">
+            <label for="orc-cli-pref-data">Melhor Data para Execução (Opcional)</label>
+            <input type="date" id="orc-cli-pref-data" />
+          </div>
+          <div class="laudo-field">
+            <label for="orc-cli-pref-obs">Melhor Horário / Observação</label>
+            <input type="text" id="orc-cli-pref-obs" placeholder="Ex: Manhã após 09h / Portaria avisada" />
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <label style="display:block;font-size:0.76rem;font-weight:800;color:#0b1324;margin-bottom:6px;">✍️ Assinatura Digital do Cliente (Assine com o dedo ou mouse)</label>
+          <div class="sig-pad-wrap">
+            <canvas id="canvas-sig-orc-cli"></canvas>
+            <div class="sig-pad-footer">
+              <span id="orc-cli-sig-status">Assine no quadro acima para validar a aprovação</span>
+              <button type="button" class="crm-action-btn danger" style="font-size:0.74rem;padding:4px 10px;" onclick="limparSigOrcCliente()">🗑️ Limpar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="laudo-actions" style="margin-top:16px;">
+          <button type="button" class="btn-emitir" style="width:100%;background:linear-gradient(135deg,#16a34a,#15803d);font-size:0.95rem;padding:14px;" onclick="confirmarAprovacaoDigitalCliente()">
+            ✅ APROVAR ORÇAMENTO &amp; AUTORIZAR SERVIÇO
+          </button>
+        </div>
+      </div>
+
+      <div id="orc-cli-confirmado" style="display:none;margin-top:14px;"></div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL INDICAR NOVO CLIENTE / LEAD (EXCLUSIVO TÉCNICO) ==================== -->
   <div class="modal-overlay" id="modal-indicar-cliente-tec" role="dialog" aria-modal="true">
     <div class="modal-box" style="max-width:540px;">
