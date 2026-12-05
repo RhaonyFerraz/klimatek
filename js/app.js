@@ -1054,8 +1054,8 @@
 
         const tecDefinido = os.tecnicoSelecionadoGerente === true || (!os.origemAprovacaoDigital && !!os.tecnicoId);
         const pagConfirmado = os.pagamentoOk === true;
-        const piscarVermelho = os.origemAprovacaoDigital === true && !os.pagamentoRecebidoCliente && !os.avisouKlimatek && !pagConfirmado;
-        const piscarVerde = !piscarVermelho && (os.pagamentoRecebidoCliente === true || os.avisouKlimatek === true) && (!tecDefinido || !pagConfirmado);
+        const piscarVermelho = isGerente && os.origemAprovacaoDigital === true && !os.pagamentoRecebidoCliente && !os.avisouKlimatek && !pagConfirmado;
+        const piscarVerde = isGerente && !piscarVermelho && (os.pagamentoRecebidoCliente === true || os.avisouKlimatek === true) && (!tecDefinido || !pagConfirmado);
         const classePiscar = piscarVermelho ? ' os-card-piscando-vermelho' : (piscarVerde ? ' os-card-piscando' : '');
 
         return `
@@ -1095,7 +1095,7 @@
 
             <div class="os-card-body">
               <div class="os-info-block">
-                <div class="os-info-line">👤 <strong>${os.cliente}</strong> • ${os.telefone}</div>
+                <div class="os-info-line">👤 <strong>${os.cliente}</strong>${isGerente && os.telefone ? ` • ${escHtml(os.telefone)}` : ''}</div>
                 <div class="os-info-line" style="font-size:0.8rem;color:var(--text-muted);">📍 ${os.endereco}</div>
                 <div class="os-info-line" style="margin-top:4px;">
                   ❄️ <strong>${os.marca || 'Ar Condicionado'}</strong> ${os.btu ? '• ' + os.btu : ''} ${os.tipoEq ? '(' + os.tipoEq + ')' : ''}
@@ -1285,7 +1285,7 @@
       const texto = `👷 *NOVA ORDEM DE SERVIÇO — KLIMATEK*\n\n` +
         `📋 *O.S.:* ${os.id}\n` +
         `👨‍🔧 *Técnico:* ${os.tecnicoNome}\n` +
-        `👤 *Cliente:* ${os.cliente} (${os.telefone || 'Sem tel'})\n` +
+        `👤 *Cliente:* ${os.cliente}\n` +
         `📍 *Endereço:* ${os.endereco || 'A confirmar'}\n` +
         `📅 *Agendamento:* ${dataFmt} às ${horaFmt}\n` +
         `❄️ *Serviço:* ${os.tipoServ}\n` +
@@ -1340,7 +1340,7 @@
       const hora  = document.getElementById('toast-os-tec-hora');
       if (toast && body) {
         hora.textContent = `${os.id} • ${os.dataAgendada ? formatarDataBR(os.dataAgendada) : 'Hoje'} às ${os.horaAgendada || '09:00'}`;
-        body.innerHTML = `<strong>${escHtml(os.cliente)}</strong> (${escHtml(os.telefone || '—')})<br>📍 ${escHtml(os.endereco || '—')}<br>❄️ <strong>${escHtml(os.tipoServ || 'Atendimento')}</strong>`;
+        body.innerHTML = `<strong>${escHtml(os.cliente)}</strong><br>📍 ${escHtml(os.endereco || '—')}<br>❄️ <strong>${escHtml(os.tipoServ || 'Atendimento')}</strong>`;
         toast.classList.add('show');
       }
 
@@ -1514,7 +1514,7 @@
                   </div>
                   <div class="os-row-grid">
                     <div>
-                      <div><strong>Cliente:</strong> ${escHtml(os.cliente)} &nbsp;|&nbsp; <strong>Tel/WhatsApp:</strong> ${escHtml(os.telefone || '—')}</div>
+                      <div><strong>Cliente:</strong> ${escHtml(os.cliente)} &nbsp;|&nbsp; <strong>Central KLIMATEK:</strong> (11) 99869-5746</div>
                       <div><strong>Endereço:</strong> ${escHtml(os.endereco || '—')}</div>
                     </div>
                     <div>
