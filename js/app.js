@@ -958,7 +958,16 @@
         return;
       }
 
+      const orcsMapaObs = {};
+      try {
+        obterListaOrcamentos().forEach(o => { if (o && o.id && o.obs) orcsMapaObs[o.id] = String(o.obs).trim(); });
+      } catch (e) {}
+
       container.innerHTML = listaExibicao.map(os => {
+        const obsOrcTexto = String(os.obsOrcamento || (os.modelo && orcsMapaObs[os.modelo]) || '').trim();
+        const blocoObsOrc = obsOrcTexto
+          ? `<div style="margin-top:5px;padding:5px 9px;border-radius:6px;background:#fef3c7;border:1px solid #fcd34d;font-size:0.76rem;color:#92400e;line-height:1.35;"><strong>📝 Obs. do Orçamento:</strong> ${escHtml(obsOrcTexto)}</div>`
+          : '';
         const telLimpo = os.telefone ? os.telefone.replace(/\D/g, '') : '';
         const msgWaGerente = `Olá *${os.cliente}*! ❄️ Aqui é a *KLIMATEK Climatização* sobre o seu atendimento de *${os.tipoServ}* (${os.id}).`;
         const msgWaCentralTec = `Olá Central KLIMATEK (${KLIMATEK_WA_FORMATADO})! ❄️ Sou o técnico *${tecnicoLogado?.nome || os.tecnicoNome}* falando sobre a O.S. *${os.id}* — Cliente: *${os.cliente}* (${os.tipoServ}).`;
@@ -993,6 +1002,7 @@
                 <div class="field-addr">📍 ${escHtml(os.endereco || 'Endereço a confirmar')}</div>
                 <div class="field-equip">❄️ <strong>${escHtml(os.marca || 'Ar-Condicionado')}</strong> ${os.btu ? '• ' + escHtml(os.btu) : ''} — <span style="color:#0284c7;font-weight:700;">${escHtml(os.tipoServ)}</span></div>
                 <div class="field-desc">${escHtml(os.desc || '')}</div>
+                ${blocoObsOrc}
                 ${renderizarBadgePontoCampo(os)}
                 ${typeof renderizarResumoMateriaisOS === 'function' ? renderizarResumoMateriaisOS(os.id) : ''}
               </div>
@@ -1095,6 +1105,7 @@
               <div class="os-info-block" style="background:rgba(15,23,42,0.04);padding:8px 12px;border-radius:6px;border:1px solid rgba(15,23,42,0.04);">
                 <div style="font-size:0.72rem;color:var(--cyan);font-weight:700;text-transform:uppercase;">${os.tipoServ}</div>
                 <div style="font-size:0.82rem;color:var(--text);margin-top:2px;line-height:1.4;">${os.desc}</div>
+                ${blocoObsOrc}
               </div>
               ${renderizarBadgePontoCampo(os)}
               ${typeof renderizarResumoMateriaisOS === 'function' ? renderizarResumoMateriaisOS(os.id) : ''}
@@ -5071,7 +5082,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       document.getElementById('cad-email').value = o.email || '';
       document.getElementById('cad-endereco').value = o.endereco || '';
       const resumoItens = (o.itens || []).map(it => `${it.qtd}x ${it.desc}`).join('; ');
-      document.getElementById('cad-desc').value = `Orçamento ${o.id} APROVADO (${formatarMoedaBR(o.total)}). Serviços: ${resumoItens}.`;
+      document.getElementById('cad-desc').value = `Orçamento ${o.id} APROVADO (${formatarMoedaBR(o.total)}). Serviços: ${resumoItens}.${o.obs ? ` | Obs. do Orçamento: ${o.obs}` : ''}`;
 
       renderizarModuloFinanceiro();
       trocarAbaPortal('nova-os');
@@ -9554,6 +9565,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         tipoEq: 'Climatização / HVAC',
         tipoServ: 'Serviço Aprovado (' + orcAprovacaoAtual.id + ')',
         desc: `[APROVADO DIGITALMENTE EM ${agoraStr}] ${itensTxt}${prefObs ? ' • Obs Cliente: ' + prefObs : ''}`,
+        obsOrcamento: String(orcAprovacaoAtual.obs || '').trim(),
         tecnicoId: '',
         tecnicoNome: 'Aguardando seleção do Gerente',
         tecnicoSelecionadoGerente: false,
