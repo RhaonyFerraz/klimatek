@@ -696,6 +696,9 @@
         el.classList.remove('active');
         document.body.style.overflow = '';
       }
+      if (id === 'modal-aprovar-orcamento-cliente' && window.location.search.includes('orc=')) {
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+      }
     }
 
     // Fechar modais ao clicar no overlay escuro
