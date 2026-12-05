@@ -2446,8 +2446,28 @@
           </div>
         </div>
 
-        <div class="laudo-actions" style="margin-top:18px;">
-          <button type="submit" class="btn-emitir">
+        <!-- Canal de Envio da Proposta (WhatsApp, E-mail ou Ambos) -->
+        <div style="margin-top:16px;padding:12px 14px;border-radius:12px;background:#f0f9ff;border:1.5px solid #bae6fd;">
+          <div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:#0369a1;margin-bottom:8px;">
+            🚀 Canal de Envio da Proposta (Escolha 1 ou os 2 juntos)
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+            <label style="display:inline-flex;align-items:center;gap:7px;font-size:0.84rem;font-weight:700;color:#15803d;cursor:pointer;background:#dcfce7;padding:7px 12px;border-radius:9px;border:1px solid #86efac;">
+              <input type="checkbox" id="orc-canal-wa" checked style="width:17px;height:17px;accent-color:#16a34a;" />
+              💬 Enviar por WhatsApp
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:7px;font-size:0.84rem;font-weight:700;color:#0369a1;cursor:pointer;background:#e0f2fe;padding:7px 12px;border-radius:9px;border:1px solid #7dd3fc;">
+              <input type="checkbox" id="orc-canal-email" style="width:17px;height:17px;accent-color:#0284c7;" />
+              ✉️ Enviar por E-mail
+            </label>
+          </div>
+        </div>
+
+        <div class="laudo-actions" style="margin-top:14px;flex-wrap:wrap;">
+          <button type="button" class="btn-emitir" style="background:linear-gradient(135deg,#0284c7,#2563eb);" onclick="salvarEEnviarPropostaOrcamento(event)">
+            🚀 Enviar Proposta
+          </button>
+          <button type="submit" class="btn-emitir" style="background:#0b1324;color:#38bdf8;">
             💾 Salvar Orçamento
           </button>
           <button type="button" class="btn-emitir" style="background:linear-gradient(135deg,#059669,#10b981);" onclick="salvarOrcamento(event, true)">

@@ -4624,6 +4624,73 @@
       if (gerarPdfAgora && orcFinal) {
         imprimirOrcamentoPDF(orcFinal.id);
       }
+      return orcFinal;
+    }
+
+    function salvarEEnviarPropostaOrcamento(e) {
+      if (e) e.preventDefault();
+      const enviarWa    = !!document.getElementById('orc-canal-wa')?.checked;
+      const enviarEmail = !!document.getElementById('orc-canal-email')?.checked;
+
+      if (!enviarWa && !enviarEmail) {
+        alert('Selecione pelo menos uma opção de envio: WhatsApp, E-mail ou ambos.');
+        return;
+      }
+
+      let emailDestino = (document.getElementById('orc-email')?.value || '').trim();
+      if (enviarEmail && !emailDestino) {
+        const digitado = prompt('Informe o E-mail do cliente para enviar a proposta:');
+        if (!digitado || !digitado.includes('@')) {
+          alert('Informe um e-mail válido ou desmarque a opção "Enviar por E-mail".');
+          return;
+        }
+        emailDestino = digitado.trim();
+        const emEl = document.getElementById('orc-email');
+        if (emEl) emEl.value = emailDestino;
+      }
+
+      const orc = salvarOrcamento(null, false);
+      if (!orc) return;
+
+      const linkAprov = typeof gerarLinkAprovacaoOrcamento === 'function'
+        ? gerarLinkAprovacaoOrcamento(orc)
+        : 'https://klimatek.com.br/';
+      const itensTexto = (orc.itens || []).map((it, i) =>
+        `${i + 1}. ${it.qtd}x ${it.desc} — ${formatarMoedaBR(Number(it.qtd) * Number(it.unit))}`
+      ).join('\n');
+
+      const corpoProposta =
+        `Olá ${orc.cliente}!\n\n` +
+        `Segue a Proposta Comercial da KLIMATEK Climatização & Sistemas HVAC (${orc.id}):\n\n` +
+        `${itensTexto}\n\n` +
+        (Number(orc.desconto || 0) > 0 ? `Desconto: -${formatarMoedaBR(orc.desconto)}\n` : '') +
+        `VALOR TOTAL: ${formatarMoedaBR(orc.total)}\n` +
+        `Pagamento: ${orc.pagamento || 'Pix / Cartão'}\n` +
+        `Garantia: ${orc.garantia || '90 dias com QR Code'}\n` +
+        (orc.obs ? `Observações: ${orc.obs}\n` : '') +
+        `\nAprove e assine digitalmente em 1 clique pelo celular (com opção Pix ou Cartão):\n${linkAprov}\n\n` +
+        `Atenciosamente,\nKLIMATEK Climatização & HVAC\nWhatsApp: (11) 99869-5746 • https://klimatek.com.br`;
+
+      const canaisUsados = [];
+      if (enviarWa) {
+        canaisUsados.push('WhatsApp');
+        const tel = String(orc.telefone || '').replace(/\D/g, '');
+        const waUrl = tel.length >= 10
+          ? `https://wa.me/55${tel}?text=${encodeURIComponent(corpoProposta)}`
+          : `https://api.whatsapp.com/send?text=${encodeURIComponent(corpoProposta)}`;
+        window.open(waUrl, '_blank', 'noopener');
+      }
+
+      if (enviarEmail) {
+        canaisUsados.push('E-mail');
+        const assunto = `Proposta Comercial KLIMATEK (${orc.id}) — ${formatarMoedaBR(orc.total)}`;
+        const mailtoUrl = `mailto:${encodeURIComponent(emailDestino)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpoProposta)}`;
+        setTimeout(() => { window.location.href = mailtoUrl; }, enviarWa ? 450 : 50);
+      }
+
+      if (typeof registrarAuditoria === 'function') {
+        registrarAuditoria('PROPOSTA_ENVIADA', `${orc.id} (${orc.cliente}) via ${canaisUsados.join(' + ')}`);
+      }
     }
 
     function imprimirOrcamentoPDF(orcId) {
