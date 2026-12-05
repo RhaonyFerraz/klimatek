@@ -8191,12 +8191,33 @@
         chkWrap.style.display = 'none';
       }
 
-      // Fotos do Serviço
+      // Fotos do Serviço + Comparador Interativo "Antes × Depois" Arrastável (quando >= 2 fotos)
       const fotWrap = document.getElementById('view-fotos-wrapper');
       const fotGrid = document.getElementById('view-fotos-grid');
       if (fotWrap && fotGrid && Array.isArray(laudo.fotos) && laudo.fotos.length > 0) {
         fotWrap.style.display = 'block';
-        fotGrid.innerHTML = laudo.fotos.map((src, i) => `<img src="${src}" alt="Foto do serviço ${i + 1}" />`).join('');
+        let comparadorHtml = '';
+        if (laudo.fotos.length >= 2) {
+          const fotoAntes  = laudo.fotos[0];
+          const fotoDepois = laudo.fotos[laudo.fotos.length - 1];
+          comparadorHtml = `
+            <div class="ba-card">
+              <div class="ba-header">
+                <span>✨ Comparador Interativo: <strong>Antes × Depois</strong></span>
+                <small>👆 Arraste para o lado</small>
+              </div>
+              <div class="ba-slider-wrap" id="ba-slider-wrap" style="--ba-pos:50%;">
+                <img src="${fotoDepois}" alt="Depois do serviço" class="ba-img ba-after" />
+                <img src="${fotoAntes}" alt="Antes do serviço" class="ba-img ba-before" />
+                <span class="ba-tag before">ANTES</span>
+                <span class="ba-tag after">✨ DEPOIS</span>
+                <div class="ba-divider"><div class="ba-knob">◀ ▶</div></div>
+                <input type="range" min="0" max="100" value="50" class="ba-range" aria-label="Comparar Antes e Depois" oninput="this.parentElement.style.setProperty('--ba-pos', this.value + '%')" />
+              </div>
+            </div>
+          `;
+        }
+        fotGrid.innerHTML = comparadorHtml + laudo.fotos.map((src, i) => `<img src="${src}" alt="Foto do serviço ${i + 1}" />`).join('');
       } else if (fotWrap) {
         fotWrap.style.display = 'none';
       }
