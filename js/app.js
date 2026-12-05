@@ -4658,6 +4658,7 @@
       const linkAprov = typeof gerarLinkAprovacaoOrcamento === 'function'
         ? gerarLinkAprovacaoOrcamento(orc)
         : 'https://klimatek.com.br/';
+      const linkPdf = `${linkAprov}&pdf=1`;
       const itensTexto = (orc.itens || []).map((it, i) =>
         `${i + 1}. ${it.qtd}x ${it.desc} — ${formatarMoedaBR(Number(it.qtd) * Number(it.unit))}`
       ).join('\n');
@@ -4671,7 +4672,8 @@
         `Pagamento: ${orc.pagamento || 'Pix / Cartão'}\n` +
         `Garantia: ${orc.garantia || '90 dias com QR Code'}\n` +
         (orc.obs ? `Observações: ${orc.obs}\n` : '') +
-        `\nAprove e assine digitalmente em 1 clique pelo celular (com opção Pix ou Cartão):\n${linkAprov}\n\n` +
+        `\n📄 Ver / Baixar PDF do Orçamento:\n${linkPdf}\n\n` +
+        `✍️ Aprovar e assinar em 1 clique pelo celular (Pix ou Cartão):\n${linkAprov}\n\n` +
         `Atenciosamente,\nKLIMATEK Climatização & HVAC\nWhatsApp: (11) 99869-5746 • https://klimatek.com.br`;
 
       const tel = String(orc.telefone || '').replace(/\D/g, '');
@@ -4708,8 +4710,11 @@
       }
 
       botoesHtml += `
+        <button type="button" class="crm-action-btn" style="width:100%;justify-content:center;padding:10px;font-weight:700;background:#f0f9ff;border-color:#7dd3fc;color:#0369a1;" onclick="imprimirOrcamentoPDF('${escHtml(orc.id)}')">
+          📄 Baixar / Salvar PDF do Orçamento (para anexar se desejar)
+        </button>
         <button type="button" class="crm-action-btn" style="width:100%;justify-content:center;padding:10px;font-weight:700;" onclick="copiarTextoPropostaDisparo(this)">
-          📋 Copiar Texto Completo + Link de Aprovação
+          📋 Copiar Texto Completo + Links (PDF e Aprovação)
         </button>
       `;
 
@@ -4742,12 +4747,16 @@
       }
     }
 
-    function imprimirOrcamentoPDF(orcId) {
-      const o = obterListaOrcamentos().find(item => item.id === orcId);
+    function imprimirOrcamentoPDF(orcIdOuObj, abrirNaMesmaAba = false) {
+      const o = (orcIdOuObj && typeof orcIdOuObj === 'object')
+        ? orcIdOuObj
+        : obterListaOrcamentos().find(item => item.id === orcIdOuObj);
       if (!o) return;
       const logoAbsUrl = new URL('img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png', window.location.href).href;
       const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
-      const subtotalBruto = (o.itens || []).reduce((s, it) => s + (it.qtd * it.unit), 0);
+      const subtotalBruto = (o.itens || []).reduce((s, it) => s + (Number(it.qtd) * Number(it.unit)), 0);
+      const dataEmissaoVal = o.dataEmissao || o.data || obterHojeISO();
+      const linkAprovDireto = `https://klimatek.com.br/?orc=${encodeURIComponent(o.id)}`;
 
       const linhasTabela = (o.itens || []).map((it, i) => `
         <tr>
@@ -4755,14 +4764,21 @@
           <td><strong>${it.desc}</strong></td>
           <td style="text-align:center;">${it.qtd}</td>
           <td style="text-align:right;">${formatarMoedaBR(it.unit)}</td>
-          <td style="text-align:right;font-weight:700;color:#0b1324;">${formatarMoedaBR(it.qtd * it.unit)}</td>
+          <td style="text-align:right;font-weight:700;color:#0b1324;">${formatarMoedaBR(Number(it.qtd) * Number(it.unit))}</td>
         </tr>
       `).join('');
+
+      const barraAcaoTop = abrirNaMesmaAba ? `
+<div class="no-print" style="position:sticky;top:0;z-index:100;background:#0b1324;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,0.2);">
+  <button onclick="window.print()" style="background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:8px;padding:10px 18px;font-weight:800;font-size:13px;cursor:pointer;">📄 Salvar em PDF / Imprimir</button>
+  <a href="${linkAprovDireto}" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;text-decoration:none;border-radius:8px;padding:10px 18px;font-weight:800;font-size:13px;">✍️ Aprovar e Assinar Online</a>
+</div>` : '';
 
       const htmlPDF = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Orçamento KLIMATEK — ${o.id}</title>
 <link rel="icon" type="image/svg+xml" href="${faviconAbsUrl}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
@@ -4794,10 +4810,11 @@
   .sig-line{border-top:1.5px solid #0b1324;padding-top:6px;font-size:11px;font-weight:700;color:#0b1324}
   .sig-sub{font-size:10px;color:#64748b}
   .ftr{margin-top:24px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#64748b}
-  @media print{body{background:#fff}.page{padding:14px 20px}-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @media print{.no-print{display:none!important}body{background:#fff}.page{padding:14px 20px}-webkit-print-color-adjust:exact;print-color-adjust:exact}
 </style>
 </head>
 <body>
+${barraAcaoTop}
 <div class="page">
   <div class="hdr">
     <div>
@@ -4806,7 +4823,7 @@
     </div>
     <div class="hdr-meta">
       <div class="hdr-code">${o.id}</div>
-      <div class="hdr-sub">Emissão: <strong>${formatarDataBR(o.dataEmissao)}</strong></div>
+      <div class="hdr-sub">Emissão: <strong>${formatarDataBR(dataEmissaoVal)}</strong></div>
       <div class="hdr-sub">Validade: <strong>${formatarDataBR(o.validade)}</strong></div>
     </div>
   </div>
@@ -4873,9 +4890,16 @@
     <div>contato@klimatek.com.br • (11) 99869-5746 • Itobi - SP • CNPJ 26.265.129/0001-15</div>
   </div>
 </div>
-<script>window.onload = function(){ setTimeout(() => window.print(), 450); };<\/script>
+${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => window.print(), 450); };<\\/script>'}
 </body>
 </html>`;
+
+      if (abrirNaMesmaAba) {
+        document.open();
+        document.write(htmlPDF);
+        document.close();
+        return;
+      }
 
       const win = window.open('', '_blank', 'width=920,height=780');
       if (!win) {
@@ -4890,8 +4914,12 @@
     function enviarOrcamentoWhatsApp(orcId) {
       const o = obterListaOrcamentos().find(item => item.id === orcId);
       if (!o) return;
+      const linkAprov = typeof gerarLinkAprovacaoOrcamento === 'function'
+        ? gerarLinkAprovacaoOrcamento(o)
+        : `https://klimatek.com.br/?orc=${encodeURIComponent(o.id)}`;
+      const linkPdf = `${linkAprov}&pdf=1`;
       const itensTxt = (o.itens || []).map(it => `• ${it.qtd}x ${it.desc} — ${formatarMoedaBR(it.qtd * it.unit)}`).join('\n');
-      const msg = `Olá *${o.cliente}*! ❄️\nSegue o seu orçamento *KLIMATEK Climatização* (${o.id}):\n\n${itensTxt}\n${Number(o.desconto || 0) > 0 ? `\n🎁 Desconto especial: - ${formatarMoedaBR(o.desconto)}` : ''}\n\n💰 *Valor Total: ${formatarMoedaBR(o.total)}*\n💳 Pagamento: ${o.pagamento || 'A combinar'}\n🛡️ Garantia: ${o.garantia || '90 dias com QR Code'}\n📅 Validade: até ${formatarDataBR(o.validade)}\n\nSe aprovar, já agendamos nossa equipe técnica!`;
+      const msg = `Olá *${o.cliente}*! ❄️\nSegue o seu orçamento *KLIMATEK Climatização* (${o.id}):\n\n${itensTxt}\n${Number(o.desconto || 0) > 0 ? `\n🎁 Desconto especial: - ${formatarMoedaBR(o.desconto)}` : ''}\n\n💰 *Valor Total: ${formatarMoedaBR(o.total)}*\n💳 Pagamento: ${o.pagamento || 'A combinar'}\n🛡️ Garantia: ${o.garantia || '90 dias com QR Code'}\n📅 Validade: até ${formatarDataBR(o.validade)}\n\n📄 *Ver / Baixar PDF do Orçamento:*\n${linkPdf}\n\n✍️ *Aprovar e Assinar em 1 Clique (Pix ou Cartão):*\n${linkAprov}\n\nSe aprovar, já agendamos nossa equipe técnica!`;
       const tel = (o.telefone || '').replace(/\D/g, '');
       const url = tel.length >= 10 ? `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
       window.open(url, '_blank');
@@ -8778,8 +8806,9 @@
       const cloudParam = urlParams.get('cloud');
       const orcParam   = urlParams.get('orc');
       const orcData    = urlParams.get('od');
+      const pdfParam   = urlParams.get('pdf');
 
-      // Aprovação Digital de Orçamento pelo Cliente (?orc=ORC-2026-XXX — link curto via Nuvem + fallback legado &od=)
+      // Aprovação Digital ou PDF Oficial de Orçamento pelo Cliente (?orc=ORC-2026-XXX [&pdf=1])
       if (orcParam || orcData) {
         let orcObj = null;
         if (orcParam && typeof buscarOrcamentoNuvem === 'function') {
@@ -8792,6 +8821,10 @@
           try { orcObj = JSON.parse(decodeURIComponent(atob(orcData))); } catch (e) {}
         }
         if (orcObj) {
+          if (pdfParam === '1') {
+            imprimirOrcamentoPDF(orcObj, true);
+            return;
+          }
           setTimeout(() => abrirTelaAprovacaoOrcamentoCliente(orcObj), 200);
           return;
         }
@@ -9113,7 +9146,8 @@
         telefone: o.telefone || '',
         email: o.email || '',
         endereco: o.endereco || '',
-        data: o.data || obterHojeISO(),
+        data: o.data || o.dataEmissao || obterHojeISO(),
+        dataEmissao: o.dataEmissao || o.data || obterHojeISO(),
         validade: o.validade || '15 dias',
         pagamento: o.pagamento || o.condicao || 'Pix / Cartão',
         condicao: o.pagamento || o.condicao || 'Pix / Cartão',
@@ -9176,11 +9210,12 @@
       const o = obterListaOrcamentos().find(item => item.id === orcId);
       if (!o) return;
       const link = gerarLinkAprovacaoOrcamento(o);
+      const linkPdf = `${link}&pdf=1`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(link).catch(() => {});
       }
       const tel = (o.telefone || '').replace(/\D/g, '');
-      const msg = `Olá *${o.cliente}*! ❄️\n\nSegue o seu *Orçamento KLIMATEK (${o.id})* no valor de *${formatarMoedaBR(o.total)}*.\n\nVocê pode revisar todos os itens, *assinar na tela do celular e aprovar em 1 clique* pelo link abaixo:\n${link}\n\nQualquer dúvida estou à disposição!`;
+      const msg = `Olá *${o.cliente}*! ❄️\n\nSegue o seu *Orçamento KLIMATEK (${o.id})* no valor de *${formatarMoedaBR(o.total)}*.\n\n📄 *Ver / Baixar PDF do Orçamento:*\n${linkPdf}\n\n✍️ *Aprovar e assinar em 1 clique pelo celular (Pix ou Cartão):*\n${link}\n\nQualquer dúvida estou à disposição!`;
       if (confirm(`🔗 Link de Aprovação Digital copiado!\n\nDeseja enviar agora mesmo no WhatsApp de ${o.cliente}?`)) {
         const waUrl = tel.length >= 10
           ? `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`
@@ -9284,6 +9319,11 @@
           <div class="orc-cli-total-bar">
             <span>TOTAL DO ORÇAMENTO</span>
             <strong>${formatarMoedaBR(orc.total)}</strong>
+          </div>
+          <div style="margin-top:8px;">
+            <button type="button" class="crm-action-btn" style="width:100%;justify-content:center;padding:9px;font-weight:700;background:#f0f9ff;border-color:#7dd3fc;color:#0369a1;" onclick="imprimirOrcamentoPDF(orcAprovacaoAtual, false)">
+              📄 Baixar / Imprimir PDF Oficial do Orçamento
+            </button>
           </div>
           ${orc.obs ? `<div style="font-size:0.78rem;color:#475569;margin-top:8px;background:#f8fafc;padding:8px 10px;border-radius:8px;border:1px solid #e2e8f0;">📝 <strong>Observações:</strong> ${escHtml(orc.obs)}</div>` : ''}
         `;
