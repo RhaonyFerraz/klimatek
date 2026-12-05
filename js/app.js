@@ -1017,7 +1017,7 @@
                 <a href="${linkWaze}" target="_blank" rel="noopener" class="field-big-btn waze">🚗 Waze</a>
                 <a href="${linkMap}" target="_blank" rel="noopener" class="field-big-btn maps">🗺️ Maps</a>
                 <a href="${linkWa}" target="_blank" rel="noopener" class="field-big-btn wa">${isGerente ? '💬 WhatsApp' : '🏢 Central'}</a>
-                ${isGerente && linkTel ? `<a href="${linkTel}" class="field-big-btn call">📞 Ligar</a>` : `<button type="button" class="field-big-btn call" onclick="abrirModalNotificarCaminho('${os.id}')">🚗 ${isGerente ? 'A Caminho' : 'Avisar Central'}</button>`}
+                ${isGerente && linkTel ? `<a href="${linkTel}" class="field-big-btn call">📞 Ligar</a>` : (isGerente ? `<button type="button" class="field-big-btn call" onclick="abrirModalNotificarCaminho('${os.id}')">🚗 A Caminho</button>` : `<a href="${linkWa}" target="_blank" rel="noopener" class="field-big-btn call">📞 Central</a>`)}
               </div>
 
               <div class="field-primary-stack">
@@ -1049,7 +1049,7 @@
                 ` : ''}
 
                 <div class="field-sec-row">
-                  <button type="button" class="field-sec-btn" onclick="abrirModalNotificarCaminho('${os.id}')">🚗 Avisar a Caminho</button>
+                  ${isGerente ? `<button type="button" class="field-sec-btn" onclick="abrirModalNotificarCaminho('${os.id}')">🚗 Avisar a Caminho</button>` : ''}
                   <button type="button" class="field-sec-btn" onclick="imprimirEtiquetaOS('${os.id}')">🏷️ Etiqueta QR</button>
                   ${isGerente ? `<button type="button" class="field-sec-btn" onclick="abrirModalSaidaEstoque('${os.id}')">📦 Materiais</button>` : ''}
                 </div>
@@ -1124,7 +1124,7 @@
             </div>
 
             <div class="os-card-actions">
-              <div class="os-tech-tag">
+              <div class="os-tech-tag" style="flex-wrap:wrap;gap:6px;">
                 ${isGerente ? `
                   👷 Técnico:
                   <select class="os-tech-select" onchange="reatribuirTecnicoOS('${os.id}', this.value)" title="Selecionar ou trocar o técnico que vai executar este trabalho">
@@ -1132,8 +1132,15 @@
                     ${tecnicosAtivosOS.map(t => `<option value="${escHtml(t.usuario)}" ${os.tecnicoId === t.usuario ? 'selected' : ''}>${escHtml(t.nome)}${t.cargo === 'gerente' ? ' (Gerente)' : ''}</option>`).join('')}
                     ${os.tecnicoId && !tecnicosAtivosOS.some(t => t.usuario === os.tecnicoId) ? `<option value="${escHtml(os.tecnicoId)}" selected>${escHtml(os.tecnicoNome || 'Não definido')}</option>` : ''}
                   </select>
+                  <span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;margin-left:4px;">
+                    🚗
+                    <input type="text" value="${escHtml(os.veiculoCarro || '')}" placeholder="Carro/Modelo" onchange="salvarVeiculoOS('${os.id}','veiculoCarro',this.value)" title="Carro utilizado neste atendimento" style="width:108px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.72rem;background:#fff;color:#0f172a;" />
+                    <input type="text" value="${escHtml(os.veiculoCor || '')}" placeholder="Cor" onchange="salvarVeiculoOS('${os.id}','veiculoCor',this.value)" title="Cor do veículo" style="width:74px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.72rem;background:#fff;color:#0f172a;" />
+                    <input type="text" value="${escHtml(os.veiculoPlaca || '')}" placeholder="Placa" onchange="salvarVeiculoOS('${os.id}','veiculoPlaca',this.value)" title="Placa do veículo" style="width:82px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.72rem;background:#fff;color:#0f172a;text-transform:uppercase;" />
+                  </span>
                 ` : `
                   👷 Técnico: <strong>${escHtml(os.tecnicoNome || 'A definir')}</strong>
+                  ${(os.veiculoCarro || os.veiculoPlaca) ? `<span style="margin-left:6px;color:#475569;">🚗 ${escHtml(os.veiculoCarro || '')}${os.veiculoCor ? ' ' + escHtml(os.veiculoCor) : ''}${os.veiculoPlaca ? ' • ' + escHtml(os.veiculoPlaca) : ''}</span>` : ''}
                 `}
               </div>
 
@@ -1181,12 +1188,15 @@
                 ` : ''}
 
                 ${os.status === 'andamento' ? `
-                  <button type="button" class="btn-os-mini btn-os-andamento-piscando" onclick="abrirModalNotificarCaminho('${os.id}')" title="Atendimento iniciado em ${escHtml(os.inicioAtendimentoEm || 'Agora')}">
-                    🔵 Em Atendimento${os.inicioAtendimentoEm ? ` • ${escHtml(os.inicioAtendimentoEm)}` : ''}
-                  </button>
-                  <button class="btn-os-mini" style="background:rgba(37,211,102,0.15);border:1px solid #25d366;color:#16a34a;" onclick="abrirModalNotificarCaminho('${os.id}')" title="Avisar cliente no WhatsApp que o técnico está a caminho">
-                    🚗 Avisar a Caminho
-                  </button>
+                  ${isGerente ? `
+                    <button type="button" class="btn-os-mini btn-os-andamento-piscando" onclick="abrirModalNotificarCaminho('${os.id}')" title="Clique para avisar o cliente no WhatsApp com os dados do técnico e do veículo">
+                      🔵 Em Atendimento${os.inicioAtendimentoEm ? ` • ${escHtml(os.inicioAtendimentoEm)}` : ''}
+                    </button>
+                  ` : `
+                    <span class="btn-os-mini btn-os-andamento-piscando" style="cursor:default;" title="Atendimento em andamento">
+                      🔵 Em Atendimento${os.inicioAtendimentoEm ? ` • ${escHtml(os.inicioAtendimentoEm)}` : ''}
+                    </span>
+                  `}
                   <button class="btn-os-mini btn-os-concluir" onclick="concluirOSComLaudo('${os.id}')">
                     ✓ Concluir e Emitir Laudo
                   </button>
@@ -2989,9 +2999,11 @@
       salvarListaOS(lista);
       renderizarQuadroOS();
 
-      // Quando muda para Em Andamento, abre na hora a opção de notificar o cliente!
+      // Quando muda para Em Andamento, SOMENTE o Gerente abre o aviso ao cliente (Técnico não vê o modal)
       if (novoStatus === 'andamento' && statusAntigo !== 'andamento') {
-        abrirModalNotificarCaminho(osId);
+        if (usuarioPodeEnviarWhatsAppCliente()) {
+          abrirModalNotificarCaminho(osId);
+        }
         return;
       }
 
@@ -3003,10 +3015,58 @@
       }
     }
 
-    /* ================= AVISO DE TÉCNICO A CAMINHO NO WHATSAPP ================= */
+    function salvarVeiculoOS(osId, campo, valor) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+      const valLimpo = campo === 'veiculoPlaca' ? String(valor || '').trim().toUpperCase() : String(valor || '').trim();
+      os[campo] = valLimpo;
+      salvarListaOS(lista);
+    }
+
+    /* ================= AVISO DE TÉCNICO A CAMINHO NO WHATSAPP (EXCLUSIVO GERENTE + VEÍCULO) ================= */
     let osParaNotificarCaminho = null;
 
+    function montarTextoAvisoCaminho(os) {
+      const carro = String(os.veiculoCarro || '').trim();
+      const cor   = String(os.veiculoCor || '').trim();
+      const placa = String(os.veiculoPlaca || '').trim().toUpperCase();
+      const temVeiculo = carro || cor || placa;
+      const blocoVeiculo = temVeiculo
+        ? `\n\n🚗 *Dados do Veículo (Segurança / Portaria):*\n` +
+          (carro ? `• Veículo: *${carro}*\n` : '') +
+          (cor   ? `• Cor: *${cor}*\n` : '') +
+          (placa ? `• Placa: *${placa}*\n` : '')
+        : '';
+      return `Olá *${os.cliente}*! Aqui é da *KLIMATEK Climatização* ❄️.\n\nInformamos que o nosso técnico *${os.tecnicoNome || 'KLIMATEK'}* está a caminho para executar o trabalho referente à O.S. *${os.id}* (${os.tipoServ}).${blocoVeiculo}\nQualquer dúvida ou ponto de referência, pode nos responder por aqui!`;
+    }
+
+    function atualizarVeiculoNoModalCaminho() {
+      if (!osParaNotificarCaminho) return;
+      const carro = (document.getElementById('caminho-veiculo-carro')?.value || '').trim();
+      const cor   = (document.getElementById('caminho-veiculo-cor')?.value || '').trim();
+      const placa = (document.getElementById('caminho-veiculo-placa')?.value || '').trim().toUpperCase();
+
+      osParaNotificarCaminho.veiculoCarro = carro;
+      osParaNotificarCaminho.veiculoCor   = cor;
+      osParaNotificarCaminho.veiculoPlaca = placa;
+
+      const lista = obterListaOS();
+      const idx = lista.findIndex(o => o.id === osParaNotificarCaminho.id);
+      if (idx !== -1) {
+        lista[idx].veiculoCarro = carro;
+        lista[idx].veiculoCor   = cor;
+        lista[idx].veiculoPlaca = placa;
+        salvarListaOS(lista);
+      }
+
+      const prev = document.getElementById('caminho-msg-preview');
+      if (prev) prev.textContent = padronizarMensagemWhatsApp(montarTextoAvisoCaminho(osParaNotificarCaminho));
+    }
+
     function abrirModalNotificarCaminho(osId) {
+      if (!usuarioPodeEnviarWhatsAppCliente()) return;
       const lista = obterListaOS();
       const os = lista.find(o => o.id === osId);
       if (!os) return;
@@ -3014,35 +3074,33 @@
       osParaNotificarCaminho = os;
 
       document.getElementById('caminho-cliente-nome').textContent = os.cliente;
-      document.getElementById('caminho-cliente-tel').textContent = usuarioPodeEnviarWhatsAppCliente()
-        ? (os.telefone || 'Sem telefone')
-        : `Central KLIMATEK (${KLIMATEK_WA_FORMATADO}) — Envio exclusivo pelo canal oficial`;
-      document.getElementById('caminho-tec-nome').textContent = os.tecnicoNome;
+      document.getElementById('caminho-cliente-tel').textContent = os.telefone || 'Sem telefone';
+      document.getElementById('caminho-tec-nome').textContent = os.tecnicoNome || 'Não definido';
       document.getElementById('caminho-os-id').textContent = os.id;
       document.getElementById('caminho-tipo-serv').textContent = os.tipoServ;
 
-      const textoMsg = usuarioPodeEnviarWhatsAppCliente()
-        ? padronizarMensagemWhatsApp(`Olá *${os.cliente}*! Aqui é da *KLIMATEK Climatização* ❄️.\n\nInformamos que o nosso técnico *${os.tecnicoNome}* já está indo até o local de execução do serviço para atender a O.S. *${os.id}* (${os.tipoServ}).\n\nQualquer dúvida ou ponto de referência, pode nos contactar por aqui!`)
-        : `Olá Central KLIMATEK (${KLIMATEK_WA_FORMATADO})! ❄️\nSou o técnico *${tecnicoLogado?.nome || os.tecnicoNome}* e já estou a caminho da O.S. *${os.id}* — Cliente: *${os.cliente}* (${os.tipoServ}).\nPor favor, avise o cliente pelo WhatsApp oficial da KLIMATEK!`;
-      document.getElementById('caminho-msg-preview').textContent = textoMsg;
+      const cCarro = document.getElementById('caminho-veiculo-carro');
+      const cCor   = document.getElementById('caminho-veiculo-cor');
+      const cPlaca = document.getElementById('caminho-veiculo-placa');
+      if (cCarro) cCarro.value = os.veiculoCarro || '';
+      if (cCor)   cCor.value   = os.veiculoCor || '';
+      if (cPlaca) cPlaca.value = os.veiculoPlaca || '';
+
+      document.getElementById('caminho-msg-preview').textContent = padronizarMensagemWhatsApp(montarTextoAvisoCaminho(os));
 
       abrirModal('modal-notificar-caminho');
     }
 
     function confirmarEnvioMensagemCaminho() {
-      if (!osParaNotificarCaminho) return;
+      if (!osParaNotificarCaminho || !usuarioPodeEnviarWhatsAppCliente()) return;
+      atualizarVeiculoNoModalCaminho();
       const os = osParaNotificarCaminho;
       const telLimpo = os.telefone ? os.telefone.replace(/\D/g, '') : '';
-      if (usuarioPodeEnviarWhatsAppCliente()) {
-        const textoMsg = `Olá *${os.cliente}*! Aqui é da *KLIMATEK Climatização* ❄️.\n\nInformamos que o nosso técnico *${os.tecnicoNome}* já está indo até o local de execução do serviço para atender a O.S. *${os.id}* (${os.tipoServ}).\n\nQualquer dúvida ou ponto de referência, pode nos contactar por aqui!`;
-        const urlWa = montarUrlWhatsAppPadrao(telLimpo, textoMsg);
-        window.open(urlWa, '_blank', 'noopener');
-      } else {
-        const textoCentral = `Olá Central KLIMATEK (${KLIMATEK_WA_FORMATADO})! ❄️\nSou o técnico *${tecnicoLogado?.nome || os.tecnicoNome}* e já estou a caminho da O.S. *${os.id}* — Cliente: *${os.cliente}* (${os.tipoServ}).\nPor favor, avise o cliente pelo WhatsApp oficial da KLIMATEK!`;
-        const urlCentral = montarUrlWhatsAppPadrao(KLIMATEK_WA_NUM_OFICIAL, textoCentral, { somenteCentral: true, mensagemCentral: textoCentral });
-        window.open(urlCentral, '_blank', 'noopener');
-      }
+      const textoMsg = montarTextoAvisoCaminho(os);
+      const urlWa = montarUrlWhatsAppPadrao(telLimpo, textoMsg);
+      window.open(urlWa, '_blank', 'noopener');
       fecharModal('modal-notificar-caminho');
+      renderizarQuadroOS();
     }
 
     /* ================= CONCLUIR O.S. E PREENCHER LAUDO AUTOMATICAMENTE ================= */
