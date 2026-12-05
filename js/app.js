@@ -992,7 +992,7 @@
             <div class="os-card os-field-card status-${os.status}${emAndamentoCampo ? ' os-card-piscando-azul' : ''}">
               ${emAndamentoCampo ? `
                 <div class="os-aviso-banner azul">
-                  <span>🔵 ATENDIMENTO EM ANDAMENTO${os.inicioAtendimentoEm ? ` — Iniciado em ${escHtml(os.inicioAtendimentoEm)}` : ''}</span>
+                  <span>🔵 TRAJETO INICIADO${os.inicioAtendimentoEm ? ` em ${escHtml(os.inicioAtendimentoEm)}` : ''}</span>
                 </div>
               ` : ''}
               <div class="field-card-top">
@@ -1070,7 +1070,7 @@
           <div class="os-card status-${os.status}${classePiscar}">
             ${piscarAzul ? `
               <div class="os-aviso-banner azul">
-                <span>🔵 ATENDIMENTO EM ANDAMENTO — Iniciado em <strong>${escHtml(os.inicioAtendimentoEm || 'Agora')}</strong>${os.inicioAtendimentoPor ? ` por ${escHtml(os.inicioAtendimentoPor)}` : ''}</span>
+                <span>🔵 TRAJETO INICIADO — em <strong>${escHtml(os.inicioAtendimentoEm || 'Agora')}</strong>${os.inicioAtendimentoPor ? ` por ${escHtml(os.inicioAtendimentoPor)}` : ''}</span>
               </div>
             ` : ''}
             ${piscarVermelho ? `
@@ -1187,18 +1187,18 @@
 
                 ${os.status === 'aberto' ? `
                   <button class="btn-os-mini btn-os-concluir" onclick="alterarStatusOS('${os.id}', 'andamento')">
-                    ▶ Iniciar Atendimento
+                    ▶ Iniciar Trajeto
                   </button>
                 ` : ''}
 
                 ${os.status === 'andamento' ? `
                   ${isGerente ? `
                     <button type="button" class="btn-os-mini btn-os-andamento-piscando" onclick="abrirModalNotificarCaminho('${os.id}')" title="Clique para avisar o cliente no WhatsApp com os dados do técnico e do veículo">
-                      🔵 Em Atendimento${os.inicioAtendimentoEm ? ` • ${escHtml(os.inicioAtendimentoEm)}` : ''}
+                      🔵 Em Trajeto${os.inicioAtendimentoEm ? ` • ${escHtml(os.inicioAtendimentoEm)}` : ''}
                     </button>
                   ` : `
                     <span class="btn-os-mini btn-os-andamento-piscando" style="cursor:default;" title="Atendimento em andamento">
-                      🔵 Em Atendimento${os.inicioAtendimentoEm ? ` • ${escHtml(os.inicioAtendimentoEm)}` : ''}
+                      🔵 Em Trajeto${os.inicioAtendimentoEm ? ` • ${escHtml(os.inicioAtendimentoEm)}` : ''}
                     </span>
                   `}
                   <button class="btn-os-mini btn-os-concluir" onclick="concluirOSComLaudo('${os.id}')">
@@ -3097,7 +3097,7 @@
         body.innerHTML = `
           <div style="display:flex;flex-direction:column;gap:9px;">
             ${linhaItem('📋', 'O.S. Criada / Registrada', os.dataCriacao || (os.dataAgendada ? formatarDataBR(os.dataAgendada) : '—'), Boolean(os.dataCriacao || os.dataAgendada))}
-            ${linhaItem('▶', 'Início do Atendimento (Deslocamento)', inicioTxt + (os.inicioAtendimentoPor ? ` • por ${os.inicioAtendimentoPor}` : ''), Boolean(inicioTxt))}
+            ${linhaItem('▶', 'Início do Trajeto (Deslocamento)', inicioTxt + (os.inicioAtendimentoPor ? ` • por ${os.inicioAtendimentoPor}` : ''), Boolean(inicioTxt))}
             ${linhaItem('📍', 'Chegada no Serviço (Check-in)', chegadaTxt, Boolean(chegadaTxt), gpsChegadaLink)}
             ${linhaItem('🏁', 'Término / Saída do Serviço', terminoTxt + (os.duracaoCampo ? ` • Duração: ${os.duracaoCampo}` : ''), Boolean(terminoTxt), gpsSaidaLink)}
           </div>
