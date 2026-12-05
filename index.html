@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=25" />
+  <link rel="stylesheet" href="css/style.css?v=26" />
 </head>
 <body>
 
@@ -2961,6 +2961,17 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL HISTÓRICO DE HORÁRIOS DA O.S. ==================== -->
+  <div class="modal-overlay" id="modal-historico-os" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:520px;">
+      <button class="modal-close" onclick="fecharModal('modal-historico-os')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">📜 Linha do Tempo da O.S.</div>
+      <h3 id="hist-os-titulo" style="font-family:var(--font-heading);font-size:1.05rem;color:#0b1324;margin-bottom:4px;">Histórico da Ordem de Serviço</h3>
+      <p id="hist-os-sub" style="font-size:0.78rem;color:var(--text-muted);margin-bottom:14px;">Registro cronológico de início, chegada e término do atendimento.</p>
+      <div id="hist-os-body"></div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL DISPARO DE PROPOSTA (WHATSAPP + GMAIL + E-MAIL) ==================== -->
   <div class="modal-overlay" id="modal-disparo-proposta" role="dialog" aria-modal="true">
     <div class="modal-box" style="max-width:520px;">
@@ -3420,6 +3431,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=25"></script>
+  <script src="js/app.js?v=26"></script>
 </body>
 </html>

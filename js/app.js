@@ -1049,6 +1049,7 @@
                 ` : ''}
 
                 <div class="field-sec-row">
+                  <button type="button" class="field-sec-btn" onclick="abrirModalHistoricoOS('${os.id}')">📜 Histórico</button>
                   ${isGerente ? `<button type="button" class="field-sec-btn" onclick="abrirModalNotificarCaminho('${os.id}')">🚗 Avisar a Caminho</button>` : ''}
                   <button type="button" class="field-sec-btn" onclick="imprimirEtiquetaOS('${os.id}')">🏷️ Etiqueta QR</button>
                   ${isGerente ? `<button type="button" class="field-sec-btn" onclick="abrirModalSaidaEstoque('${os.id}')">📦 Materiais</button>` : ''}
@@ -1156,6 +1157,9 @@
                     📦 Materiais
                   </button>
                 ` : ''}
+                <button class="btn-os-mini" style="background:#f1f5f9;border:1px solid #94a3b8;color:#334155;" onclick="abrirModalHistoricoOS('${os.id}')" title="Ver histórico completo: início do atendimento, chegada no local e término">
+                  📜 Histórico
+                </button>
                 <button class="btn-os-mini" style="background:rgba(14,165,233,0.15);border:1.5px solid var(--cyan);color:var(--cyan);" onclick="imprimirEtiquetaOS('${os.id}')" title="Imprimir etiqueta adesiva com QR Code para o técnico levar e colar na máquina">
                   🏷️ Imprimir Etiqueta
                 </button>
@@ -2937,7 +2941,13 @@
       os.duracaoCampo = '';
       os.checkoutGps = null;
       os.checkoutGpsStatus = '';
-      if (os.status === 'aberto') os.status = 'andamento';
+      if (os.status === 'aberto') {
+        os.status = 'andamento';
+        if (!os.inicioAtendimentoEm) {
+          os.inicioAtendimentoEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+          os.inicioAtendimentoPor = (tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : (os.tecnicoNome || 'Técnico');
+        }
+      }
 
       salvarListaOS(lista);
       renderizarQuadroOS();
@@ -2996,6 +3006,14 @@
           registrarAuditoria('OS_INICIAR_ATENDIMENTO', `${os.id} (${os.cliente}) iniciado em ${agoraStr}`);
         }
       }
+      if (novoStatus === 'finalizado') {
+        os.finalizadoEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        if (!os.checkoutHora) {
+          os.checkoutHora = formatarHoraAtualBR();
+          os.checkoutISO = new Date().toISOString();
+          if (os.checkinISO) os.duracaoCampo = calcularDuracaoCampo(os.checkinISO, os.checkoutISO);
+        }
+      }
       salvarListaOS(lista);
       renderizarQuadroOS();
 
@@ -3023,6 +3041,70 @@
       const valLimpo = campo === 'veiculoPlaca' ? String(valor || '').trim().toUpperCase() : String(valor || '').trim();
       os[campo] = valLimpo;
       salvarListaOS(lista);
+    }
+
+    function formatarDataHoraISO(isoStr, horaFallback) {
+      if (isoStr) {
+        try {
+          const d = new Date(isoStr);
+          if (!isNaN(d.getTime())) {
+            return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+          }
+        } catch (e) {}
+      }
+      return horaFallback || '';
+    }
+
+    function abrirModalHistoricoOS(osId) {
+      const os = obterListaOS().find(o => o.id === osId);
+      if (!os) return;
+      const tit = document.getElementById('hist-os-titulo');
+      const sub = document.getElementById('hist-os-sub');
+      const body = document.getElementById('hist-os-body');
+
+      const stLabel = os.status === 'finalizado' ? '🟢 Finalizado' : (os.status === 'andamento' ? '🔵 Em Andamento' : '🟡 Aberto');
+      if (tit) tit.textContent = `${os.id} — ${os.cliente}`;
+      if (sub) {
+        const veic = (os.veiculoCarro || os.veiculoPlaca)
+          ? ` • 🚗 ${os.veiculoCarro || ''}${os.veiculoCor ? ' ' + os.veiculoCor : ''}${os.veiculoPlaca ? ' (' + os.veiculoPlaca + ')' : ''}`
+          : '';
+        sub.textContent = `👷 Técnico: ${os.tecnicoNome || 'A definir'}${veic} • Status: ${stLabel}`;
+      }
+
+      const inicioTxt = os.inicioAtendimentoEm || '';
+      const chegadaTxt = formatarDataHoraISO(os.checkinISO, os.checkinHora);
+      const terminoTxt = formatarDataHoraISO(os.checkoutISO, os.checkoutHora) || os.finalizadoEm || '';
+      const gpsChegadaLink = (os.checkinGps && os.checkinGps.lat && os.checkinGps.lng)
+        ? `<a href="https://www.google.com/maps?q=${os.checkinGps.lat},${os.checkinGps.lng}" target="_blank" rel="noopener" style="margin-left:8px;font-size:0.72rem;font-weight:700;color:#0284c7;text-decoration:none;">📍 Ver GPS</a>`
+        : '';
+      const gpsSaidaLink = (os.checkoutGps && os.checkoutGps.lat && os.checkoutGps.lng)
+        ? `<a href="https://www.google.com/maps?q=${os.checkoutGps.lat},${os.checkoutGps.lng}" target="_blank" rel="noopener" style="margin-left:8px;font-size:0.72rem;font-weight:700;color:#0284c7;text-decoration:none;">📍 Ver GPS</a>`
+        : '';
+
+      const linhaItem = (icone, titulo, valor, feito, extraHtml = '') => `
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid ${feito ? '#bae6fd' : '#e2e8f0'};background:${feito ? '#f0f9ff' : '#f8fafc'};">
+          <div style="font-size:1.15rem;line-height:1.2;">${icone}</div>
+          <div style="flex:1;">
+            <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:${feito ? '#0369a1' : '#64748b'};">${titulo}</div>
+            <div style="font-size:0.86rem;font-weight:700;color:${feito ? '#0b1324' : '#94a3b8'};margin-top:2px;">
+              ${feito ? escHtml(valor) : '⏳ Ainda não registrado'}${extraHtml}
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (body) {
+        body.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            ${linhaItem('📋', 'O.S. Criada / Registrada', os.dataCriacao || (os.dataAgendada ? formatarDataBR(os.dataAgendada) : '—'), Boolean(os.dataCriacao || os.dataAgendada))}
+            ${linhaItem('▶', 'Início do Atendimento (Deslocamento)', inicioTxt + (os.inicioAtendimentoPor ? ` • por ${os.inicioAtendimentoPor}` : ''), Boolean(inicioTxt))}
+            ${linhaItem('📍', 'Chegada no Serviço (Check-in)', chegadaTxt, Boolean(chegadaTxt), gpsChegadaLink)}
+            ${linhaItem('🏁', 'Término / Saída do Serviço', terminoTxt + (os.duracaoCampo ? ` • Duração: ${os.duracaoCampo}` : ''), Boolean(terminoTxt), gpsSaidaLink)}
+          </div>
+        `;
+      }
+
+      abrirModal('modal-historico-os');
     }
 
     /* ================= AVISO DE TÉCNICO A CAMINHO NO WHATSAPP (EXCLUSIVO GERENTE + VEÍCULO) ================= */
