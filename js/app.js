@@ -4363,6 +4363,7 @@
               <div class="crm-action-group" style="flex-wrap:wrap;">
                 <button class="crm-action-btn primary" onclick="imprimirOrcamentoPDF('${o.id}')">📄 Gerar PDF</button>
                 <button class="crm-action-btn" style="background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;font-weight:700;" onclick="compartilharLinkAprovacaoOrcamento('${o.id}')" title="Gerar link exclusivo para o cliente assinar e aprovar pelo celular">🔗 Link Aprovação</button>
+                <button class="crm-action-btn" style="background:#f0fdf4;border-color:#86efac;color:#15803d;font-weight:700;" onclick="abrirModalCobrancaPix('${o.id}', ${Number(o.total || 0)}, '${escHtml(o.cliente).replace(/'/g, '')}', '${escHtml(o.telefone || '').replace(/'/g, '')}')" title="Gerar QR Code Pix (Banco Central) ou link parcelado Mercado Pago">💳 Pix / Cartão</button>
                 <button class="crm-action-btn" style="background:#dcfce7;border-color:#86efac;color:#15803d;" onclick="enviarOrcamentoWhatsApp('${o.id}')">💬 WhatsApp</button>
                 ${o.status !== 'aprovado' ? `<button class="crm-action-btn" style="background:#059669;color:#fff;border-color:transparent;" onclick="aprovarOrcamentoEVirarOS('${o.id}')">✅ Aprovar & Virar O.S.</button>` : ''}
                 <button class="crm-action-btn" onclick="abrirModalFormOrcamento('${o.id}')">✏️ Editar</button>
@@ -5413,7 +5414,8 @@
       'klimatek_estoque_db',
       'klimatek_estoque_mov_db',
       'klimatek_avaliacoes_db',
-      'klimatek_auditoria_db'
+      'klimatek_auditoria_db',
+      'klimatek_pagamentos_cfg'
     ];
     let cloudSyncInterval = null;
     let cloudUltimaSinc = '';
@@ -9206,17 +9208,184 @@
       if (frm) frm.style.display = 'none';
       if (cnf) {
         const msgWa = encodeURIComponent(`Olá KLIMATEK! Acabei de aprovar e assinar digitalmente o Orçamento *${orcAprovacaoAtual.id}* (${formatarMoedaBR(orcAprovacaoAtual.total)})! Melhor data: ${formatarDataBR(prefData)}. ${prefObs}`);
+        const blocoPag = typeof renderizarBlocoPagamentoPixMP === 'function'
+          ? renderizarBlocoPagamentoPixMP(orcAprovacaoAtual.id, Number(orcAprovacaoAtual.total || 0), orcAprovacaoAtual.cliente)
+          : '';
         cnf.style.display = 'block';
         cnf.innerHTML = `
           <div class="orc-cli-approved-box">
             <div style="font-family:var(--font-heading);font-size:1rem;font-weight:900;color:#15803d;">🎉 APROVAÇÃO CONFIRMADA COM SUCESSO!</div>
             <p style="font-size:0.84rem;color:#334155;margin:8px 0;">Ordem de Serviço <strong>${osId}</strong> gerada automaticamente para a equipe KLIMATEK!</p>
             ${sigData ? `<img src="${sigData}" alt="Assinatura" style="max-height:70px;margin:8px auto;display:block;border-bottom:1px solid #cbd5e1;" />` : ''}
-            <a href="https://wa.me/5511998695746?text=${msgWa}" target="_blank" rel="noopener" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:10px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
+            ${blocoPag}
+            <a href="https://wa.me/5511998695746?text=${msgWa}" target="_blank" rel="noopener" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:12px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
               💬 Avisar KLIMATEK no WhatsApp Agora
             </a>
           </div>
         `;
       }
+    }
+
+    /* ============================================================
+       PIX AUTOMÁTICO (PADRÃO BANCO CENTRAL EMV/BR CODE) + MERCADO PAGO
+    ============================================================ */
+    const PAGAMENTOS_PADRAO = {
+      pixChave: '26265129000115',
+      pixNome: 'KLIMATEK CLIMATIZACAO',
+      pixCidade: 'ITOBI',
+      mpLink: '',
+      mpParcelas: 12
+    };
+
+    function obterConfigPagamentos() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem('klimatek_pagamentos_cfg') || 'null');
+        return cfg && cfg.pixChave ? { ...PAGAMENTOS_PADRAO, ...cfg } : PAGAMENTOS_PADRAO;
+      } catch (e) { return PAGAMENTOS_PADRAO; }
+    }
+
+    function abrirModalConfigPagamentos() {
+      const cfg = obterConfigPagamentos();
+      document.getElementById('cfg-pix-chave').value = cfg.pixChave || '';
+      document.getElementById('cfg-pix-nome').value = cfg.pixNome || 'KLIMATEK CLIMATIZACAO';
+      document.getElementById('cfg-pix-cidade').value = cfg.pixCidade || 'ITOBI';
+      document.getElementById('cfg-mp-link').value = cfg.mpLink || '';
+      document.getElementById('cfg-mp-parcelas').value = String(cfg.mpParcelas || 12);
+      abrirModal('modal-config-pagamentos');
+    }
+
+    function salvarConfigPagamentos(e) {
+      e.preventDefault();
+      const cfg = {
+        pixChave: (document.getElementById('cfg-pix-chave').value || '').trim(),
+        pixNome: (document.getElementById('cfg-pix-nome').value || 'KLIMATEK CLIMATIZACAO').trim().toUpperCase().slice(0, 25),
+        pixCidade: (document.getElementById('cfg-pix-cidade').value || 'ITOBI').trim().toUpperCase().slice(0, 15),
+        mpLink: (document.getElementById('cfg-mp-link').value || '').trim(),
+        mpParcelas: Number(document.getElementById('cfg-mp-parcelas').value || 12)
+      };
+      localStorage.setItem('klimatek_pagamentos_cfg', JSON.stringify(cfg));
+      if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_pagamentos_cfg', cfg);
+      if (typeof registrarAuditoria === 'function') registrarAuditoria('CONFIG_PAGAMENTOS', `Pix: ${cfg.pixChave} | MP: ${cfg.mpLink ? 'Ativo' : 'Sob consulta'}`);
+      fecharModal('modal-config-pagamentos');
+      alert('✅ Configurações de Pix e Mercado Pago salvas e sincronizadas!');
+    }
+
+    function normalizarTextoPix(str, maxLen) {
+      return String(str || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Za-z0-9 ]/g, '')
+        .trim().toUpperCase().slice(0, maxLen) || 'KLIMATEK';
+    }
+
+    function campoEMV(id, valor) {
+      const s = String(valor || '');
+      return id + String(s.length).padStart(2, '0') + s;
+    }
+
+    function crc16CCITT(str) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+          crc &= 0xFFFF;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function gerarPayloadPixBRCode(valorNum, txidRef) {
+      const cfg = obterConfigPagamentos();
+      const chave = String(cfg.pixChave || '').trim();
+      const nome = normalizarTextoPix(cfg.pixNome || 'KLIMATEK CLIMATIZACAO', 25);
+      const cidade = normalizarTextoPix(cfg.pixCidade || 'ITOBI', 15);
+      const txid = String(txidRef || 'KLIMATEK').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || 'KLIMATEK';
+
+      const mai = campoEMV('00', 'br.gov.bcb.pix') + campoEMV('01', chave);
+      let payload =
+        campoEMV('00', '01') +
+        campoEMV('26', mai) +
+        campoEMV('52', '0000') +
+        campoEMV('53', '986');
+      if (Number(valorNum) > 0) {
+        payload += campoEMV('54', Number(valorNum).toFixed(2));
+      }
+      payload +=
+        campoEMV('58', 'BR') +
+        campoEMV('59', nome) +
+        campoEMV('60', cidade) +
+        campoEMV('62', campoEMV('05', txid)) +
+        '6304';
+      return payload + crc16CCITT(payload);
+    }
+
+    function copiarCodigoPix(codigo, btnEl) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(codigo).catch(() => {});
+      }
+      if (btnEl) {
+        const orig = btnEl.textContent;
+        btnEl.textContent = '✅ Código Pix Copiado!';
+        setTimeout(() => { btnEl.textContent = orig; }, 2200);
+      } else {
+        alert('✅ Código Pix (Copia e Cola) copiado!');
+      }
+    }
+
+    function renderizarBlocoPagamentoPixMP(refId, valorNum, clienteNome) {
+      const cfg = obterConfigPagamentos();
+      const brcode = gerarPayloadPixBRCode(valorNum, refId);
+      const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(brcode)}`;
+      const maxP = Number(cfg.mpParcelas || 12);
+      const parcelaEst = valorNum > 0 ? formatarMoedaBR(valorNum / maxP) : '';
+      const waCardMsg = encodeURIComponent(`Olá KLIMATEK! Quero parcelar no cartão (Mercado Pago) o orçamento/serviço *${refId}* no valor de *${formatarMoedaBR(valorNum)}*. Pode me enviar o link parcelado?`);
+      const mpHref = cfg.mpLink ? cfg.mpLink : `https://wa.me/5511998695746?text=${waCardMsg}`;
+
+      return `
+        <div class="pix-mp-card">
+          <div class="pix-mp-head">💳 Pague Agora — Pix (Taxa Zero) ou Cartão Parcelado</div>
+          <div class="pix-mp-grid">
+            <div class="pix-qr-col">
+              <img src="${qrImg}" alt="QR Code Pix KLIMATEK" class="pix-qr-img" />
+              <span style="font-size:0.7rem;color:#475569;font-weight:700;">Aponte a câmera do app do seu banco</span>
+            </div>
+            <div class="pix-actions-col">
+              <div style="font-size:0.74rem;color:#334155;text-align:left;margin-bottom:6px;">
+                <strong>Chave Pix:</strong> ${escHtml(cfg.pixChave)}<br/>
+                <strong>Valor exato:</strong> <span style="color:#15803d;font-weight:800;">${formatarMoedaBR(valorNum)}</span>
+              </div>
+              <button type="button" class="pix-copy-btn" onclick="copiarCodigoPix('${brcode.replace(/'/g, '')}', this)">
+                📋 Copiar Pix (Copia e Cola)
+              </button>
+              <a href="${mpHref}" target="_blank" rel="noopener" class="mp-card-btn">
+                💳 ${cfg.mpLink ? `Parcelar até ${maxP}x (Mercado Pago)` : `Solicitar Link ${maxP}x Mercado Pago`}
+              </a>
+              ${parcelaEst ? `<div style="font-size:0.7rem;color:#64748b;margin-top:4px;">Estimativa: até ${maxP}x de ${parcelaEst} no cartão</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function abrirModalCobrancaPix(refId, valorNum, clienteNome, telCliente) {
+      const tit = document.getElementById('pix-cob-titulo');
+      const val = document.getElementById('pix-cob-valor');
+      const body = document.getElementById('pix-cob-body');
+      if (tit) tit.textContent = `${refId} — ${clienteNome || 'Cliente'}`;
+      if (val) val.textContent = formatarMoedaBR(valorNum || 0);
+      if (body) {
+        const brcode = gerarPayloadPixBRCode(valorNum, refId);
+        const cfg = obterConfigPagamentos();
+        const tel = String(telCliente || '').replace(/\D/g, '');
+        const msgCob = `Olá *${clienteNome || 'Cliente'}*! ❄️\n\nSegue os dados para pagamento da *KLIMATEK Climatização* (${refId}) no valor de *${formatarMoedaBR(valorNum)}*:\n\n🟢 *PIX COPIA E COLA (Taxa Zero):*\n${brcode}\n\n${cfg.mpLink ? `💳 *PARCELAR NO CARTÃO (Mercado Pago até ${cfg.mpParcelas}x):*\n${cfg.mpLink}\n\n` : `💳 *Quer parcelar em até ${cfg.mpParcelas}x no cartão?* Responda aqui que enviamos seu link do Mercado Pago!\n\n`}Obrigado pela preferência!`;
+        const waUrl = tel.length >= 10 ? `https://wa.me/55${tel}?text=${encodeURIComponent(msgCob)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(msgCob)}`;
+
+        body.innerHTML = renderizarBlocoPagamentoPixMP(refId, valorNum, clienteNome) + `
+          <a href="${waUrl}" target="_blank" rel="noopener" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:12px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
+            💬 Enviar Cobrança Pix + Cartão no WhatsApp
+          </a>
+        `;
+      }
+      abrirModal('modal-cobranca-pix');
     }
   

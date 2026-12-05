@@ -1745,6 +1745,9 @@
             <button class="os-filter-btn" onclick="filtrarOrcamentos('aberto', this)">🟡 Em Aberto</button>
             <button class="os-filter-btn" onclick="filtrarOrcamentos('aprovado', this)">🟢 Aprovados</button>
             <button class="os-filter-btn" onclick="filtrarOrcamentos('recusado', this)">🔴 Recusados</button>
+            <button type="button" class="crm-action-btn" style="margin-left:auto;background:#f0f9ff;border-color:#7dd3fc;color:#0369a1;font-weight:700;" onclick="abrirModalConfigPagamentos()">
+              💳 Config Pix &amp; Mercado Pago
+            </button>
           </div>
           <div class="orc-list-container" id="orc-list-container"></div>
         </div>
@@ -2921,6 +2924,65 @@
     <div id="toast-os-tec-body" style="background:#f0f9ff;border-radius:8px;padding:10px 12px;font-size:0.82rem;color:#0f172a;margin-bottom:10px;line-height:1.45;"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <button class="crm-action-btn primary" style="flex:1;justify-content:center;" onclick="abrirNovaOSToast()">👷 Ver Meus Trabalhos</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CONFIGURAR PIX & MERCADO PAGO ==================== -->
+  <div class="modal-overlay" id="modal-config-pagamentos" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:540px;">
+      <button class="modal-close" onclick="fecharModal('modal-config-pagamentos')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">💳 Pagamentos KLIMATEK</div>
+      <h3 style="font-family:var(--font-heading);font-size:1.1rem;color:#0b1324;margin-bottom:6px;">Configurar Pix (Banco Central) &amp; Mercado Pago</h3>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;">
+        Cadastre sua Chave Pix (taxa zero!) e seu link do Mercado Pago para parcelamento no cartão. Tudo sai automático nos orçamentos, cobranças e aprovação digital.
+      </p>
+
+      <form onsubmit="salvarConfigPagamentos(event)">
+        <div class="laudo-grid cols-1" style="gap:12px;">
+          <div class="laudo-field">
+            <label for="cfg-pix-chave">Chave Pix Oficial KLIMATEK (CNPJ, Telefone, E-mail ou Aleatória) *</label>
+            <input type="text" id="cfg-pix-chave" placeholder="26265129000115" required />
+          </div>
+          <div class="laudo-grid">
+            <div class="laudo-field">
+              <label for="cfg-pix-nome">Nome do Recebedor (máx. 25 letras)</label>
+              <input type="text" id="cfg-pix-nome" maxlength="25" placeholder="KLIMATEK CLIMATIZACAO" />
+            </div>
+            <div class="laudo-field">
+              <label for="cfg-pix-cidade">Cidade (máx. 15 letras)</label>
+              <input type="text" id="cfg-pix-cidade" maxlength="15" placeholder="ITOBI" />
+            </div>
+          </div>
+          <div class="laudo-field">
+            <label for="cfg-mp-link">Link de Pagamento / Cartão Mercado Pago (Opcional — ex.: https://mpago.la/...)</label>
+            <input type="url" id="cfg-mp-link" placeholder="https://link.mercadopago.com.br/klimatek" />
+          </div>
+          <div class="laudo-field">
+            <label for="cfg-mp-parcelas">Máximo de Parcelas no Cartão</label>
+            <select id="cfg-mp-parcelas">
+              <option value="3">Até 3x no Cartão</option>
+              <option value="6">Até 6x no Cartão</option>
+              <option value="10">Até 10x no Cartão</option>
+              <option value="12" selected>Até 12x no Cartão (Mercado Pago)</option>
+            </select>
+          </div>
+        </div>
+        <div class="laudo-actions" style="margin-top:16px;">
+          <button type="submit" class="btn-emitir">💾 Salvar Configurações de Pagamento</button>
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-config-pagamentos')">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL COBRANÇA PIX QR CODE + MERCADO PAGO ==================== -->
+  <div class="modal-overlay" id="modal-cobranca-pix" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:480px;text-align:center;">
+      <button class="modal-close" onclick="fecharModal('modal-cobranca-pix')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">💳 Cobrança Instantânea KLIMATEK</div>
+      <h3 id="pix-cob-titulo" style="font-family:var(--font-heading);font-size:1.05rem;color:#0b1324;margin-bottom:4px;">Pagamento via Pix ou Cartão</h3>
+      <div id="pix-cob-valor" style="font-family:var(--font-heading);font-size:1.65rem;font-weight:900;color:#15803d;margin-bottom:10px;">R$ 0,00</div>
+      <div id="pix-cob-body"></div>
     </div>
   </div>
 
