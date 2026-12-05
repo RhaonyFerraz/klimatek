@@ -8904,6 +8904,18 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const orcParam   = urlParams.get('orc');
       const orcData    = urlParams.get('od');
       const pdfParam   = urlParams.get('pdf');
+      const mpStatus   = urlParams.get('mp_status');
+      const mpRef      = urlParams.get('ref');
+
+      // Retorno do Checkout Pro do Mercado Pago (?mp_status=approved|pending|failure)
+      if (mpStatus) {
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+        if (mpStatus === 'approved') {
+          alert(`🎉 Pagamento aprovado no Mercado Pago com sucesso!${mpRef ? `\nReferência: ${mpRef}` : ''}\n\nObrigado por escolher a KLIMATEK Climatização!`);
+        } else if (mpStatus === 'pending') {
+          alert(`⏳ Seu pagamento no Mercado Pago está em análise/pendente.${mpRef ? `\nReferência: ${mpRef}` : ''}\nAssim que confirmado, nossa equipe será avisada!`);
+        }
+      }
 
       // Aprovação Digital ou PDF Oficial de Orçamento pelo Cliente (?orc=ORC-2026-XXX [&pdf=1])
       if (orcParam || orcData) {
@@ -9664,14 +9676,59 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       }
     }
 
+    async function iniciarCheckoutMercadoPago(refId, valorNum, clienteNome, btnEl) {
+      const cfg = obterConfigPagamentos();
+      const maxP = Number(cfg.mpParcelas || 12);
+      const origTxt = btnEl ? btnEl.textContent : '💳 Parcelar no Cartão';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = '⏳ Abrindo Mercado Pago...';
+      }
+
+      try {
+        const res = await fetch('/api/mp/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            refId: String(refId || 'KLIMATEK'),
+            valor: Number(valorNum || 0),
+            cliente: String(clienteNome || 'Cliente'),
+            parcelas: maxP
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data && data.ok && data.init_point) {
+          window.location.href = data.init_point;
+          return;
+        }
+        if (cfg.mpLink) {
+          window.open(cfg.mpLink, '_blank', 'noopener');
+          return;
+        }
+      } catch (e) {
+        if (cfg.mpLink) {
+          window.open(cfg.mpLink, '_blank', 'noopener');
+          return;
+        }
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = origTxt;
+        }
+      }
+
+      const waCardMsg = encodeURIComponent(`Olá KLIMATEK! Quero parcelar no cartão (Mercado Pago) o orçamento/serviço *${refId}* no valor de *${formatarMoedaBR(valorNum)}*.`);
+      window.open(`https://wa.me/${KLIMATEK_WA_NUM_OFICIAL}?text=${waCardMsg}`, '_blank', 'noopener');
+    }
+
     function renderizarBlocoPagamentoPixMP(refId, valorNum, clienteNome) {
       const cfg = obterConfigPagamentos();
       const brcode = gerarPayloadPixBRCode(valorNum, refId);
       const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(brcode)}`;
       const maxP = Number(cfg.mpParcelas || 12);
       const parcelaEst = valorNum > 0 ? formatarMoedaBR(valorNum / maxP) : '';
-      const waCardMsg = encodeURIComponent(`Olá KLIMATEK! Quero parcelar no cartão (Mercado Pago) o orçamento/serviço *${refId}* no valor de *${formatarMoedaBR(valorNum)}*. Pode me enviar o link parcelado?`);
-      const mpHref = cfg.mpLink ? cfg.mpLink : `https://wa.me/5511998695746?text=${waCardMsg}`;
+      const safeRef = String(refId || 'KLIMATEK').replace(/'/g, '');
+      const safeCli = String(clienteNome || 'Cliente').replace(/'/g, '');
 
       return `
         <div class="pix-mp-card">
@@ -9689,9 +9746,9 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
               <button type="button" class="pix-copy-btn" onclick="copiarCodigoPix('${brcode.replace(/'/g, '')}', this)">
                 📋 Copiar Pix (Copia e Cola)
               </button>
-              <a href="${mpHref}" target="_blank" rel="noopener" class="mp-card-btn">
-                💳 ${cfg.mpLink ? `Parcelar até ${maxP}x (Mercado Pago)` : `Solicitar Link ${maxP}x Mercado Pago`}
-              </a>
+              <button type="button" class="mp-card-btn" style="border:none;cursor:pointer;" onclick="iniciarCheckoutMercadoPago('${safeRef}', ${Number(valorNum || 0)}, '${safeCli}', this)">
+                💳 Parcelar no Cartão
+              </button>
               ${parcelaEst ? `<div style="font-size:0.7rem;color:#64748b;margin-top:4px;">Estimativa: até ${maxP}x de ${parcelaEst} no cartão</div>` : ''}
             </div>
           </div>

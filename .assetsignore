@@ -13,3 +13,4 @@ node_modules
 .npmrc
 vps-fotos
 wrangler.jsonc
+worker.js
