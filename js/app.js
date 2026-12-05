@@ -987,8 +987,14 @@
         if (modoCampoOSAtivo) {
           const dtCampo = os.dataAgendada ? formatarDataBR(os.dataAgendada) : 'Hoje';
           const hrCampo = os.horaAgendada || '09:00';
+          const emAndamentoCampo = os.status === 'andamento';
           return `
-            <div class="os-card os-field-card status-${os.status}">
+            <div class="os-card os-field-card status-${os.status}${emAndamentoCampo ? ' os-card-piscando-azul' : ''}">
+              ${emAndamentoCampo ? `
+                <div class="os-aviso-banner azul">
+                  <span>🔵 ATENDIMENTO EM ANDAMENTO${os.inicioAtendimentoEm ? ` — Iniciado em ${escHtml(os.inicioAtendimentoEm)}` : ''}</span>
+                </div>
+              ` : ''}
               <div class="field-card-top">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                   <span class="os-code-badge">${escHtml(os.id)}</span>
@@ -1054,12 +1060,18 @@
 
         const tecDefinido = os.tecnicoSelecionadoGerente === true || (!os.origemAprovacaoDigital && !!os.tecnicoId);
         const pagConfirmado = os.pagamentoOk === true;
-        const piscarVermelho = isGerente && os.origemAprovacaoDigital === true && !os.pagamentoRecebidoCliente && !os.avisouKlimatek && !pagConfirmado;
-        const piscarVerde = isGerente && !piscarVermelho && (os.pagamentoRecebidoCliente === true || os.avisouKlimatek === true) && (!tecDefinido || !pagConfirmado);
-        const classePiscar = piscarVermelho ? ' os-card-piscando-vermelho' : (piscarVerde ? ' os-card-piscando' : '');
+        const piscarAzul = os.status === 'andamento';
+        const piscarVermelho = isGerente && !piscarAzul && os.origemAprovacaoDigital === true && !os.pagamentoRecebidoCliente && !os.avisouKlimatek && !pagConfirmado;
+        const piscarVerde = isGerente && !piscarAzul && !piscarVermelho && (os.pagamentoRecebidoCliente === true || os.avisouKlimatek === true) && (!tecDefinido || !pagConfirmado);
+        const classePiscar = piscarAzul ? ' os-card-piscando-azul' : (piscarVermelho ? ' os-card-piscando-vermelho' : (piscarVerde ? ' os-card-piscando' : ''));
 
         return `
           <div class="os-card status-${os.status}${classePiscar}">
+            ${piscarAzul ? `
+              <div class="os-aviso-banner azul">
+                <span>🔵 ATENDIMENTO EM ANDAMENTO — Iniciado em <strong>${escHtml(os.inicioAtendimentoEm || 'Agora')}</strong>${os.inicioAtendimentoPor ? ` por ${escHtml(os.inicioAtendimentoPor)}` : ''}</span>
+              </div>
+            ` : ''}
             ${piscarVermelho ? `
               <div class="os-aviso-banner vermelho">
                 <span>🔴 ORÇAMENTO APROVADO — AGUARDANDO PAGAMENTO (PIX / CARTÃO)</span>
@@ -1169,6 +1181,9 @@
                 ` : ''}
 
                 ${os.status === 'andamento' ? `
+                  <button type="button" class="btn-os-mini btn-os-andamento-piscando" onclick="abrirModalNotificarCaminho('${os.id}')" title="Atendimento iniciado em ${escHtml(os.inicioAtendimentoEm || 'Agora')}">
+                    🔵 Em Atendimento${os.inicioAtendimentoEm ? ` • ${escHtml(os.inicioAtendimentoEm)}` : ''}
+                  </button>
                   <button class="btn-os-mini" style="background:rgba(37,211,102,0.15);border:1px solid #25d366;color:#16a34a;" onclick="abrirModalNotificarCaminho('${os.id}')" title="Avisar cliente no WhatsApp que o técnico está a caminho">
                     🚗 Avisar a Caminho
                   </button>
@@ -2963,6 +2978,14 @@
 
       const statusAntigo = os.status;
       os.status = novoStatus;
+      if (novoStatus === 'andamento') {
+        const agoraStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        os.inicioAtendimentoEm = agoraStr;
+        os.inicioAtendimentoPor = (tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : (os.tecnicoNome || 'Técnico');
+        if (typeof registrarAuditoria === 'function') {
+          registrarAuditoria('OS_INICIAR_ATENDIMENTO', `${os.id} (${os.cliente}) iniciado em ${agoraStr}`);
+        }
+      }
       salvarListaOS(lista);
       renderizarQuadroOS();
 
