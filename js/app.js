@@ -1044,13 +1044,24 @@
 
         const tecDefinido = os.tecnicoSelecionadoGerente === true || (!os.origemAprovacaoDigital && !!os.tecnicoId);
         const pagConfirmado = os.pagamentoOk === true;
-        const devePiscar = os.avisouKlimatek === true && (!tecDefinido || !pagConfirmado);
+        const piscarVermelho = os.origemAprovacaoDigital === true && !os.pagamentoRecebidoCliente && !os.avisouKlimatek && !pagConfirmado;
+        const piscarVerde = !piscarVermelho && (os.pagamentoRecebidoCliente === true || os.avisouKlimatek === true) && (!tecDefinido || !pagConfirmado);
+        const classePiscar = piscarVermelho ? ' os-card-piscando-vermelho' : (piscarVerde ? ' os-card-piscando' : '');
 
         return `
-          <div class="os-card status-${os.status}${devePiscar ? ' os-card-piscando' : ''}">
-            ${devePiscar ? `
+          <div class="os-card status-${os.status}${classePiscar}">
+            ${piscarVermelho ? `
+              <div class="os-aviso-banner vermelho">
+                <span>🔴 ORÇAMENTO APROVADO — AGUARDANDO PAGAMENTO (PIX / CARTÃO)</span>
+                <div class="os-aviso-checks">
+                  <span class="os-aviso-chip pendente">⏳ Aguardando Pagamento</span>
+                  <span class="os-aviso-chip ${tecDefinido ? 'ok' : 'pendente'}">${tecDefinido ? '✅ Técnico Selecionado' : '⏳ Selecionar Técnico'}</span>
+                </div>
+              </div>
+            ` : ''}
+            ${piscarVerde ? `
               <div class="os-aviso-banner">
-                <span>🔔 CLIENTE AVISOU A KLIMATEK${os.avisouKlimatekEm ? ` (${escHtml(os.avisouKlimatekEm)})` : ''}!</span>
+                <span>🟢 PAGAMENTO RECEBIDO / INFORMADO${os.pagamentoFormaCliente ? ` — ${escHtml(os.pagamentoFormaCliente)}` : ''}${os.avisouKlimatekEm ? ` (${escHtml(os.avisouKlimatekEm)})` : ''}!</span>
                 <div class="os-aviso-checks">
                   <span class="os-aviso-chip ${tecDefinido ? 'ok' : 'pendente'}">${tecDefinido ? '✅ Técnico Selecionado' : '⏳ Selecionar Técnico'}</span>
                   <span class="os-aviso-chip ${pagConfirmado ? 'ok' : 'pendente'}">${pagConfirmado ? '✅ Pagamento OK' : '⏳ Marcar Pagamento OK'}</span>
@@ -8906,13 +8917,20 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const pdfParam   = urlParams.get('pdf');
       const mpStatus   = urlParams.get('mp_status');
       const mpRef      = urlParams.get('ref');
+      const mpOsId     = urlParams.get('os');
 
       // Retorno do Checkout Pro do Mercado Pago (?mp_status=approved|pending|failure)
       if (mpStatus) {
         try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
         if (mpStatus === 'approved') {
-          alert(`🎉 Pagamento aprovado no Mercado Pago com sucesso!${mpRef ? `\nReferência: ${mpRef}` : ''}\n\nObrigado por escolher a KLIMATEK Climatização!`);
+          if (typeof marcarPagamentoClienteOS === 'function') {
+            await marcarPagamentoClienteOS(mpOsId, mpRef, '💳 Cartão Mercado Pago (Aprovado)');
+          }
+          alert(`🎉 Pagamento aprovado no Mercado Pago com sucesso!${mpRef ? `\nReferência: ${mpRef}` : ''}\n\nSua Ordem de Serviço já ficou VERDE no painel da KLIMATEK! Obrigado pela preferência!`);
         } else if (mpStatus === 'pending') {
+          if (typeof marcarPagamentoClienteOS === 'function') {
+            await marcarPagamentoClienteOS(mpOsId, mpRef, '⏳ Cartão Mercado Pago (Em análise)');
+          }
           alert(`⏳ Seu pagamento no Mercado Pago está em análise/pendente.${mpRef ? `\nReferência: ${mpRef}` : ''}\nAssim que confirmado, nossa equipe será avisada!`);
         }
       }
@@ -9458,19 +9476,28 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (!jaAprovado) setTimeout(inicializarCanvasSigOrcCliente, 120);
     }
 
-    async function registrarAvisoClienteOS(osId) {
-      if (!osId) return;
+    async function marcarPagamentoClienteOS(osId, refId, formaLabel) {
+      if (!osId && !refId) return false;
       const agoraStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
       try {
         if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
       } catch (e) {}
       const listaOS = obterListaOS();
-      const os = listaOS.find(o => o.id === osId);
+      const os = listaOS.find(o => (osId && o.id === osId) || (refId && o.modelo === refId));
       if (os) {
+        os.pagamentoRecebidoCliente = true;
+        os.pagamentoFormaCliente = formaLabel || 'Pix / Cartão';
         os.avisouKlimatek = true;
         os.avisouKlimatekEm = agoraStr;
         salvarListaOS(listaOS);
+        return true;
       }
+      return false;
+    }
+
+    async function registrarAvisoClienteOS(osId) {
+      if (!osId) return;
+      await marcarPagamentoClienteOS(osId, '', 'Pix / Cliente Avisou no WhatsApp');
       const btn = document.getElementById('btn-avisar-klimatek-wa');
       if (btn) btn.textContent = '✅ KLIMATEK Avisada! Abrindo WhatsApp...';
     }
@@ -9553,7 +9580,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (cnf) {
         const msgWa = encodeURIComponent(`Olá KLIMATEK! Acabei de aprovar e assinar digitalmente o Orçamento *${orcAprovacaoAtual.id}* (${formatarMoedaBR(orcAprovacaoAtual.total)})! O.S.: ${osId} • Melhor data: ${formatarDataBR(prefData)}. ${prefObs}`);
         const blocoPag = typeof renderizarBlocoPagamentoPixMP === 'function'
-          ? renderizarBlocoPagamentoPixMP(orcAprovacaoAtual.id, Number(orcAprovacaoAtual.total || 0), orcAprovacaoAtual.cliente)
+          ? renderizarBlocoPagamentoPixMP(orcAprovacaoAtual.id, Number(orcAprovacaoAtual.total || 0), orcAprovacaoAtual.cliente, osId)
           : '';
         cnf.style.display = 'block';
         cnf.innerHTML = `
@@ -9663,9 +9690,12 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       return payload + crc16CCITT(payload);
     }
 
-    function copiarCodigoPix(codigo, btnEl) {
+    function copiarCodigoPix(codigo, btnEl, osId = '') {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(codigo).catch(() => {});
+      }
+      if (osId && typeof marcarPagamentoClienteOS === 'function') {
+        marcarPagamentoClienteOS(osId, '', '🟢 Pix (Copia e Cola)');
       }
       if (btnEl) {
         const orig = btnEl.textContent;
@@ -9676,7 +9706,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       }
     }
 
-    async function iniciarCheckoutMercadoPago(refId, valorNum, clienteNome, btnEl) {
+    async function iniciarCheckoutMercadoPago(refId, valorNum, clienteNome, btnEl, osId = '') {
       const cfg = obterConfigPagamentos();
       const maxP = Number(cfg.mpParcelas || 12);
       const origTxt = btnEl ? btnEl.textContent : '💳 Parcelar no Cartão';
@@ -9691,6 +9721,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             refId: String(refId || 'KLIMATEK'),
+            osId: String(osId || ''),
             valor: Number(valorNum || 0),
             cliente: String(clienteNome || 'Cliente'),
             parcelas: maxP
@@ -9721,7 +9752,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       window.open(`https://wa.me/${KLIMATEK_WA_NUM_OFICIAL}?text=${waCardMsg}`, '_blank', 'noopener');
     }
 
-    function renderizarBlocoPagamentoPixMP(refId, valorNum, clienteNome) {
+    function renderizarBlocoPagamentoPixMP(refId, valorNum, clienteNome, osId = '') {
       const cfg = obterConfigPagamentos();
       const brcode = gerarPayloadPixBRCode(valorNum, refId);
       const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(brcode)}`;
@@ -9729,6 +9760,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const parcelaEst = valorNum > 0 ? formatarMoedaBR(valorNum / maxP) : '';
       const safeRef = String(refId || 'KLIMATEK').replace(/'/g, '');
       const safeCli = String(clienteNome || 'Cliente').replace(/'/g, '');
+      const safeOs  = String(osId || '').replace(/'/g, '');
 
       return `
         <div class="pix-mp-card">
@@ -9743,10 +9775,10 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
                 <strong>Chave Pix:</strong> ${escHtml(cfg.pixChave)}<br/>
                 <strong>Valor exato:</strong> <span style="color:#15803d;font-weight:800;">${formatarMoedaBR(valorNum)}</span>
               </div>
-              <button type="button" class="pix-copy-btn" onclick="copiarCodigoPix('${brcode.replace(/'/g, '')}', this)">
+              <button type="button" class="pix-copy-btn" onclick="copiarCodigoPix('${brcode.replace(/'/g, '')}', this, '${safeOs}')">
                 📋 Copiar Pix (Copia e Cola)
               </button>
-              <button type="button" class="mp-card-btn" style="border:none;cursor:pointer;" onclick="iniciarCheckoutMercadoPago('${safeRef}', ${Number(valorNum || 0)}, '${safeCli}', this)">
+              <button type="button" class="mp-card-btn" style="border:none;cursor:pointer;" onclick="iniciarCheckoutMercadoPago('${safeRef}', ${Number(valorNum || 0)}, '${safeCli}', this, '${safeOs}')">
                 💳 Parcelar no Cartão
               </button>
               ${parcelaEst ? `<div style="font-size:0.7rem;color:#64748b;margin-top:4px;">Estimativa: até ${maxP}x de ${parcelaEst} no cartão</div>` : ''}

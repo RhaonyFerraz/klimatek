@@ -27,6 +27,7 @@ export default {
       }
 
       const refId = String(body.refId || 'KLIMATEK').slice(0, 64).trim();
+      const osId = String(body.osId || '').slice(0, 64).trim();
       const cliente = String(body.cliente || 'Cliente').slice(0, 80).trim();
       const valor = Number(body.valor);
       const parcelas = Math.min(12, Math.max(1, parseInt(body.parcelas, 10) || 12));
@@ -36,6 +37,7 @@ export default {
       }
 
       const origin = url.origin;
+      const osQuery = osId ? `&os=${encodeURIComponent(osId)}` : '';
       const prefPayload = {
         items: [
           {
@@ -47,14 +49,14 @@ export default {
             unit_price: Number(valor.toFixed(2))
           }
         ],
-        external_reference: refId,
+        external_reference: osId || refId,
         payment_methods: {
           installments: parcelas
         },
         back_urls: {
-          success: `${origin}/?mp_status=approved&ref=${encodeURIComponent(refId)}`,
-          pending: `${origin}/?mp_status=pending&ref=${encodeURIComponent(refId)}`,
-          failure: `${origin}/?mp_status=failure&ref=${encodeURIComponent(refId)}`
+          success: `${origin}/?mp_status=approved&ref=${encodeURIComponent(refId)}${osQuery}`,
+          pending: `${origin}/?mp_status=pending&ref=${encodeURIComponent(refId)}${osQuery}`,
+          failure: `${origin}/?mp_status=failure&ref=${encodeURIComponent(refId)}${osQuery}`
         },
         auto_return: 'approved',
         statement_descriptor: 'KLIMATEK HVAC'
