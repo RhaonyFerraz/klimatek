@@ -3735,7 +3735,7 @@
               <td style="max-width:220px;">${c.endereco || '—'}</td>
               <td><span class="crm-funil-badge ${funil[0]}">${funil[1]}</span></td>
               <td style="text-align:center;font-weight:800;color:#0284c7;">${qtdOS(c)}</td>
-              <td>${ult ? formatarDataBR(ult) : '—'}<div style="font-size:0.7rem;"><span class="pub-tag-badge ${pubInfo.classe}" style="padding:1px 7px;font-size:0.66rem;margin-top:3px;">${pubInfo.texto}</span></div></td>
+              <td style="min-width:195px;"><div style="font-weight:600;margin-bottom:4px;">${ult ? formatarDataBR(ult) : '—'}</div><div><span class="pub-tag-badge ${pubInfo.classe}">${pubInfo.texto}</span></div></td>
               <td onclick="event.stopPropagation()">
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">
                   <button class="crm-action-btn primary" style="padding:5px 9px;font-size:0.72rem;" onclick="abrirFichaCliente('${c.id}')">📂 Ficha</button>
