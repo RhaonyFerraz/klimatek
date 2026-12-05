@@ -579,6 +579,10 @@
 
     /* ================= NAVEGAÇÃO DE ABAS ================= */
     function trocarAbaPortal(aba) {
+      if (aba === 'crm' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente')) {
+        alert('🔒 O módulo CRM & Clientes é exclusivo da Gerência. Para cadastrar um novo cliente ou possível cliente, use o botão "Indicar Novo Cliente".');
+        return;
+      }
       document.querySelectorAll('.portal-tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.portal-tab-content').forEach(c => c.classList.remove('active'));
 
@@ -689,11 +693,15 @@
         badge.style.borderColor = '#eab308';
         badge.style.color = '#a16207';
         document.getElementById('tab-btn-nova-os').style.display = 'inline-flex';
+        document.getElementById('tab-btn-crm').style.display = 'inline-flex';
+        document.getElementById('tab-btn-indicar-cliente').style.display = 'none';
         document.getElementById('tab-btn-contratos').style.display = 'inline-flex';
         document.getElementById('tab-btn-estoque').style.display = 'inline-flex';
         document.getElementById('tab-btn-financeiro').style.display = 'inline-flex';
         document.getElementById('tab-btn-dashboard').style.display = 'inline-flex';
         document.getElementById('tab-btn-equipe').style.display = 'inline-flex';
+        const lblDir = document.getElementById('sidebar-lbl-diretoria');
+        if (lblDir) lblDir.style.display = '';
         const btnAtalhoBkp = document.getElementById('btn-atalho-backup');
         if (btnAtalhoBkp) btnAtalhoBkp.style.display = 'inline-flex';
         document.getElementById('box-filtro-tecnico-gerente').style.display = 'flex';
@@ -703,11 +711,15 @@
         badge.style.borderColor = 'var(--glass-border)';
         badge.style.color = 'var(--cyan)';
         document.getElementById('tab-btn-nova-os').style.display = 'none';
+        document.getElementById('tab-btn-crm').style.display = 'none';
+        document.getElementById('tab-btn-indicar-cliente').style.display = 'inline-flex';
         document.getElementById('tab-btn-contratos').style.display = 'none';
         document.getElementById('tab-btn-estoque').style.display = 'none';
         document.getElementById('tab-btn-financeiro').style.display = 'none';
         document.getElementById('tab-btn-dashboard').style.display = 'none';
         document.getElementById('tab-btn-equipe').style.display = 'none';
+        const lblDir = document.getElementById('sidebar-lbl-diretoria');
+        if (lblDir) lblDir.style.display = 'none';
         const btnAtalhoBkp = document.getElementById('btn-atalho-backup');
         if (btnAtalhoBkp) btnAtalhoBkp.style.display = 'none';
         document.getElementById('box-filtro-tecnico-gerente').style.display = 'none';
@@ -861,6 +873,7 @@
               <span class="tjs-pill aberto">🟡 Abertos: <strong>${cAberto}</strong></span>
               <span class="tjs-pill andamento">🔵 Em Curso: <strong>${cAndamento}</strong></span>
               <span class="tjs-pill done">🟢 Concluídos: <strong>${cFinalizado}</strong></span>
+              <button type="button" class="tjs-pill" style="background:#0284c7;border-color:#38bdf8;color:#fff;cursor:pointer;font-weight:800;" onclick="abrirModalIndicarClienteTec()">➕ Indicar Cliente</button>
             </div>
           `;
         } else {
@@ -1073,6 +1086,54 @@
           </div>
         `;
       }).join('');
+    }
+
+    function abrirModalIndicarClienteTec() {
+      const form = document.getElementById('form-indicar-cliente-tec');
+      if (form) form.reset();
+      abrirModal('modal-indicar-cliente-tec');
+    }
+
+    function salvarIndicacaoClienteTec(e) {
+      e.preventDefault();
+      if (!tecnicoLogado) return;
+      const nome = (document.getElementById('ind-cli-nome')?.value || '').trim();
+      const tipoPessoa = document.getElementById('ind-cli-tipo')?.value || 'PF';
+      const telefone = (document.getElementById('ind-cli-tel')?.value || '').trim();
+      const serv = document.getElementById('ind-cli-serv')?.value || 'Orçamento Geral';
+      const endereco = (document.getElementById('ind-cli-end')?.value || '').trim();
+      const obs = (document.getElementById('ind-cli-obs')?.value || '').trim();
+      if (!nome || !telefone) return;
+
+      const hoje = obterHojeISO();
+      const listaCRM = obterListaCRM();
+      const novoLead = {
+        id: 'CRM-IND-' + String(Date.now()).slice(-5),
+        nome,
+        tipoPessoa,
+        telefone,
+        email: '',
+        endereco,
+        statusFunil: 'lead',
+        aparelhos: serv,
+        valorPotencial: 'A orçar',
+        origem: `Indicação Técnico: ${tecnicoLogado.nome}`,
+        dataCadastro: hoje,
+        obs: obs || `Possível cliente indicado em campo por ${tecnicoLogado.nome} (${serv}).`,
+        osHistorico: [],
+        pubCiclo: 30,
+        pubProximaData: hoje,
+        pubUltimaData: '',
+        pubHistorico: []
+      };
+      listaCRM.unshift(novoLead);
+      salvarListaCRM(listaCRM);
+
+      if (typeof registrarAuditoria === 'function') {
+        registrarAuditoria('INDICACAO_CLIENTE_TEC', `${nome} (${telefone}) — ${serv}`);
+      }
+      fecharModal('modal-indicar-cliente-tec');
+      alert(`✅ Indicação enviada com sucesso!\n\n👤 ${nome} foi registrado como novo Lead no CRM da Gerência sob sua autoria (${tecnicoLogado.nome}).`);
     }
 
     /* ================= REATRIBUIR TÉCNICO DA O.S. & AVISAR NO WHATSAPP ================= */
