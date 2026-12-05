@@ -4620,6 +4620,9 @@
 
       fecharModal('modal-form-orcamento');
       renderizarModuloFinanceiro();
+      if (orcFinal && typeof publicarOrcamentoNuvem === 'function') {
+        publicarOrcamentoNuvem(orcFinal);
+      }
 
       if (gerarPdfAgora && orcFinal) {
         imprimirOrcamentoPDF(orcFinal.id);
@@ -8776,17 +8779,20 @@
       const orcParam   = urlParams.get('orc');
       const orcData    = urlParams.get('od');
 
-      // Aprovação Digital de Orçamento pelo Cliente (?orc=...&od=...)
+      // Aprovação Digital de Orçamento pelo Cliente (?orc=ORC-2026-XXX — link curto via Nuvem + fallback legado &od=)
       if (orcParam || orcData) {
         let orcObj = null;
-        if (orcData) {
-          try { orcObj = JSON.parse(decodeURIComponent(atob(orcData))); } catch (e) {}
+        if (orcParam && typeof buscarOrcamentoNuvem === 'function') {
+          orcObj = await buscarOrcamentoNuvem(orcParam);
         }
         if (!orcObj && orcParam) {
           orcObj = obterListaOrcamentos().find(o => o.id === orcParam);
         }
+        if (!orcObj && orcData) {
+          try { orcObj = JSON.parse(decodeURIComponent(atob(orcData))); } catch (e) {}
+        }
         if (orcObj) {
-          setTimeout(() => abrirTelaAprovacaoOrcamentoCliente(orcObj), 250);
+          setTimeout(() => abrirTelaAprovacaoOrcamentoCliente(orcObj), 200);
           return;
         }
       }
@@ -9096,24 +9102,74 @@
     let orcSigDesenhando = false;
     let orcSigTemTraco = false;
 
-    function gerarLinkAprovacaoOrcamento(o) {
-      const base = window.location.origin + window.location.pathname;
-      const leve = {
+    async function publicarOrcamentoNuvem(o) {
+      if (!o || !o.id) return false;
+      const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+      if (!cfg) return false;
+      const chaveId = String(o.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+      const payload = {
         id: o.id,
-        cliente: o.cliente,
+        cliente: o.cliente || '',
         telefone: o.telefone || '',
+        email: o.email || '',
         endereco: o.endereco || '',
         data: o.data || obterHojeISO(),
         validade: o.validade || '15 dias',
-        condicao: o.condicao || 'Pix / Cartão',
+        pagamento: o.pagamento || o.condicao || 'Pix / Cartão',
+        condicao: o.pagamento || o.condicao || 'Pix / Cartão',
+        garantia: o.garantia || '90 dias com QR Code',
         desconto: Number(o.desconto || 0),
         total: Number(o.total || 0),
         obs: o.obs || '',
-        itens: o.itens || []
+        itens: o.itens || [],
+        status: o.status || 'pendente',
+        assinaturaCliente: o.assinaturaCliente || '',
+        aprovadoDigitalEm: o.aprovadoDigitalEm || '',
+        preferenciaData: o.preferenciaData || '',
+        preferenciaObs: o.preferenciaObs || ''
       };
-      let encoded = '';
-      try { encoded = btoa(encodeURIComponent(JSON.stringify(leve))); } catch (e) {}
-      return `${base}?orc=${encodeURIComponent(o.id)}&od=${encodeURIComponent(encoded)}`;
+      try {
+        const res = await fetch(montarUrlEndpointNuvem(cfg, `orcamentos_publicos/${chaveId}`), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function buscarOrcamentoNuvem(orcId) {
+      if (!orcId) return null;
+      const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+      if (!cfg) return null;
+      const chaveId = String(orcId).replace(/[^a-zA-Z0-9_-]/g, '_');
+      try {
+        const res = await fetch(montarUrlEndpointNuvem(cfg, `orcamentos_publicos/${chaveId}`));
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.id) return data;
+        }
+      } catch (e) {}
+      try {
+        const resAll = await fetch(montarUrlEndpointNuvem(cfg, 'orcamentos'));
+        if (resAll.ok) {
+          const lista = await resAll.json();
+          if (Array.isArray(lista)) {
+            const achado = lista.find(item => item && item.id === orcId);
+            if (achado) return achado;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function gerarLinkAprovacaoOrcamento(o) {
+      publicarOrcamentoNuvem(o);
+      const isLocal = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const base = isLocal ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
+      return `${base}?orc=${encodeURIComponent(o.id)}`;
     }
 
     function compartilharLinkAprovacaoOrcamento(orcId) {
@@ -9283,6 +9339,7 @@
       if (idx !== -1) listaOrc[idx] = { ...listaOrc[idx], ...orcAprovado };
       else listaOrc.unshift(orcAprovado);
       salvarListaOrcamentos(listaOrc);
+      publicarOrcamentoNuvem(orcAprovado);
 
       // 2. Cria automaticamente a O.S. no sistema + Nuvem!
       const ano = new Date().getFullYear();
