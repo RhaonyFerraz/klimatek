@@ -980,8 +980,21 @@
           `;
         }
 
+        const tecDefinido = os.tecnicoSelecionadoGerente === true || (!os.origemAprovacaoDigital && !!os.tecnicoId);
+        const pagConfirmado = os.pagamentoOk === true;
+        const devePiscar = os.avisouKlimatek === true && (!tecDefinido || !pagConfirmado);
+
         return `
-          <div class="os-card status-${os.status}">
+          <div class="os-card status-${os.status}${devePiscar ? ' os-card-piscando' : ''}">
+            ${devePiscar ? `
+              <div class="os-aviso-banner">
+                <span>🔔 CLIENTE AVISOU A KLIMATEK${os.avisouKlimatekEm ? ` (${escHtml(os.avisouKlimatekEm)})` : ''}!</span>
+                <div class="os-aviso-checks">
+                  <span class="os-aviso-chip ${tecDefinido ? 'ok' : 'pendente'}">${tecDefinido ? '✅ Técnico Selecionado' : '⏳ Selecionar Técnico'}</span>
+                  <span class="os-aviso-chip ${pagConfirmado ? 'ok' : 'pendente'}">${pagConfirmado ? '✅ Pagamento OK' : '⏳ Marcar Pagamento OK'}</span>
+                </div>
+              </div>
+            ` : ''}
             <div class="os-card-header">
               <div class="os-id-title">
                 <span class="os-code-badge">${os.id}</span>
@@ -1019,16 +1032,20 @@
                 ${isGerente ? `
                   👷 Técnico:
                   <select class="os-tech-select" onchange="reatribuirTecnicoOS('${os.id}', this.value)" title="Selecionar ou trocar o técnico que vai executar este trabalho">
+                    ${!os.tecnicoId ? `<option value="" selected disabled>⏳ Selecionar Técnico...</option>` : ''}
                     ${tecnicosAtivosOS.map(t => `<option value="${escHtml(t.usuario)}" ${os.tecnicoId === t.usuario ? 'selected' : ''}>${escHtml(t.nome)}${t.cargo === 'gerente' ? ' (Gerente)' : ''}</option>`).join('')}
-                    ${!tecnicosAtivosOS.some(t => t.usuario === os.tecnicoId) ? `<option value="${escHtml(os.tecnicoId || '')}" selected>${escHtml(os.tecnicoNome || 'Não definido')}</option>` : ''}
+                    ${os.tecnicoId && !tecnicosAtivosOS.some(t => t.usuario === os.tecnicoId) ? `<option value="${escHtml(os.tecnicoId)}" selected>${escHtml(os.tecnicoNome || 'Não definido')}</option>` : ''}
                   </select>
                 ` : `
-                  👷 Técnico: <strong>${escHtml(os.tecnicoNome)}</strong>
+                  👷 Técnico: <strong>${escHtml(os.tecnicoNome || 'A definir')}</strong>
                 `}
               </div>
 
               <div class="os-action-btns">
                 ${isGerente ? `
+                  <button class="btn-os-mini btn-pag-ok${pagConfirmado ? ' confirmado' : ''}" onclick="alternarPagamentoOkOS('${os.id}')" title="Confirmar que o pagamento desta O.S. está OK">
+                    ${pagConfirmado ? '✅ Pagamento OK' : '💳 Marcar Pagamento OK'}
+                  </button>
                   <button class="btn-os-mini" style="background:rgba(14,165,233,0.12);border:1px solid #0284c7;color:#0369a1;" onclick="notificarTecnicoWhatsApp('${os.id}')" title="Enviar esta O.S. para o WhatsApp do técnico designado">
                     📲 Avisar Técnico
                   </button>
@@ -1147,6 +1164,7 @@
 
       os.tecnicoId = tecObj.usuario;
       os.tecnicoNome = tecObj.nome;
+      os.tecnicoSelecionadoGerente = true;
       os.delegadoEm = new Date().toISOString();
       salvarListaOS(lista);
       renderizarQuadroOS();
@@ -1154,6 +1172,22 @@
       if (typeof renderizarEscalacaoTecnicos === 'function' && document.getElementById('tab-content-escalacao')?.classList.contains('active')) {
         renderizarEscalacaoTecnicos();
       }
+    }
+
+    function alternarPagamentoOkOS(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+      os.pagamentoOk = !os.pagamentoOk;
+      os.pagamentoOkEm = os.pagamentoOk
+        ? new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : '';
+      salvarListaOS(lista);
+      if (typeof registrarAuditoria === 'function') {
+        registrarAuditoria(os.pagamentoOk ? 'OS_PAGAMENTO_OK' : 'OS_PAGAMENTO_PENDENTE', `${os.id} (${os.cliente})`);
+      }
+      renderizarQuadroOS();
     }
 
     function notificarTecnicoWhatsApp(osId) {
@@ -9352,7 +9386,24 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (!jaAprovado) setTimeout(inicializarCanvasSigOrcCliente, 120);
     }
 
-    function confirmarAprovacaoDigitalCliente() {
+    async function registrarAvisoClienteOS(osId) {
+      if (!osId) return;
+      const agoraStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      try {
+        if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
+      } catch (e) {}
+      const listaOS = obterListaOS();
+      const os = listaOS.find(o => o.id === osId);
+      if (os) {
+        os.avisouKlimatek = true;
+        os.avisouKlimatekEm = agoraStr;
+        salvarListaOS(listaOS);
+      }
+      const btn = document.getElementById('btn-avisar-klimatek-wa');
+      if (btn) btn.textContent = '✅ KLIMATEK Avisada! Abrindo WhatsApp...';
+    }
+
+    async function confirmarAprovacaoDigitalCliente() {
       if (!orcAprovacaoAtual) return;
       if (!orcSigTemTraco) {
         alert('Por favor, faça sua assinatura no quadro acima antes de aprovar o orçamento.');
@@ -9364,6 +9415,11 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const prefData = document.getElementById('orc-cli-pref-data')?.value || obterHojeISO();
       const prefObs  = (document.getElementById('orc-cli-pref-obs')?.value || '').trim();
       const agoraStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+      // Sincroniza primeiro da nuvem para não sobrescrever O.S. existentes no servidor
+      try {
+        if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
+      } catch (e) {}
 
       // 1. Atualiza ou salva o orçamento como APROVADO no banco + Nuvem
       const listaOrc = obterListaOrcamentos();
@@ -9391,7 +9447,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         cliente: orcAprovacaoAtual.cliente,
         cpf: '—',
         telefone: orcAprovacaoAtual.telefone || '',
-        email: '—',
+        email: orcAprovacaoAtual.email || '—',
         endereco: orcAprovacaoAtual.endereco || 'A confirmar',
         marca: 'Conforme Orçamento',
         modelo: orcAprovacaoAtual.id,
@@ -9399,8 +9455,14 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         tipoEq: 'Climatização / HVAC',
         tipoServ: 'Serviço Aprovado (' + orcAprovacaoAtual.id + ')',
         desc: `[APROVADO DIGITALMENTE EM ${agoraStr}] ${itensTxt}${prefObs ? ' • Obs Cliente: ' + prefObs : ''}`,
-        tecnicoId: 'rhaony',
-        tecnicoNome: 'Rhaony',
+        tecnicoId: '',
+        tecnicoNome: 'Aguardando seleção do Gerente',
+        tecnicoSelecionadoGerente: false,
+        pagamentoOk: false,
+        avisouKlimatek: false,
+        avisouKlimatekEm: '',
+        origemAprovacaoDigital: true,
+        valorTotalOrcamento: Number(orcAprovacaoAtual.total || 0),
         prioridade: 'alta',
         dataAgendada: prefData,
         horaAgendada: '09:00',
@@ -9417,7 +9479,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const cnf = document.getElementById('orc-cli-confirmado');
       if (frm) frm.style.display = 'none';
       if (cnf) {
-        const msgWa = encodeURIComponent(`Olá KLIMATEK! Acabei de aprovar e assinar digitalmente o Orçamento *${orcAprovacaoAtual.id}* (${formatarMoedaBR(orcAprovacaoAtual.total)})! Melhor data: ${formatarDataBR(prefData)}. ${prefObs}`);
+        const msgWa = encodeURIComponent(`Olá KLIMATEK! Acabei de aprovar e assinar digitalmente o Orçamento *${orcAprovacaoAtual.id}* (${formatarMoedaBR(orcAprovacaoAtual.total)})! O.S.: ${osId} • Melhor data: ${formatarDataBR(prefData)}. ${prefObs}`);
         const blocoPag = typeof renderizarBlocoPagamentoPixMP === 'function'
           ? renderizarBlocoPagamentoPixMP(orcAprovacaoAtual.id, Number(orcAprovacaoAtual.total || 0), orcAprovacaoAtual.cliente)
           : '';
@@ -9428,7 +9490,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
             <p style="font-size:0.84rem;color:#334155;margin:8px 0;">Ordem de Serviço <strong>${osId}</strong> gerada automaticamente para a equipe KLIMATEK!</p>
             ${sigData ? `<img src="${sigData}" alt="Assinatura" style="max-height:70px;margin:8px auto;display:block;border-bottom:1px solid #cbd5e1;" />` : ''}
             ${blocoPag}
-            <a href="https://wa.me/5511998695746?text=${msgWa}" target="_blank" rel="noopener" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:12px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
+            <a id="btn-avisar-klimatek-wa" href="https://wa.me/5511998695746?text=${msgWa}" target="_blank" rel="noopener" onclick="registrarAvisoClienteOS('${osId}')" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:12px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
               💬 Avisar KLIMATEK no WhatsApp Agora
             </a>
           </div>
