@@ -302,6 +302,62 @@
       return sha256Sync(unescape(encodeURIComponent(texto)));
     }
 
+    /* ============================================================
+       PADRONIZAÇÃO DO WHATSAPP OFICIAL KLIMATEK (+55 11 99869-5746)
+       Somente a Gerência (+55 11 99869-5746) envia WhatsApp direto ao cliente.
+       Técnicos acionam exclusivamente a Central KLIMATEK (+55 11 99869-5746).
+    ============================================================ */
+    const KLIMATEK_WA_NUM_OFICIAL = '5511998695746';
+    const KLIMATEK_WA_FORMATADO   = '+55 11 99869-5746';
+
+    function usuarioPodeEnviarWhatsAppCliente() {
+      return !!(typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.cargo === 'gerente');
+    }
+
+    function normalizarTelWhatsAppBR(tel) {
+      let d = String(tel || '').replace(/\D/g, '');
+      if (d.length < 10) return '';
+      if (!d.startsWith('55')) d = '55' + d;
+      return d;
+    }
+
+    function padronizarMensagemWhatsApp(msg) {
+      const txt = String(msg || '').trim();
+      if (!txt) return '';
+      if (txt.includes('99869-5746')) return txt;
+      return `${txt}\n\n—\n*KLIMATEK Climatização & Sistemas HVAC*\n📲 Canal Oficial: ${KLIMATEK_WA_FORMATADO}\n🌐 https://klimatek.com.br`;
+    }
+
+    function montarUrlWhatsAppPadrao(telDestino, msg, opcoes = {}) {
+      const somenteCentral = !!opcoes.somenteCentral || !usuarioPodeEnviarWhatsAppCliente();
+      if (somenteCentral) {
+        const nomeTec = (typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : 'Equipe KLIMATEK';
+        const textoCentral = opcoes.mensagemCentral
+          ? String(opcoes.mensagemCentral)
+          : `Olá Central KLIMATEK (${KLIMATEK_WA_FORMATADO})! ❄️\nSolicitação enviada por *${nomeTec}* para encaminhamento oficial ao cliente:\n\n${msg}`;
+        return `https://wa.me/${KLIMATEK_WA_NUM_OFICIAL}?text=${encodeURIComponent(textoCentral)}`;
+      }
+      const telNorm = normalizarTelWhatsAppBR(telDestino);
+      const msgPadrao = padronizarMensagemWhatsApp(msg);
+      return telNorm
+        ? `https://wa.me/${telNorm}?text=${encodeURIComponent(msgPadrao)}`
+        : `https://api.whatsapp.com/send?text=${encodeURIComponent(msgPadrao)}`;
+    }
+
+    function abrirWhatsAppOficialCliente(telDestino, msg, contexto = '') {
+      if (!usuarioPodeEnviarWhatsAppCliente()) {
+        alert(`🔒 Canal Oficial KLIMATEK\n\nO envio de WhatsApp para clientes é exclusivo do número oficial ${KLIMATEK_WA_FORMATADO} (Gerência).\n\nVamos abrir a conversa com a Central KLIMATEK para você encaminhar esta mensagem.`);
+        const urlCentral = montarUrlWhatsAppPadrao(KLIMATEK_WA_NUM_OFICIAL, msg, { somenteCentral: true });
+        window.open(urlCentral, '_blank', 'noopener');
+        return;
+      }
+      if (typeof registrarAuditoria === 'function' && contexto) {
+        registrarAuditoria('WHATSAPP_OFICIAL', `${contexto} (via ${KLIMATEK_WA_FORMATADO})`);
+      }
+      const url = montarUrlWhatsAppPadrao(telDestino, msg);
+      window.open(url, '_blank', 'noopener');
+    }
+
     // Equipe técnica padrão (APENAS HASH SHA-256 — ZERO SENHAS EM TEXTO PURO — CONTA ADMIN REMOVIDA)
     const TECNICOS_PADRAO = [
       { usuario: 'rhaony',   senhaHash: '155d21f40886e243564a634dfc46fd3aff459f623a06db89bd8f0bd2ef1289bb', nome: 'Rhaony',          cargo: 'gerente', titulo: 'Gerente Geral',         crea: 'CREA-SP Autorizado', telefone: '(11) 99869-5746', ativo: true },
@@ -901,8 +957,11 @@
 
       container.innerHTML = listaExibicao.map(os => {
         const telLimpo = os.telefone ? os.telefone.replace(/\D/g, '') : '';
-        const msgWa = encodeURIComponent(`Olá ${os.cliente}! Aqui é o técnico ${os.tecnicoNome} da KLIMATEK Climatização sobre seu atendimento de ${os.tipoServ} (${os.id}).`);
-        const linkWa = telLimpo.length >= 10 ? `https://wa.me/55${telLimpo}?text=${msgWa}` : `https://api.whatsapp.com/send?text=${msgWa}`;
+        const msgWaGerente = `Olá *${os.cliente}*! ❄️ Aqui é a *KLIMATEK Climatização* sobre o seu atendimento de *${os.tipoServ}* (${os.id}).`;
+        const msgWaCentralTec = `Olá Central KLIMATEK (${KLIMATEK_WA_FORMATADO})! ❄️ Sou o técnico *${tecnicoLogado?.nome || os.tecnicoNome}* falando sobre a O.S. *${os.id}* — Cliente: *${os.cliente}* (${os.tipoServ}).`;
+        const linkWa = isGerente
+          ? montarUrlWhatsAppPadrao(telLimpo, msgWaGerente)
+          : montarUrlWhatsAppPadrao(KLIMATEK_WA_NUM_OFICIAL, msgWaCentralTec, { somenteCentral: true, mensagemCentral: msgWaCentralTec });
         const linkTel = telLimpo.length >= 8 ? `tel:+55${telLimpo}` : '';
         const linkMap = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(os.endereco || '')}`;
         const linkWaze = `https://waze.com/ul?q=${encodeURIComponent(os.endereco || '')}&navigate=yes`;
@@ -938,8 +997,8 @@
               <div class="field-nav-grid">
                 <a href="${linkWaze}" target="_blank" rel="noopener" class="field-big-btn waze">🚗 Waze</a>
                 <a href="${linkMap}" target="_blank" rel="noopener" class="field-big-btn maps">🗺️ Maps</a>
-                <a href="${linkWa}" target="_blank" rel="noopener" class="field-big-btn wa">💬 WhatsApp</a>
-                ${linkTel ? `<a href="${linkTel}" class="field-big-btn call">📞 Ligar</a>` : `<button type="button" class="field-big-btn call" onclick="abrirModalNotificarCaminho('${os.id}')">🚗 A Caminho</button>`}
+                <a href="${linkWa}" target="_blank" rel="noopener" class="field-big-btn wa">${isGerente ? '💬 WhatsApp' : '🏢 Central'}</a>
+                ${isGerente && linkTel ? `<a href="${linkTel}" class="field-big-btn call">📞 Ligar</a>` : `<button type="button" class="field-big-btn call" onclick="abrirModalNotificarCaminho('${os.id}')">🚗 ${isGerente ? 'A Caminho' : 'Avisar Central'}</button>`}
               </div>
 
               <div class="field-primary-stack">
@@ -1056,8 +1115,8 @@
                 <button class="btn-os-mini" style="background:rgba(14,165,233,0.15);border:1.5px solid var(--cyan);color:var(--cyan);" onclick="imprimirEtiquetaOS('${os.id}')" title="Imprimir etiqueta adesiva com QR Code para o técnico levar e colar na máquina">
                   🏷️ Imprimir Etiqueta
                 </button>
-                <a href="${linkWa}" target="_blank" class="btn-os-mini btn-os-wa" title="Chamar cliente no WhatsApp">
-                  💬 WhatsApp
+                <a href="${linkWa}" target="_blank" rel="noopener" class="btn-os-mini btn-os-wa" title="${isGerente ? 'Chamar cliente pelo WhatsApp Oficial KLIMATEK (+55 11 99869-5746)' : 'Falar com a Central KLIMATEK (+55 11 99869-5746) sobre esta O.S.'}">
+                  ${isGerente ? '💬 WhatsApp' : '🏢 Central KLIMATEK'}
                 </a>
                 <a href="${linkWaze}" target="_blank" rel="noopener" class="btn-os-mini" style="background:#e0f2fe;border:1px solid #38bdf8;color:#0369a1;" title="Abrir rota direto no Waze">
                   🚗 Waze
@@ -2907,12 +2966,16 @@
       osParaNotificarCaminho = os;
 
       document.getElementById('caminho-cliente-nome').textContent = os.cliente;
-      document.getElementById('caminho-cliente-tel').textContent = os.telefone || 'Sem telefone';
+      document.getElementById('caminho-cliente-tel').textContent = usuarioPodeEnviarWhatsAppCliente()
+        ? (os.telefone || 'Sem telefone')
+        : `Central KLIMATEK (${KLIMATEK_WA_FORMATADO}) — Envio exclusivo pelo canal oficial`;
       document.getElementById('caminho-tec-nome').textContent = os.tecnicoNome;
       document.getElementById('caminho-os-id').textContent = os.id;
       document.getElementById('caminho-tipo-serv').textContent = os.tipoServ;
 
-      const textoMsg = `Olá *${os.cliente}*! Aqui é da *KLIMATEK Climatização* ❄️.\n\nInformamos que o nosso técnico *${os.tecnicoNome}* já está indo até o local de execução do serviço para atender a O.S. *${os.id}* (${os.tipoServ}).\n\nQualquer dúvida ou ponto de referência, pode nos contactar por aqui!`;
+      const textoMsg = usuarioPodeEnviarWhatsAppCliente()
+        ? padronizarMensagemWhatsApp(`Olá *${os.cliente}*! Aqui é da *KLIMATEK Climatização* ❄️.\n\nInformamos que o nosso técnico *${os.tecnicoNome}* já está indo até o local de execução do serviço para atender a O.S. *${os.id}* (${os.tipoServ}).\n\nQualquer dúvida ou ponto de referência, pode nos contactar por aqui!`)
+        : `Olá Central KLIMATEK (${KLIMATEK_WA_FORMATADO})! ❄️\nSou o técnico *${tecnicoLogado?.nome || os.tecnicoNome}* e já estou a caminho da O.S. *${os.id}* — Cliente: *${os.cliente}* (${os.tipoServ}).\nPor favor, avise o cliente pelo WhatsApp oficial da KLIMATEK!`;
       document.getElementById('caminho-msg-preview').textContent = textoMsg;
 
       abrirModal('modal-notificar-caminho');
@@ -2922,11 +2985,15 @@
       if (!osParaNotificarCaminho) return;
       const os = osParaNotificarCaminho;
       const telLimpo = os.telefone ? os.telefone.replace(/\D/g, '') : '';
-      const textoMsg = `Olá *${os.cliente}*! Aqui é da *KLIMATEK Climatização* ❄️.\n\nInformamos que o nosso técnico *${os.tecnicoNome}* já está indo até o local de execução do serviço para atender a O.S. *${os.id}* (${os.tipoServ}).\n\nQualquer dúvida ou ponto de referência, pode nos contactar por aqui!`;
-      const msgEnc = encodeURIComponent(textoMsg);
-
-      const urlWa = telLimpo.length >= 10 ? `https://wa.me/55${telLimpo}?text=${msgEnc}` : `https://api.whatsapp.com/send?text=${msgEnc}`;
-      window.open(urlWa, '_blank');
+      if (usuarioPodeEnviarWhatsAppCliente()) {
+        const textoMsg = `Olá *${os.cliente}*! Aqui é da *KLIMATEK Climatização* ❄️.\n\nInformamos que o nosso técnico *${os.tecnicoNome}* já está indo até o local de execução do serviço para atender a O.S. *${os.id}* (${os.tipoServ}).\n\nQualquer dúvida ou ponto de referência, pode nos contactar por aqui!`;
+        const urlWa = montarUrlWhatsAppPadrao(telLimpo, textoMsg);
+        window.open(urlWa, '_blank', 'noopener');
+      } else {
+        const textoCentral = `Olá Central KLIMATEK (${KLIMATEK_WA_FORMATADO})! ❄️\nSou o técnico *${tecnicoLogado?.nome || os.tecnicoNome}* e já estou a caminho da O.S. *${os.id}* — Cliente: *${os.cliente}* (${os.tipoServ}).\nPor favor, avise o cliente pelo WhatsApp oficial da KLIMATEK!`;
+        const urlCentral = montarUrlWhatsAppPadrao(KLIMATEK_WA_NUM_OFICIAL, textoCentral, { somenteCentral: true, mensagemCentral: textoCentral });
+        window.open(urlCentral, '_blank', 'noopener');
+      }
       fecharModal('modal-notificar-caminho');
     }
 
@@ -4708,12 +4775,9 @@
         (orc.obs ? `Observações: ${orc.obs}\n` : '') +
         `\n📄 Ver / Baixar PDF do Orçamento:\n${linkPdf}\n\n` +
         `✍️ Aprovar e assinar em 1 clique pelo celular (Pix ou Cartão):\n${linkAprov}\n\n` +
-        `Atenciosamente,\nKLIMATEK Climatização & HVAC\nWhatsApp: (11) 99869-5746 • https://klimatek.com.br`;
+        `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\n📲 Canal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
 
-      const tel = String(orc.telefone || '').replace(/\D/g, '');
-      const waUrl = tel.length >= 10
-        ? `https://wa.me/55${tel}?text=${encodeURIComponent(corpoProposta)}`
-        : `https://api.whatsapp.com/send?text=${encodeURIComponent(corpoProposta)}`;
+      const waUrl = montarUrlWhatsAppPadrao(orc.telefone, corpoProposta);
 
       const assunto = `Proposta Comercial KLIMATEK (${orc.id}) — ${formatarMoedaBR(orc.total)}`;
       const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailDestino)}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpoProposta)}`;
@@ -4725,6 +4789,9 @@
       if (enviarWa) {
         canaisUsados.push('WhatsApp');
         botoesHtml += `
+          <div style="font-size:0.74rem;font-weight:700;color:#15803d;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:7px 10px;text-align:center;">
+            📲 Envio padronizado exclusivamente pelo WhatsApp Oficial KLIMATEK: <strong>${KLIMATEK_WA_FORMATADO}</strong>
+          </div>
           <a href="${waUrl}" target="_blank" rel="noopener" class="btn-emitir" style="display:flex;justify-content:center;width:100%;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;font-size:0.92rem;padding:13px;">
             💬 Enviar no WhatsApp de ${escHtml(orc.cliente)} (${escHtml(orc.telefone)})
           </a>
@@ -4954,9 +5021,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const linkPdf = `${linkAprov}&pdf=1`;
       const itensTxt = (o.itens || []).map(it => `• ${it.qtd}x ${it.desc} — ${formatarMoedaBR(it.qtd * it.unit)}`).join('\n');
       const msg = `Olá *${o.cliente}*! ❄️\nSegue o seu orçamento *KLIMATEK Climatização* (${o.id}):\n\n${itensTxt}\n${Number(o.desconto || 0) > 0 ? `\n🎁 Desconto especial: - ${formatarMoedaBR(o.desconto)}` : ''}\n\n💰 *Valor Total: ${formatarMoedaBR(o.total)}*\n💳 Pagamento: ${o.pagamento || 'A combinar'}\n🛡️ Garantia: ${o.garantia || '90 dias com QR Code'}\n📅 Validade: até ${formatarDataBR(o.validade)}\n\n📄 *Ver / Baixar PDF do Orçamento:*\n${linkPdf}\n\n✍️ *Aprovar e Assinar em 1 Clique (Pix ou Cartão):*\n${linkAprov}\n\nSe aprovar, já agendamos nossa equipe técnica!`;
-      const tel = (o.telefone || '').replace(/\D/g, '');
-      const url = tel.length >= 10 ? `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
-      window.open(url, '_blank');
+      abrirWhatsAppOficialCliente(o.telefone, msg, `Orçamento ${o.id}`);
     }
 
     function aprovarOrcamentoEVirarOS(orcId) {
@@ -5213,8 +5278,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const cliCRM = obterListaCRM().find(c => c.nome && f.cliente && c.nome.toLowerCase() === f.cliente.toLowerCase());
       const tel = (cliCRM?.telefone || '').replace(/\D/g, '');
       const msg = `🧾 *RECIBO DE PAGAMENTO — KLIMATEK CLIMATIZAÇÃO*\n\n• Nº Recibo: *${numRecibo}*\n• Cliente: *${f.cliente || '—'}*\n• Referente a: *${f.desc}*\n• Valor: *${formatarMoedaBR(f.valor)}* (${valorPorExtensoBR(f.valor)})\n• Forma de Pagamento: *${f.forma}*\n• Data: *${formatarDataBR(f.data)}*\n• Status: *${f.status === 'pago' ? '✅ QUITADO' : '⏳ PENDENTE'}*\n\nObrigado pela confiança na *KLIMATEK*! ❄️`;
-      const url = tel.length >= 10 ? `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
-      window.open(url, '_blank');
+      abrirWhatsAppOficialCliente(tel, msg, `Recibo ${numRecibo}`);
     }
 
     /* ============================================================
@@ -7504,8 +7568,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     function enviarWhatsAppAtual() {
       if (!laudoAtual) return;
       const L = laudoAtual;
-      const tel = L.telefone.replace(/\D/g, '');
-      const msg = encodeURIComponent(
+      const msgTexto =
         `Olá *${L.cliente}*!\n\n` +
         `Aqui é a *KLIMATEK Climatização*. ❄️\n\n` +
         `Seu serviço de *${L.tipoServ}* no equipamento *${L.marca}* foi concluído com sucesso pelo técnico *${L.tecnico}*!\n\n` +
@@ -7514,10 +7577,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         `• Garantia válida até: *${L.dataFimFmt}* (${L.garantiaDias} dias)\n\n` +
         `🔗 *Acesse seu laudo digital completo e histórico da máquina pelo link:*\n` +
         `${L.urlConsulta}\n\n` +
-        `Colamos também a etiqueta com QR Code no seu aparelho para facilitar qualquer atendimento futuro. Conte sempre conosco!`
-      );
-      const urlWa = tel.length >= 10 ? `https://wa.me/55${tel}?text=${msg}` : `https://api.whatsapp.com/send?text=${msg}`;
-      window.open(urlWa, '_blank');
+        `Colamos também a etiqueta com QR Code no seu aparelho para facilitar qualquer atendimento futuro. Conte sempre conosco!`;
+      abrirWhatsAppOficialCliente(L.telefone, msgTexto, `Laudo ${L.numLaudo}`);
     }
 
     function acionarGarantiaWhatsApp() {
@@ -8029,8 +8090,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (!clienteQRAtual) return;
       const tel = (clienteQRAtual.telefone || '').replace(/\D/g, '');
       const msg = `Olá *${clienteQRAtual.nome}*! ❄️\n\nAqui está o acesso ao seu *Portal Exclusivo de Garantias KLIMATEK*, onde você pode consultar todos os seus laudos técnicos emitidos, validades e baixar os certificados em PDF:\n\n🔗 ${clienteQRAtual.urlPortal}\n\nQualquer dúvida, estamos à disposição!`;
-      const url = tel.length >= 10 ? `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
-      window.open(url, '_blank');
+      abrirWhatsAppOficialCliente(clienteQRAtual.telefone, msg, `Portal Cliente ${clienteQRAtual.nome}`);
     }
 
     function imprimirEtiquetaQRCliente() {
@@ -9250,11 +9310,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       }
       const tel = (o.telefone || '').replace(/\D/g, '');
       const msg = `Olá *${o.cliente}*! ❄️\n\nSegue o seu *Orçamento KLIMATEK (${o.id})* no valor de *${formatarMoedaBR(o.total)}*.\n\n📄 *Ver / Baixar PDF do Orçamento:*\n${linkPdf}\n\n✍️ *Aprovar e assinar em 1 clique pelo celular (Pix ou Cartão):*\n${link}\n\nQualquer dúvida estou à disposição!`;
-      if (confirm(`🔗 Link de Aprovação Digital copiado!\n\nDeseja enviar agora mesmo no WhatsApp de ${o.cliente}?`)) {
-        const waUrl = tel.length >= 10
-          ? `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`
-          : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
-        window.open(waUrl, '_blank', 'noopener');
+      if (confirm(`🔗 Link de Aprovação Digital copiado!\n\nDeseja enviar agora mesmo no WhatsApp de ${o.cliente} pelo canal oficial ${KLIMATEK_WA_FORMATADO}?`)) {
+        abrirWhatsAppOficialCliente(o.telefone, msg, `Aprovação Digital ${o.id}`);
       }
     }
 
@@ -9650,10 +9707,13 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         const cfg = obterConfigPagamentos();
         const tel = String(telCliente || '').replace(/\D/g, '');
         const msgCob = `Olá *${clienteNome || 'Cliente'}*! ❄️\n\nSegue os dados para pagamento da *KLIMATEK Climatização* (${refId}) no valor de *${formatarMoedaBR(valorNum)}*:\n\n🟢 *PIX COPIA E COLA (Taxa Zero):*\n${brcode}\n\n${cfg.mpLink ? `💳 *PARCELAR NO CARTÃO (Mercado Pago até ${cfg.mpParcelas}x):*\n${cfg.mpLink}\n\n` : `💳 *Quer parcelar em até ${cfg.mpParcelas}x no cartão?* Responda aqui que enviamos seu link do Mercado Pago!\n\n`}Obrigado pela preferência!`;
-        const waUrl = tel.length >= 10 ? `https://wa.me/55${tel}?text=${encodeURIComponent(msgCob)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(msgCob)}`;
+        const waUrl = montarUrlWhatsAppPadrao(telCliente, msgCob);
 
         body.innerHTML = renderizarBlocoPagamentoPixMP(refId, valorNum, clienteNome) + `
-          <a href="${waUrl}" target="_blank" rel="noopener" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:12px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
+          <div style="font-size:0.72rem;font-weight:700;color:#15803d;text-align:center;margin-top:10px;">
+            📲 Canal Oficial de Envio: <strong>${KLIMATEK_WA_FORMATADO}</strong>
+          </div>
+          <a href="${waUrl}" target="_blank" rel="noopener" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:6px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
             💬 Enviar Cobrança Pix + Cartão no WhatsApp
           </a>
         `;
