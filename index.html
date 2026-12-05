@@ -2947,6 +2947,21 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL DISPARO DE PROPOSTA (WHATSAPP + GMAIL + E-MAIL) ==================== -->
+  <div class="modal-overlay" id="modal-disparo-proposta" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:520px;">
+      <button class="modal-close" onclick="fecharModal('modal-disparo-proposta')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">🚀 Proposta Pronta para Envio</div>
+      <h3 id="disp-prop-titulo" style="font-family:var(--font-heading);font-size:1.08rem;color:#0b1324;margin-bottom:6px;">Orçamento Salvo com Sucesso!</h3>
+      <p id="disp-prop-sub" style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;">Clique no botão abaixo para abrir o envio com toda a proposta e o link de assinatura digital já preenchidos:</p>
+      <div id="disp-prop-acoes" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div style="margin-top:12px;">
+        <label style="display:block;font-size:0.72rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:4px;">Prévia da Mensagem</label>
+        <textarea id="disp-prop-preview" readonly style="width:100%;height:110px;padding:9px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;font-size:0.76rem;color:#334155;resize:none;"></textarea>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL CONFIGURAR PIX & MERCADO PAGO ==================== -->
   <div class="modal-overlay" id="modal-config-pagamentos" role="dialog" aria-modal="true">
     <div class="modal-box" style="max-width:540px;">

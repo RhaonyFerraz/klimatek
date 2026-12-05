@@ -4671,25 +4671,71 @@
         `\nAprove e assine digitalmente em 1 clique pelo celular (com opção Pix ou Cartão):\n${linkAprov}\n\n` +
         `Atenciosamente,\nKLIMATEK Climatização & HVAC\nWhatsApp: (11) 99869-5746 • https://klimatek.com.br`;
 
+      const tel = String(orc.telefone || '').replace(/\D/g, '');
+      const waUrl = tel.length >= 10
+        ? `https://wa.me/55${tel}?text=${encodeURIComponent(corpoProposta)}`
+        : `https://api.whatsapp.com/send?text=${encodeURIComponent(corpoProposta)}`;
+
+      const assunto = `Proposta Comercial KLIMATEK (${orc.id}) — ${formatarMoedaBR(orc.total)}`;
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailDestino)}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpoProposta)}`;
+      const mailtoUrl = `mailto:${encodeURIComponent(emailDestino)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpoProposta)}`;
+
       const canaisUsados = [];
+      let botoesHtml = '';
+
       if (enviarWa) {
         canaisUsados.push('WhatsApp');
-        const tel = String(orc.telefone || '').replace(/\D/g, '');
-        const waUrl = tel.length >= 10
-          ? `https://wa.me/55${tel}?text=${encodeURIComponent(corpoProposta)}`
-          : `https://api.whatsapp.com/send?text=${encodeURIComponent(corpoProposta)}`;
-        window.open(waUrl, '_blank', 'noopener');
+        botoesHtml += `
+          <a href="${waUrl}" target="_blank" rel="noopener" class="btn-emitir" style="display:flex;justify-content:center;width:100%;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;font-size:0.92rem;padding:13px;">
+            💬 Enviar no WhatsApp de ${escHtml(orc.cliente)} (${escHtml(orc.telefone)})
+          </a>
+        `;
       }
 
       if (enviarEmail) {
         canaisUsados.push('E-mail');
-        const assunto = `Proposta Comercial KLIMATEK (${orc.id}) — ${formatarMoedaBR(orc.total)}`;
-        const mailtoUrl = `mailto:${encodeURIComponent(emailDestino)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpoProposta)}`;
-        setTimeout(() => { window.location.href = mailtoUrl; }, enviarWa ? 450 : 50);
+        botoesHtml += `
+          <a href="${gmailUrl}" target="_blank" rel="noopener" class="btn-emitir" style="display:flex;justify-content:center;width:100%;background:linear-gradient(135deg,#0284c7,#2563eb);text-decoration:none;font-size:0.9rem;padding:12px;">
+            ✉️ Enviar via Gmail para ${escHtml(emailDestino)}
+          </a>
+          <a href="${mailtoUrl}" class="crm-action-btn" style="display:flex;justify-content:center;width:100%;padding:10px;text-decoration:none;font-weight:700;">
+            📧 Abrir App de E-mail do Dispositivo (Outlook / Mail)
+          </a>
+        `;
       }
+
+      botoesHtml += `
+        <button type="button" class="crm-action-btn" style="width:100%;justify-content:center;padding:10px;font-weight:700;" onclick="copiarTextoPropostaDisparo(this)">
+          📋 Copiar Texto Completo + Link de Aprovação
+        </button>
+      `;
+
+      const tit = document.getElementById('disp-prop-titulo');
+      const acoes = document.getElementById('disp-prop-acoes');
+      const prev = document.getElementById('disp-prop-preview');
+      if (tit) tit.textContent = `Proposta ${orc.id} — ${orc.cliente} (${formatarMoedaBR(orc.total)})`;
+      if (acoes) acoes.innerHTML = botoesHtml;
+      if (prev) prev.value = corpoProposta;
 
       if (typeof registrarAuditoria === 'function') {
         registrarAuditoria('PROPOSTA_ENVIADA', `${orc.id} (${orc.cliente}) via ${canaisUsados.join(' + ')}`);
+      }
+
+      setTimeout(() => abrirModal('modal-disparo-proposta'), 80);
+    }
+
+    function copiarTextoPropostaDisparo(btnEl) {
+      const prev = document.getElementById('disp-prop-preview');
+      if (!prev) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(prev.value).catch(() => {});
+      } else {
+        prev.select();
+        document.execCommand('copy');
+      }
+      if (btnEl) {
+        btnEl.textContent = '✅ Proposta Copiada!';
+        setTimeout(() => { btnEl.textContent = '📋 Copiar Texto Completo + Link de Aprovação'; }, 2200);
       }
     }
 
