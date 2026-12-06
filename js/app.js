@@ -1149,7 +1149,10 @@
                   </button>
                   ${os.nfArquivoNome ? `
                     <button type="button" class="btn-os-mini" style="background:#dcfce7;border:1px solid #16a34a;color:#15803d;" onclick="abrirArquivoNFOS('${os.id}')" title="Abrir / Baixar Nota Fiscal anexada: ${escHtml(os.nfArquivoNome)} (${escHtml(os.nfArquivoEm || '')})">
-                      📄 Ver NF (${escHtml(os.nfArquivoNome.length > 14 ? os.nfArquivoNome.slice(0, 14) + '…' : os.nfArquivoNome)})
+                      📄 Ver NF
+                    </button>
+                    <button type="button" class="btn-os-mini" style="background:linear-gradient(135deg,#0284c7,#2563eb);color:#ffffff;border:1px solid #1d4ed8;" onclick="abrirModalEnviarNFCliente('${os.id}')" title="Enviar a Nota Fiscal para o WhatsApp e/ou E-mail do cliente">
+                      📤 ${os.nfEnviadaClienteEm ? 'NF Enviada ao Cliente ✓' : 'Enviar NF p/ Cliente'}
                     </button>
                     <button type="button" class="btn-os-mini" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;" onclick="acionarUploadNFOS('${os.id}')" title="Substituir arquivo da Nota Fiscal">
                       🔄 Trocar NF
@@ -3251,6 +3254,125 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
+      }
+    }
+
+    let nfEnvioAtualOS = null;
+
+    function abrirModalEnviarNFCliente(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const os = obterListaOS().find(o => o.id === osId);
+      if (!os) return;
+      nfEnvioAtualOS = os;
+
+      const cliCRM = obterListaCRM().find(c => c.nome && os.cliente && c.nome.trim().toLowerCase() === os.cliente.trim().toLowerCase());
+      const tel = os.telefone || (cliCRM && cliCRM.telefone) || '';
+      const email = (os.email && os.email !== '—' ? os.email : '') || (cliCRM && cliCRM.email) || '';
+
+      const tit = document.getElementById('env-nf-titulo');
+      const sub = document.getElementById('env-nf-sub');
+      if (tit) tit.textContent = `Enviar NF — ${os.id} (${os.cliente})`;
+      if (sub) sub.textContent = `Arquivo anexado: ${os.nfArquivoNome || 'Nota Fiscal'} • Escolha WhatsApp, E-mail ou ambos:`;
+
+      const telEl = document.getElementById('env-nf-tel');
+      const emEl  = document.getElementById('env-nf-email');
+      if (telEl) telEl.value = tel;
+      if (emEl)  emEl.value  = email;
+
+      const chkWa = document.getElementById('env-nf-chk-wa');
+      const chkEm = document.getElementById('env-nf-chk-email');
+      if (chkWa) chkWa.checked = true;
+      if (chkEm) chkEm.checked = true;
+
+      atualizarBotoesEnvioNFCliente();
+      abrirModal('modal-enviar-nf-cliente');
+    }
+
+    function registrarEnvioNFCliente(osId, canal) {
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (os) {
+        os.nfEnviadaClienteEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        salvarListaOS(lista);
+        renderizarQuadroOS();
+      }
+      if (typeof registrarAuditoria === 'function') {
+        registrarAuditoria('NF_ENVIADA_CLIENTE', `${osId} via ${canal}`);
+      }
+    }
+
+    function atualizarBotoesEnvioNFCliente() {
+      if (!nfEnvioAtualOS) return;
+      const os = nfEnvioAtualOS;
+      const usarWa    = !!document.getElementById('env-nf-chk-wa')?.checked;
+      const usarEmail = !!document.getElementById('env-nf-chk-email')?.checked;
+      const telVal    = (document.getElementById('env-nf-tel')?.value || '').trim();
+      const emailVal  = (document.getElementById('env-nf-email')?.value || '').trim();
+
+      const linkNF = `https://klimatek.com.br/?nf=${encodeURIComponent(os.id)}`;
+      const msgNF =
+        `Olá ${os.cliente}! ❄️\n\n` +
+        `Segue a *Nota Fiscal (NFS-e)* referente ao atendimento *${os.id}* (${os.tipoServ || 'KLIMATEK Climatização'}):\n\n` +
+        `📄 *Baixar / Visualizar Nota Fiscal:*\n${linkNF}\n\n` +
+        `Qualquer dúvida, estamos à disposição!\n` +
+        `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\n📲 Canal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
+
+      const prev = document.getElementById('env-nf-preview');
+      if (prev) prev.value = msgNF;
+
+      const assunto = `Nota Fiscal KLIMATEK — ${os.id} (${os.cliente})`;
+      const waUrl = montarUrlWhatsAppPadrao(telVal, msgNF);
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailVal)}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msgNF)}`;
+      const mailtoUrl = `mailto:${encodeURIComponent(emailVal)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msgNF)}`;
+
+      let html = '';
+      if (!usarWa && !usarEmail) {
+        html = `<div style="padding:10px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:0.78rem;font-weight:700;text-align:center;">Marque pelo menos uma opção acima: WhatsApp, E-mail ou ambos.</div>`;
+      } else {
+        if (usarWa) {
+          html += `
+            <a href="${waUrl}" target="_blank" rel="noopener" onclick="registrarEnvioNFCliente('${escHtml(os.id)}','WhatsApp')" class="btn-emitir" style="display:flex;justify-content:center;width:100%;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;font-size:0.9rem;padding:12px;">
+              💬 Enviar NF no WhatsApp de ${escHtml(os.cliente)}${telVal ? ` (${escHtml(telVal)})` : ''}
+            </a>
+          `;
+        }
+        if (usarEmail) {
+          html += `
+            <a href="${gmailUrl}" target="_blank" rel="noopener" onclick="registrarEnvioNFCliente('${escHtml(os.id)}','Gmail')" class="btn-emitir" style="display:flex;justify-content:center;width:100%;background:linear-gradient(135deg,#0284c7,#2563eb);text-decoration:none;font-size:0.88rem;padding:11px;">
+              ✉️ Enviar NF via Gmail${emailVal ? ` para ${escHtml(emailVal)}` : ''}
+            </a>
+            <a href="${mailtoUrl}" onclick="registrarEnvioNFCliente('${escHtml(os.id)}','E-mail')" class="crm-action-btn" style="display:flex;justify-content:center;width:100%;padding:9px;text-decoration:none;font-weight:700;">
+              📧 Abrir App de E-mail do Dispositivo (Outlook / Mail)
+            </a>
+          `;
+        }
+      }
+
+      html += `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="crm-action-btn" style="justify-content:center;padding:9px;font-weight:700;" onclick="abrirArquivoNFOS('${escHtml(os.id)}')">
+            📄 Baixar Arquivo NF
+          </button>
+          <button type="button" class="crm-action-btn" style="justify-content:center;padding:9px;font-weight:700;" onclick="copiarTextoEnvioNF(this)">
+            📋 Copiar Mensagem + Link
+          </button>
+        </div>
+      `;
+
+      const acoes = document.getElementById('env-nf-acoes');
+      if (acoes) acoes.innerHTML = html;
+    }
+
+    function copiarTextoEnvioNF(btnEl) {
+      const txt = document.getElementById('env-nf-preview')?.value || '';
+      if (!txt) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(() => {});
+      }
+      if (btnEl) {
+        const orig = btnEl.textContent;
+        btnEl.textContent = '✅ Copiado!';
+        setTimeout(() => { btnEl.textContent = orig; }, 2000);
       }
     }
 
@@ -9350,6 +9472,28 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const mpStatus   = urlParams.get('mp_status');
       const mpRef      = urlParams.get('ref');
       const mpOsId     = urlParams.get('os');
+      const nfParam    = urlParams.get('nf');
+
+      // Acesso público direto à Nota Fiscal pelo cliente (?nf=OS-2026-XXX)
+      if (nfParam) {
+        try {
+          const chaveId = String(nfParam).replace(/[^a-zA-Z0-9_-]/g, '_');
+          const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+          let pacote = null;
+          if (cfg) {
+            const res = await fetch(montarUrlEndpointNuvem(cfg, `nf_arquivos/${chaveId}`));
+            if (res.ok) pacote = await res.json();
+          }
+          if (pacote && pacote.dataUrl) {
+            const isPdf = (pacote.tipo || '').includes('pdf');
+            const isImg = (pacote.tipo || '').startsWith('image/');
+            document.open();
+            document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Nota Fiscal KLIMATEK — ${nfParam}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,system-ui,sans-serif;background:#0f172a;color:#fff;min-height:100vh;display:flex;flex-direction:column}.bar{background:#0b1324;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #1e293b}.btn{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:700;font-size:13px}.viewer{flex:1;width:100%;border:none;min-height:85vh;background:#fff}</style></head><body><div class="bar"><div><strong>🧾 Nota Fiscal KLIMATEK</strong> • ${nfParam} (${pacote.nome || 'NF'})</div><a class="btn" href="${pacote.dataUrl}" download="${pacote.nome || 'NF-' + nfParam + '.pdf'}">⬇️ Baixar Nota Fiscal</a></div>${isPdf ? `<iframe class="viewer" src="${pacote.dataUrl}"></iframe>` : (isImg ? `<div style="padding:20px;text-align:center;"><img src="${pacote.dataUrl}" style="max-width:100%;border-radius:10px;" /></div>` : `<div style="padding:40px;text-align:center;"><p style="margin-bottom:16px;">Arquivo XML/Fiscal pronto para download:</p><a class="btn" href="${pacote.dataUrl}" download="${pacote.nome || 'NF-' + nfParam + '.xml'}">⬇️ Baixar ${pacote.nome || 'Arquivo NF'}</a></div>`)}</body></html>`);
+            document.close();
+            return;
+          }
+        } catch (e) {}
+      }
 
       // Retorno do Checkout Pro do Mercado Pago (?mp_status=approved|pending|failure)
       if (mpStatus) {
