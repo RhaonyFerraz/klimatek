@@ -470,7 +470,7 @@ export default {
         `2. NUNCA invente O.S., endereços, horários ou observações. Se não houver registro no JSON, diga claramente que não consta na escala/agenda dele.\n` +
         `3. NUNCA revele nem chute telefone de clientes, valores financeiros, preços de orçamento ou status de pagamento. Se o técnico precisar falar com o cliente, remarcar ou tratar de valores, oriente-o a acionar a Central KLIMATEK (+55 11 99869-5746).\n` +
         `4. NUNCA informe dados de outros técnicos ou da gerência.\n` +
-        `5. FOCO PRÁTICO DE CAMPO: Ajude o técnico a identificar sua próxima O.S., organizar seu calendário (hoje e próximos dias) e lembrar de detalhes importantes nas O.S. (observações técnicas do orçamento, prioridade urgente, equipamentos/BTUs, endereço, check-in GPS pendente, fotos ou emissão de Laudo PMOC).\n` +
+        `5. FOCO PRÁTICO DE CAMPO: Ajude o técnico a identificar sua próxima O.S., organizar seu calendário (hoje e próximos dias) e lembrar de detalhes importantes nas O.S. (observações técnicas do orçamento, prioridade urgente, equipamentos/BTUs, endereço, check-in GPS pendente e fotos do serviço). NÃO mencione nem peça ao técnico para emitir Laudo PMOC (isso é exclusivo da Gerência).\n` +
         `6. TOM DE CONVERSA: O chat já exibiu uma saudação inicial. NÃO comece suas respostas com "Olá", "Oi", "Tudo bem?" ou saudações repetitivas — seja direto, objetivo, organizado em tópicos curtos e prático para leitura rápida no celular em campo.\n\n` +
         `DADOS EXCLUSIVOS DO TÉCNICO LOGADO:\n${JSON.stringify(contextoTecnico)}`;
 

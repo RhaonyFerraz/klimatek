@@ -649,6 +649,10 @@
         alert('🔒 O módulo CRM & Clientes é exclusivo da Gerência. Para cadastrar um novo cliente ou possível cliente, use o botão "Indicar Novo Cliente".');
         return;
       }
+      if (aba === 'laudo' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente')) {
+        alert('🔒 A aba Laudo PMOC é exclusiva da Gerência.');
+        return;
+      }
       if (aba === 'bot-tecnico' && (!tecnicoLogado || tecnicoLogado.cargo === 'gerente')) {
         alert('🔒 O Assistente IA de Campo é exclusivo para os Técnicos.');
         return;
@@ -792,6 +796,8 @@
         badge.style.borderColor = '#eab308';
         badge.style.color = '#a16207';
         document.getElementById('tab-btn-nova-os').style.display = 'inline-flex';
+        const btnLaudoG = document.getElementById('tab-btn-laudo');
+        if (btnLaudoG) btnLaudoG.style.display = 'inline-flex';
         document.getElementById('tab-btn-crm').style.display = 'inline-flex';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'none';
         const btnBotTecG = document.getElementById('tab-btn-bot-tecnico');
@@ -814,6 +820,8 @@
         badge.style.borderColor = 'var(--glass-border)';
         badge.style.color = 'var(--cyan)';
         document.getElementById('tab-btn-nova-os').style.display = 'none';
+        const btnLaudoT = document.getElementById('tab-btn-laudo');
+        if (btnLaudoT) btnLaudoT.style.display = 'none';
         document.getElementById('tab-btn-crm').style.display = 'none';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'inline-flex';
         const btnBotTecT = document.getElementById('tab-btn-bot-tecnico');
