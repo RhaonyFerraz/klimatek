@@ -425,6 +425,103 @@ export default {
       }
     }
 
+    // ==================== ASSISTENTE IA EXCLUSIVO DOS TÉCNICOS (API SEPARADA) ====================
+    if (url.pathname === '/api/ai/tecnico/status' && request.method === 'GET') {
+      const kSep = String((env && env.AI_TECNICO_API_KEY) || '').trim();
+      const kFb  = String((env && env.AI_API_KEY) || '').trim();
+      const k    = kSep || kFb;
+      const provider = (k.startsWith('AIza') || k.startsWith('AQ.')) ? 'gemini' : (k.startsWith('sk-') ? 'openai' : (k ? 'gemini' : 'none'));
+      return Response.json(
+        { configured: Boolean(k), dedicatedKey: Boolean(kSep), provider },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    if (url.pathname === '/api/ai/tecnico' && request.method === 'POST') {
+      const apiKey = String((env && (env.AI_TECNICO_API_KEY || env.AI_API_KEY)) || '').trim();
+      if (!apiKey) {
+        return Response.json({ ok: false, notConfigured: true, error: 'AI_TECNICO_API_KEY não configurada.' }, { status: 503 });
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 });
+      }
+
+      const pergunta = String(body.pergunta || '').trim().slice(0, 1000);
+      const contextoTecnico = body.contextoTecnico || {};
+      const historico = Array.isArray(body.historico) ? body.historico.slice(-8) : [];
+      if (!pergunta) {
+        return Response.json({ ok: false, error: 'Pergunta vazia.' }, { status: 400 });
+      }
+
+      const systemPromptTec =
+        `Você é o Copiloto Operacional de Campo da KLIMATEK Climatização & Sistemas HVAC, exclusivo para o técnico autenticado.\n` +
+        `REGRAS ESTRITAS DE SEGURANÇA E PRIVACIDADE:\n` +
+        `1. Você tem acesso EXCLUSIVAMENTE às Ordens de Serviço (O.S.), agenda/calendário e lembretes do técnico logado cujos dados estão no JSON abaixo.\n` +
+        `2. NUNCA invente O.S., endereços, horários ou observações. Se não houver registro no JSON, diga claramente que não consta na escala/agenda dele.\n` +
+        `3. NUNCA revele nem chute telefone de clientes, valores financeiros, preços de orçamento ou status de pagamento. Se o técnico precisar falar com o cliente, remarcar ou tratar de valores, oriente-o a acionar a Central KLIMATEK (+55 11 99869-5746).\n` +
+        `4. NUNCA informe dados de outros técnicos ou da gerência.\n` +
+        `5. FOCO PRÁTICO DE CAMPO: Ajude o técnico a identificar sua próxima O.S., organizar seu calendário (hoje e próximos dias) e lembrar de detalhes importantes nas O.S. (observações técnicas do orçamento, prioridade urgente, equipamentos/BTUs, endereço, check-in GPS pendente, fotos ou emissão de Laudo PMOC).\n` +
+        `6. TOM DE CONVERSA: O chat já exibiu uma saudação inicial. NÃO comece suas respostas com "Olá", "Oi", "Tudo bem?" ou saudações repetitivas — seja direto, objetivo, organizado em tópicos curtos e prático para leitura rápida no celular em campo.\n\n` +
+        `DADOS EXCLUSIVOS DO TÉCNICO LOGADO:\n${JSON.stringify(contextoTecnico)}`;
+
+      try {
+        if (!apiKey.startsWith('sk-')) {
+          const contents = [];
+          historico.forEach(h => {
+            if (h && h.texto) {
+              contents.push({
+                role: h.role === 'bot' ? 'model' : 'user',
+                parts: [{ text: String(h.texto).slice(0, 800) }]
+              });
+            }
+          });
+          contents.push({ role: 'user', parts: [{ text: pergunta }] });
+
+          const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPromptTec }] },
+              contents,
+              generationConfig: { temperature: 0.3, maxOutputTokens: 750 }
+            })
+          });
+          const gData = await gRes.json();
+          const respTxt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (!gRes.ok || !respTxt) {
+            return Response.json({ ok: false, error: gData?.error?.message || 'Erro na API Gemini (Técnico).' }, { status: 502 });
+          }
+          return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'gemini', dedicatedKey: Boolean(env.AI_TECNICO_API_KEY) });
+        }
+
+        const messages = [{ role: 'system', content: systemPromptTec }];
+        historico.forEach(h => {
+          if (h && h.texto) {
+            messages.push({ role: h.role === 'bot' ? 'assistant' : 'user', content: String(h.texto).slice(0, 800) });
+          }
+        });
+        messages.push({ role: 'user', content: pergunta });
+
+        const oRes = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+          body: JSON.stringify({ model: 'gpt-4o-mini', messages, temperature: 0.3, max_tokens: 750 })
+        });
+        const oData = await oRes.json();
+        const respTxt = oData?.choices?.[0]?.message?.content || '';
+        if (!oRes.ok || !respTxt) {
+          return Response.json({ ok: false, error: oData?.error?.message || 'Erro na API OpenAI (Técnico).' }, { status: 502 });
+        }
+        return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'openai', dedicatedKey: Boolean(env.AI_TECNICO_API_KEY) });
+      } catch (err) {
+        return Response.json({ ok: false, error: 'Falha de comunicação com a IA dos Técnicos.' }, { status: 502 });
+      }
+    }
+
     // Serve static assets for all other routes
     return env.ASSETS.fetch(request);
   }

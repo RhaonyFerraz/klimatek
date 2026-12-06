@@ -649,6 +649,10 @@
         alert('🔒 O módulo CRM & Clientes é exclusivo da Gerência. Para cadastrar um novo cliente ou possível cliente, use o botão "Indicar Novo Cliente".');
         return;
       }
+      if (aba === 'bot-tecnico' && (!tecnicoLogado || tecnicoLogado.cargo === 'gerente')) {
+        alert('🔒 O Assistente IA de Campo é exclusivo para os Técnicos.');
+        return;
+      }
       fecharMenuPortalMobile();
       const nomesAbas = {
         'os': 'Ordens de Serviço',
@@ -656,6 +660,7 @@
         'escalacao': 'Escalação',
         'agenda': 'Agenda',
         'laudo': 'Laudo PMOC',
+        'bot-tecnico': 'Assistente IA',
         'crm': 'CRM & Clientes',
         'contratos': 'Contratos PMOC',
         'estoque': 'Estoque',
@@ -694,6 +699,8 @@
       } else if (aba === 'laudo') {
         if (typeof atualizarProxDataPMOC === 'function' && !document.getElementById('l-pmoc-prox')?.value) atualizarProxDataPMOC();
         setTimeout(inicializarCanvasAssinatura, 80);
+      } else if (aba === 'bot-tecnico') {
+        if (typeof inicializarBotTecnico === 'function') inicializarBotTecnico();
       }
     }
 
@@ -780,6 +787,8 @@
         document.getElementById('tab-btn-nova-os').style.display = 'inline-flex';
         document.getElementById('tab-btn-crm').style.display = 'inline-flex';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'none';
+        const btnBotTecG = document.getElementById('tab-btn-bot-tecnico');
+        if (btnBotTecG) btnBotTecG.style.display = 'none';
         document.getElementById('tab-btn-contratos').style.display = 'inline-flex';
         document.getElementById('tab-btn-estoque').style.display = 'inline-flex';
         document.getElementById('tab-btn-financeiro').style.display = 'inline-flex';
@@ -798,6 +807,9 @@
         document.getElementById('tab-btn-nova-os').style.display = 'none';
         document.getElementById('tab-btn-crm').style.display = 'none';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'inline-flex';
+        const btnBotTecT = document.getElementById('tab-btn-bot-tecnico');
+        if (btnBotTecT) btnBotTecT.style.display = 'inline-flex';
+        if (typeof resetarEstadoBotTecnico === 'function') resetarEstadoBotTecnico();
         document.getElementById('tab-btn-contratos').style.display = 'none';
         document.getElementById('tab-btn-estoque').style.display = 'none';
         document.getElementById('tab-btn-financeiro').style.display = 'none';
@@ -881,6 +893,7 @@
 
     function fazerLogout() {
       tecnicoLogado = null;
+      if (typeof resetarEstadoBotTecnico === 'function') resetarEstadoBotTecnico();
       if (typeof desativarModoPWA === 'function') desativarModoPWA();
       fecharModal('modal-portal');
     }
@@ -11781,5 +11794,229 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         `;
       }
       abrirModal('modal-cobranca-pix');
+    }
+
+    /* ================= ASSISTENTE IA EXCLUSIVO DOS TÉCNICOS (API /api/ai/tecnico) ================= */
+    let botTecnicoHistorico = [];
+    let botTecnicoUsuarioAtual = '';
+
+    function resetarEstadoBotTecnico() {
+      botTecnicoHistorico = [];
+      botTecnicoUsuarioAtual = '';
+      const box = document.getElementById('bot-tec-mensagens');
+      if (box) box.innerHTML = '';
+    }
+
+    function obterMinhasOSIsoladasTecnico() {
+      if (!tecnicoLogado || tecnicoLogado.cargo === 'gerente') return [];
+      const userId = String(tecnicoLogado.usuario || '').toLowerCase();
+      const nomeTec = String(tecnicoLogado.nome || '').toLowerCase();
+      return obterListaOS().filter(o => {
+        if (!o) return false;
+        const tid = String(o.tecnicoId || '').toLowerCase();
+        const tnome = String(o.tecnico || '').toLowerCase();
+        return (userId && tid === userId) || (nomeTec && tnome === nomeTec);
+      });
+    }
+
+    function montarContextoBotTecnico() {
+      if (!tecnicoLogado || tecnicoLogado.cargo === 'gerente') return null;
+      const hojeISO = obterHojeISO();
+      const agora = new Date();
+      const diasSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+      const minhasOS = obterMinhasOSIsoladasTecnico();
+
+      // Sanitiza estritamente: ZERO telefone de cliente, ZERO valor financeiro, ZERO status de pagamento
+      const osSanitizadas = minhasOS.map(o => ({
+        id: o.id || '',
+        cliente: o.cliente || '',
+        endereco: o.endereco || 'Não informado',
+        servico: o.servico || o.tipoServico || '',
+        equipamento: o.equipamento || '',
+        btus: o.btus || '',
+        prioridade: o.prioridade || 'normal',
+        status: o.status || 'aberto',
+        dataAgendada: o.dataAgendada || '',
+        horaAgendada: o.horaAgendada || '',
+        emTrajeto: Boolean(o.emTrajeto),
+        emTrajetoEm: o.emTrajetoEm || '',
+        gpsEntradaRegistrado: Boolean(o.gpsEntrada),
+        gpsSaidaRegistrado: Boolean(o.gpsSaida),
+        obsOrcamento: o.obsOrcamento || '',
+        observacoes: o.observacoes || o.descricao || '',
+        infoAdicionais: o.infoAdicionais || '',
+        laudoEmitido: Boolean(o.laudoId || o.laudoEmitido)
+      }));
+
+      const pendentes = osSanitizadas
+        .filter(o => o.status !== 'finalizado')
+        .sort((a, b) => ((a.dataAgendada || '9999-99-99') + ' ' + (a.horaAgendada || '23:59')).localeCompare((b.dataAgendada || '9999-99-99') + ' ' + (b.horaAgendada || '23:59')));
+
+      const agendaHoje = osSanitizadas.filter(o => (o.dataAgendada || '') === hojeISO);
+      const emAndamento = pendentes.find(o => o.status === 'em_andamento');
+      const proximaOS = emAndamento || pendentes[0] || null;
+
+      const lembretes = [];
+      pendentes.forEach(o => {
+        if (o.prioridade === 'urgente') {
+          lembretes.push(`URGENTE: ${o.id} (${o.cliente}) em ${o.dataAgendada || 'sem data'} ${o.horaAgendada || ''}`);
+        }
+        if (o.status === 'em_andamento' && !o.gpsEntradaRegistrado) {
+          lembretes.push(`GPS de entrada pendente na ${o.id} (${o.cliente}) — clicar em "Cheguei no Serviço".`);
+        }
+        if (o.obsOrcamento) {
+          lembretes.push(`Obs. do Orçamento na ${o.id} (${o.cliente}): ${o.obsOrcamento}`);
+        }
+        if (o.infoAdicionais) {
+          lembretes.push(`Info adicional na ${o.id} (${o.cliente}): ${o.infoAdicionais}`);
+        }
+      });
+
+      return {
+        tecnico: {
+          nome: tecnicoLogado.nome || '',
+          titulo: tecnicoLogado.titulo || 'Técnico de Campo'
+        },
+        dataAtual: {
+          iso: hojeISO,
+          formatada: agora.toLocaleDateString('pt-BR'),
+          diaSemana: diasSemana[agora.getDay()],
+          horaAtual: agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+        },
+        resumo: {
+          totalMinhasOS: osSanitizadas.length,
+          pendentes: pendentes.length,
+          agendadasHoje: agendaHoje.length,
+          finalizadas: osSanitizadas.filter(o => o.status === 'finalizado').length
+        },
+        proximaOS,
+        agendaHoje,
+        osPendentesECalendario: pendentes.slice(0, 25),
+        osFinalizadasRecentes: osSanitizadas.filter(o => o.status === 'finalizado').slice(0, 5),
+        lembretesAutomaticos: lembretes.slice(0, 15)
+      };
+    }
+
+    function adicionarMensagemBotTecnico(role, texto, isTemp) {
+      const box = document.getElementById('bot-tec-mensagens');
+      if (!box) return null;
+      const div = document.createElement('div');
+      div.className = 'bot-tec-msg ' + (role === 'user' ? 'user' : 'bot');
+      if (isTemp) div.dataset.temp = '1';
+      div.textContent = texto;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    function inicializarBotTecnico() {
+      if (!tecnicoLogado || tecnicoLogado.cargo === 'gerente') return;
+      const ctx = montarContextoBotTecnico();
+      if (!ctx) return;
+
+      const tit = document.getElementById('bot-tec-nome-titulo');
+      if (tit) tit.textContent = ctx.tecnico.nome || 'Técnico';
+
+      const strip = document.getElementById('bot-tec-resumo-strip');
+      if (strip) {
+        const proxTxt = ctx.proximaOS
+          ? `${ctx.proximaOS.id} • ${ctx.proximaOS.cliente}${ctx.proximaOS.horaAgendada ? ' (' + ctx.proximaOS.horaAgendada + ')' : ''}`
+          : 'Nenhuma O.S. pendente';
+        const hojeTxt = `${ctx.resumo.agendadasHoje} atendimento(s) hoje`;
+        const lembTxt = `${ctx.lembretesAutomaticos.length} alerta(s) nas suas O.S.`;
+        strip.innerHTML = `
+          <div class="bot-tec-kpi">
+            <div class="bot-tec-kpi-lbl">📋 Próxima O.S.</div>
+            <div class="bot-tec-kpi-val" title="${escHtml(proxTxt)}">${escHtml(proxTxt)}</div>
+          </div>
+          <div class="bot-tec-kpi">
+            <div class="bot-tec-kpi-lbl">📅 Agenda de Hoje</div>
+            <div class="bot-tec-kpi-val">${escHtml(hojeTxt)}</div>
+          </div>
+          <div class="bot-tec-kpi">
+            <div class="bot-tec-kpi-lbl">🔔 Lembretes Ativos</div>
+            <div class="bot-tec-kpi-val">${escHtml(lembTxt)}</div>
+          </div>
+        `;
+      }
+
+      const badge = document.getElementById('badge-bot-tec-lembretes');
+      if (badge) {
+        badge.textContent = ctx.lembretesAutomaticos.length > 0 ? String(ctx.lembretesAutomaticos.length) : 'IA';
+      }
+
+      const chaveUser = String(tecnicoLogado.usuario || tecnicoLogado.nome || '');
+      const box = document.getElementById('bot-tec-mensagens');
+      if (botTecnicoUsuarioAtual !== chaveUser || (box && box.children.length === 0)) {
+        botTecnicoUsuarioAtual = chaveUser;
+        botTecnicoHistorico = [];
+        if (box) box.innerHTML = '';
+
+        let saudacao = `Olá, ${ctx.tecnico.nome}! Sou seu Copiloto IA exclusivo de campo.\n`;
+        if (ctx.proximaOS) {
+          const dataFmt = ctx.proximaOS.dataAgendada ? ctx.proximaOS.dataAgendada.split('-').reverse().join('/') : 'sem data';
+          saudacao += `\n📌 Sua próxima O.S.: ${ctx.proximaOS.id} — ${ctx.proximaOS.cliente} (${dataFmt}${ctx.proximaOS.horaAgendada ? ' às ' + ctx.proximaOS.horaAgendada : ''}).`;
+          if (ctx.proximaOS.obsOrcamento) {
+            saudacao += `\n⚠️ Lembrete da O.S.: ${ctx.proximaOS.obsOrcamento}`;
+          }
+        } else {
+          saudacao += `\n✅ Você não tem nenhuma O.S. pendente no momento.`;
+        }
+        saudacao += `\n\nPode perguntar sobre sua agenda, próxima O.S. ou observações técnicas!`;
+        adicionarMensagemBotTecnico('bot', saudacao, false);
+      }
+    }
+
+    function reiniciarChatBotTecnico() {
+      resetarEstadoBotTecnico();
+      inicializarBotTecnico();
+    }
+
+    async function enviarPerguntaBotTecnico(textoForcado) {
+      if (!tecnicoLogado || tecnicoLogado.cargo === 'gerente') return;
+      const inp = document.getElementById('bot-tec-input');
+      const btn = document.getElementById('bot-tec-btn-enviar');
+      const pergunta = String(textoForcado || (inp ? inp.value : '') || '').trim();
+      if (!pergunta) return;
+      if (inp && !textoForcado) inp.value = '';
+
+      adicionarMensagemBotTecnico('user', pergunta, false);
+      const typingEl = adicionarMensagemBotTecnico('bot', '⏳ Consultando suas O.S. e calendário...', true);
+      if (btn) btn.disabled = true;
+
+      try {
+        const contextoTecnico = montarContextoBotTecnico();
+        const res = await fetch('/api/ai/tecnico', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pergunta,
+            contextoTecnico,
+            historico: botTecnicoHistorico.slice(-8)
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (typingEl) typingEl.remove();
+
+        if (!res.ok || !data.ok) {
+          const msgErr = data.notConfigured
+            ? '⚙️ A API exclusiva dos técnicos (AI_TECNICO_API_KEY) ainda não foi configurada pela Gerência.'
+            : ('⚠️ Não consegui responder agora: ' + (data.error || 'erro de conexão.'));
+          adicionarMensagemBotTecnico('bot', msgErr, false);
+          return;
+        }
+
+        const resp = String(data.resposta || '').trim();
+        adicionarMensagemBotTecnico('bot', resp, false);
+        botTecnicoHistorico.push({ role: 'user', texto: pergunta });
+        botTecnicoHistorico.push({ role: 'bot', texto: resp });
+        if (botTecnicoHistorico.length > 16) botTecnicoHistorico = botTecnicoHistorico.slice(-16);
+      } catch (err) {
+        if (typingEl) typingEl.remove();
+        adicionarMensagemBotTecnico('bot', '⚠️ Sem conexão com o servidor da IA. Verifique sua internet e tente novamente.', false);
+      } finally {
+        if (btn) btn.disabled = false;
+        if (inp) inp.focus();
+      }
     }
   
