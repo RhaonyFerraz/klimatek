@@ -6763,8 +6763,211 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     /* ============================================================
        DASHBOARD GERENCIAL COM GRÁFICOS SVG & BARRAS (EXCLUSIVO RHAONY)
     ============================================================ */
+    /* ============================================================
+       RADAR DE RETORNO 6 MESES / 1 ANO (FATURAMENTO RECORRENTE)
+    ============================================================ */
+    let filtroRadarRetornoAtual = 'radar';
+
+    function parseDataQualquerBR(str) {
+      if (!str) return null;
+      const s = String(str).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const d = new Date(s.slice(0, 10) + 'T12:00:00');
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) {
+        const d = new Date(`${m[3]}-${m[2]}-${m[1]}T12:00:00`);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function coletarClientesRadarRetorno() {
+      const hoje = new Date();
+      const mapa = new Map();
+
+      const registrar = (nome, tel, email, dataObj, serv, eq, crmId) => {
+        if (!nome || !dataObj) return;
+        const chave = nome.trim().toLowerCase();
+        const ts = dataObj.getTime();
+        const prev = mapa.get(chave);
+        if (!prev || ts > prev.ts) {
+          mapa.set(chave, {
+            crmId: crmId || (prev && prev.crmId) || '',
+            nome: nome.trim(),
+            telefone: tel || (prev && prev.telefone) || '',
+            email: email || (prev && prev.email) || '',
+            ts,
+            dataFmt: dataObj.toLocaleDateString('pt-BR'),
+            servico: serv || (prev && prev.servico) || 'Higienização / Manutenção',
+            equipamento: eq || (prev && prev.equipamento) || 'Ar-Condicionado'
+          });
+        } else if (prev) {
+          if (!prev.crmId && crmId) prev.crmId = crmId;
+          if (!prev.telefone && tel) prev.telefone = tel;
+          if (!prev.email && email) prev.email = email;
+        }
+      };
+
+      const crmList = obterListaCRM();
+      const crmPorNome = {};
+      crmList.forEach(c => {
+        if (c && c.nome) crmPorNome[c.nome.trim().toLowerCase()] = c;
+      });
+
+      // 1. Laudos PMOC
+      try {
+        const dbL = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+        Object.values(dbL).forEach(l => {
+          if (!l || !l.cliente) return;
+          const dt = parseDataQualquerBR(l.dataServStr || l.dataServFmt);
+          const crm = crmPorNome[l.cliente.trim().toLowerCase()];
+          registrar(l.cliente, l.telefone || crm?.telefone, l.email || crm?.email, dt, l.tipoServ, `${l.marca || ''} ${l.btu || ''}`.trim(), crm?.id);
+        });
+      } catch (e) {}
+
+      // 2. Ordens de Serviço
+      obterListaOS().forEach(os => {
+        if (!os || !os.cliente) return;
+        const dt = parseDataQualquerBR(os.dataAgendada || os.dataCriacao);
+        const crm = crmPorNome[os.cliente.trim().toLowerCase()];
+        registrar(os.cliente, os.telefone || crm?.telefone, os.email || crm?.email, dt, os.tipoServ, `${os.marca || ''} ${os.btu || ''}`.trim(), crm?.id);
+      });
+
+      // 3. Clientes do CRM sem O.S./Laudo (usa dataCadastro)
+      crmList.forEach(c => {
+        if (!c || !c.nome) return;
+        const dt = parseDataQualquerBR(c.dataCadastro);
+        if (dt && !mapa.has(c.nome.trim().toLowerCase())) {
+          registrar(c.nome, c.telefone, c.email, dt, c.aparelhos || 'Manutenção Preventiva', c.aparelhos || 'Ar-Condicionado', c.id);
+        }
+      });
+
+      const lembretesMap = JSON.parse(localStorage.getItem('klimatek_radar_lembretes') || '{}');
+      return Array.from(mapa.values()).map(item => {
+        const dias = Math.max(0, Math.floor((hoje.getTime() - item.ts) / 86400000));
+        const faixa = dias >= 365 ? 'ano' : (dias >= 180 ? 'seis_meses' : (dias >= 150 ? 'breve' : 'em_dia'));
+        return {
+          ...item,
+          dias,
+          faixa,
+          lembreteEm: lembretesMap[item.nome.toLowerCase()] || ''
+        };
+      }).sort((a, b) => b.dias - a.dias);
+    }
+
+    function filtrarRadarRetorno(faixa) {
+      filtroRadarRetornoAtual = faixa;
+      renderizarRadarRetornoNoDashboard();
+    }
+
+    function enviarLembreteRetornoWhatsApp(nome, tel, serv, eq, dias) {
+      if (!usuarioPodeEnviarWhatsAppCliente()) return;
+      const tempoTxt = dias >= 365
+        ? `mais de 1 ano (${dias} dias)`
+        : (dias >= 180 ? `cerca de ${Math.round(dias / 30)} meses (${dias} dias)` : `${dias} dias`);
+
+      const msg =
+        `Olá ${nome}! Tudo bem?\n\n` +
+        `Aqui é da *KLIMATEK Climatização*.\n` +
+        `Nosso sistema registrou que já faz *${tempoTxt}* desde o último atendimento do seu equipamento (*${eq || 'Ar-Condicionado'}* — ${serv || 'Manutenção'}).\n\n` +
+        `Para manter o ar puro, evitar proliferação de fungos/bactérias e economizar até 30% na conta de energia, recomendamos a *higienização preventiva a cada 6 meses*!\n\n` +
+        `Gostaria de agendar uma revisão ou receber um orçamento especial de retorno?`;
+
+      const mapaL = JSON.parse(localStorage.getItem('klimatek_radar_lembretes') || '{}');
+      mapaL[String(nome || '').trim().toLowerCase()] = new Date().toLocaleDateString('pt-BR');
+      localStorage.setItem('klimatek_radar_lembretes', JSON.stringify(mapaL));
+      renderizarRadarRetornoNoDashboard();
+      abrirWhatsAppOficialCliente(tel, msg, `Radar Retorno (${nome} • ${dias}d)`);
+    }
+
+    function renderizarRadarRetornoNoDashboard() {
+      const box = document.getElementById('dash-radar-retorno-box');
+      if (!box) return;
+
+      const todos = coletarClientesRadarRetorno();
+      const cAno   = todos.filter(x => x.faixa === 'ano').length;
+      const c6m    = todos.filter(x => x.faixa === 'seis_meses').length;
+      const cBreve = todos.filter(x => x.faixa === 'breve').length;
+      const cRadar = cAno + c6m + cBreve;
+      const potencial = cRadar * 250;
+
+      let exib = todos;
+      if (filtroRadarRetornoAtual === 'radar') exib = todos.filter(x => x.faixa !== 'em_dia');
+      else if (filtroRadarRetornoAtual === 'ano') exib = todos.filter(x => x.faixa === 'ano');
+      else if (filtroRadarRetornoAtual === 'seis_meses') exib = todos.filter(x => x.faixa === 'seis_meses');
+      else if (filtroRadarRetornoAtual === 'breve') exib = todos.filter(x => x.faixa === 'breve');
+
+      const pill = (id, label, ativo) =>
+        `<button type="button" class="os-filter-btn${ativo ? ' active' : ''}" onclick="filtrarRadarRetorno('${id}')" style="font-size:0.72rem;padding:4px 10px;">${label}</button>`;
+
+      const linhas = exib.slice(0, 12).map(x => {
+        const badgeStyle = x.faixa === 'ano'
+          ? 'background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;'
+          : (x.faixa === 'seis_meses'
+            ? 'background:#ffedd5;color:#c2410c;border:1px solid #fdba74;'
+            : (x.faixa === 'breve'
+              ? 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;'
+              : 'background:#dcfce7;color:#15803d;border:1px solid #86efac;'));
+        const badgeTxt = x.faixa === 'ano'
+          ? `🔴 1 Ano+ (${x.dias}d)`
+          : (x.faixa === 'seis_meses'
+            ? `🟠 6 Meses (${x.dias}d)`
+            : (x.faixa === 'breve'
+              ? `🟡 Quase 6m (${x.dias}d)`
+              : `🟢 Em dia (${x.dias}d • faltam ${Math.max(0, 180 - x.dias)}d p/ 6m)`));
+
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 12px;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;">
+            <div style="min-width:210px;flex:1;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="font-size:0.84rem;color:#0b1324;">👤 ${escHtml(x.nome)}</strong>
+                <span style="font-size:0.68rem;font-weight:800;padding:2px 7px;border-radius:6px;${badgeStyle}">${badgeTxt}</span>
+                ${x.lembreteEm ? `<span style="font-size:0.66rem;color:#0284c7;font-weight:700;">✓ Avisado em ${escHtml(x.lembreteEm)}</span>` : ''}
+              </div>
+              <div style="font-size:0.74rem;color:#64748b;margin-top:2px;">
+                Último serviço: <strong>${escHtml(x.dataFmt)}</strong> • ${escHtml(x.servico)} (${escHtml(x.equipamento || 'Ar-Condicionado')})
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn-os-mini btn-os-wa" onclick="enviarLembreteRetornoWhatsApp('${escHtml(x.nome).replace(/'/g, '')}','${escHtml(x.telefone)}','${escHtml(x.servico).replace(/'/g, '')}','${escHtml(x.equipamento).replace(/'/g, '')}',${x.dias})">
+                💬 Enviar Lembrete
+              </button>
+              ${x.crmId ? `<button type="button" class="btn-os-mini" style="background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;" onclick="criarOrcamentoParaClienteCRM('${escHtml(x.crmId)}')">📝 Orçamento</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      box.innerHTML = `
+        <div style="background:linear-gradient(135deg,#fffbeb 0%,#f0f9ff 100%);border:1.5px solid #bae6fd;border-radius:14px;padding:14px 16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <div>
+              <div style="font-family:var(--font-heading);font-size:0.9rem;font-weight:800;color:#0b1324;">🔁 Radar de Retorno — Manutenção 6 Meses / 1 Ano</div>
+              <div style="font-size:0.76rem;color:#475569;">
+                ${cRadar > 0 ? `<strong>${cRadar} cliente(s)</strong> no ponto de retorno • Receita recorrente estimada: <strong style="color:#15803d;">${formatarMoedaBR(potencial)}</strong>` : `Todos os ${todos.length} clientes estão em dia! Clique em "Todos" para ver a contagem regressiva de 6 meses.`}
+              </div>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              ${pill('radar', `🔥 No Radar (${cRadar})`, filtroRadarRetornoAtual === 'radar')}
+              ${pill('ano', `🔴 1 Ano+ (${cAno})`, filtroRadarRetornoAtual === 'ano')}
+              ${pill('seis_meses', `🟠 6 Meses (${c6m})`, filtroRadarRetornoAtual === 'seis_meses')}
+              ${pill('breve', `🟡 Quase 6m (${cBreve})`, filtroRadarRetornoAtual === 'breve')}
+              ${pill('todos', `📋 Todos (${todos.length})`, filtroRadarRetornoAtual === 'todos')}
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            ${linhas || `<div style="padding:14px;text-align:center;background:#ffffff;border-radius:10px;border:1px dashed #cbd5e1;font-size:0.8rem;color:#64748b;">Nenhum cliente nesta faixa no momento. Clique em <strong>📋 Todos (${todos.length})</strong> para ver quantos dias faltam para cada cliente completar 6 meses!</div>`}
+          </div>
+        </div>
+      `;
+    }
+
     function renderizarDashboardGerencial() {
       if (typeof renderizarEmergenciasNoDashboard === 'function') renderizarEmergenciasNoDashboard();
+      if (typeof renderizarRadarRetornoNoDashboard === 'function') renderizarRadarRetornoNoDashboard();
       if (typeof renderizarAvaliacoesNoDashboard === 'function') renderizarAvaliacoesNoDashboard();
       const osList  = obterListaOS();
       const crmList = obterListaCRM();
