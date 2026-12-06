@@ -10167,21 +10167,6 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const cAndamento = lista.filter(l => l._estado === 'andamento').length;
       const cExpiradas = lista.filter(l => l._estado === 'expirada').length;
 
-      const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
-      setT('pcli-stat-total', cTotal);
-      setT('pcli-stat-ativas', cAtivas);
-      setT('pcli-stat-andamento', cAndamento);
-      setT('pcli-cnt-todos', cTotal);
-      setT('pcli-cnt-ativa', cAtivas);
-      setT('pcli-cnt-andamento', cAndamento);
-      setT('pcli-cnt-expirada', cExpiradas);
-
-      const termo = (document.getElementById('pcli-busca')?.value || '').toLowerCase().trim();
-      let exibicao = lista.map((item, origIdx) => ({ ...item, _origIdx: origIdx }));
-
-      if (filtroPortalClienteAtual !== 'todos') {
-        exibicao = exibicao.filter(l => l._estado === filtroPortalClienteAtual);
-      }
       if (termo) {
         exibicao = exibicao.filter(l =>
           (l.numLaudo && l.numLaudo.toLowerCase().includes(termo)) ||
@@ -12041,10 +12026,73 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (box) box.innerHTML = '';
     }
 
-    function montarContextoBotGerencia() {
+    function buscarRegistrosRelevantesGerencia(pergunta, dados) {
+      const qRaw = String(pergunta || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const stop = new Set(['qual','quais','como','esta','estao','para','sobre','tudo','todos','todas','esse','essa','isso','aqui','hoje','ontem','agora','quero','saber','fazer','onde','quando','quem','porque','mais','menos','muito','pouco','pelo','pela','pelos','pelas','com','sem','dos','das','nos','nas','uma','uns','umas','que','por','meu','minha','meus','minhas','nosso','nossa','gerente','sistema','klimatek','resumo','geral','executivo']);
+      const tokens = qRaw.split(/[^a-z0-9-]+/).filter(t => t.length >= 3 && !stop.has(t)).slice(0, 8);
+      if (tokens.length === 0) return null;
+
+      const bate = (obj) => {
+        const txt = JSON.stringify(obj || {}).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return tokens.some(tok => txt.includes(tok));
+      };
+
+      const osMatch = dados.listaOS.filter(bate).slice(0, 20).map(o => ({
+        id: o.id, cliente: o.cliente, telefone: o.telefone || '', endereco: o.endereco || '',
+        tecnico: o.tecnico || o.tecnicoId || '', data: o.dataAgendada || '', hora: o.horaAgendada || '',
+        status: o.status, prioridade: o.prioridade || 'normal', servico: o.servico || '',
+        equipamento: o.equipamento || '', pagamentoConfirmado: Boolean(o.pagamentoConfirmado || o.pagamentoStatus === 'pago'),
+        origemOrcamento: o.origemOrcamentoId || '', emitirNF: o.emitirNF || 'nao',
+        nfAnexada: Boolean(o.nfAnexoData || o.nfAnexoUrl), obsOrcamento: o.obsOrcamento || '',
+        infoAdicionais: o.infoAdicionais || '', veiculo: [o.veiculoModelo, o.veiculoCor, o.veiculoPlaca].filter(Boolean).join(' / ')
+      }));
+
+      const crmMatch = dados.listaCRM.filter(bate).slice(0, 15).map(c => ({
+        nome: c.nome || '', telefone: c.telefone || '', email: c.email || '',
+        documento: c.documento || c.cpfCnpj || '', tipo: c.tipo || '', estagio: c.estagio || c.status || '',
+        origem: c.origem || '', endereco: c.endereco || '', obs: c.obs || ''
+      }));
+
+      const finMatch = dados.listaFin.filter(bate).slice(0, 15).map(f => ({
+        desc: f.desc || f.descricao || '', cliente: f.cliente || '', tipo: f.tipo,
+        status: f.status, valor: Number(f.valor || 0), forma: f.forma || '', data: f.data || ''
+      }));
+
+      const orcMatch = dados.listaOrc.filter(bate).slice(0, 12).map(o => ({
+        id: o.id || '', cliente: o.cliente || '', valor: Number(o.total || o.valor || 0),
+        status: o.status || '', data: o.data || '', obs: o.obs || ''
+      }));
+
+      const laudosMatch = dados.listaLaudos.filter(bate).slice(0, 12).map(l => ({
+        id: l.id || '', cliente: l.cliente || '', equipamento: l.equipamento || '',
+        tecnico: l.tecnico || '', data: l.data || '', proxManut: l.proxManut || '', garantia: l.garantia || ''
+      }));
+
+      const contratosMatch = dados.listaContratos.filter(bate).slice(0, 10);
+      const estoqueMatch = dados.listaEstoque.filter(bate).slice(0, 10);
+
+      const totalEncontrados = osMatch.length + crmMatch.length + finMatch.length + orcMatch.length + laudosMatch.length + contratosMatch.length + estoqueMatch.length;
+      if (totalEncontrados === 0) return null;
+
+      return {
+        termosBuscados: tokens,
+        osEncontradas: osMatch,
+        crmEncontrados: crmMatch,
+        financeiroEncontrados: finMatch,
+        orcamentosEncontrados: orcMatch,
+        laudosEncontrados: laudosMatch,
+        contratosEncontrados: contratosMatch,
+        estoqueEncontrados: estoqueMatch
+      };
+    }
+
+    function montarContextoBotGerencia(perguntaAtual) {
       if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return null;
       const hojeISO = obterHojeISO();
       const agora = new Date();
+      const mesAtualPrefix = hojeISO.slice(0, 7);
+      const dtMesAnt = new Date(agora.getFullYear(), agora.getMonth() - 1, 1);
+      const mesAnteriorPrefix = `${dtMesAnt.getFullYear()}-${String(dtMesAnt.getMonth() + 1).padStart(2, '0')}`;
       const diasSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
 
       const listaOS = typeof obterListaOS === 'function' ? obterListaOS() : [];
@@ -12054,8 +12102,21 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const listaContratos = typeof obterListaContratosPMOC === 'function' ? obterListaContratosPMOC() : [];
       const listaEstoque = typeof obterListaEstoque === 'function' ? obterListaEstoque() : [];
       const listaEquipe = typeof obterListaTecnicos === 'function' ? obterListaTecnicos() : [];
+      let listaLaudos = [];
+      try {
+        const dbL = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+        listaLaudos = Object.keys(dbL).map(k => ({ id: k, ...(dbL[k] || {}) }));
+      } catch (e) {}
+      let listaAvaliacoes = [];
+      try {
+        listaAvaliacoes = typeof obterAvaliacoes === 'function' ? obterAvaliacoes() : JSON.parse(localStorage.getItem('klimatek_avaliacoes_db') || '[]');
+      } catch (e) {}
+      let listaAuditoria = [];
+      try {
+        listaAuditoria = JSON.parse(localStorage.getItem('klimatek_auditoria_db') || '[]');
+      } catch (e) {}
 
-      // 1. O.S. & Escalação
+      // 1. O.S. & Produtividade por Técnico
       const osAbertas = listaOS.filter(o => o.status === 'aberto');
       const osAndamento = listaOS.filter(o => o.status === 'em_andamento');
       const osFinalizadas = listaOS.filter(o => o.status === 'finalizado');
@@ -12065,16 +12126,37 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const osAguardandoPgto = listaOS.filter(o => o.origemOrcamentoId && !o.pagamentoConfirmado && o.pagamentoStatus !== 'pago');
       const osNFPendente = listaOS.filter(o => o.emitirNF === 'sim' && !o.nfAnexoData && !o.nfAnexoUrl);
 
-      const cargaPorTecnico = {};
-      listaOS.filter(o => o.status !== 'finalizado').forEach(o => {
+      const produtividadeTecnicos = {};
+      listaOS.forEach(o => {
         const t = o.tecnico || o.tecnicoId || 'Sem técnico';
-        cargaPorTecnico[t] = (cargaPorTecnico[t] || 0) + 1;
+        if (!produtividadeTecnicos[t]) produtividadeTecnicos[t] = { abertas: 0, emAndamento: 0, finalizadas: 0, urgentes: 0 };
+        if (o.status === 'finalizado') produtividadeTecnicos[t].finalizadas++;
+        else if (o.status === 'em_andamento') produtividadeTecnicos[t].emAndamento++;
+        else produtividadeTecnicos[t].abertas++;
+        if (o.status !== 'finalizado' && o.prioridade === 'urgente') produtividadeTecnicos[t].urgentes++;
       });
 
-      // 2. Financeiro & Orçamentos
-      const recPagas = listaFin.filter(f => f.tipo === 'receita' && f.status === 'pago').reduce((s, f) => s + Number(f.valor || 0), 0);
+      // 2. Financeiro, Comparativo Mensal & Top Clientes
+      const receitasPagasArr = listaFin.filter(f => f.tipo === 'receita' && f.status === 'pago');
+      const recPagas = receitasPagasArr.reduce((s, f) => s + Number(f.valor || 0), 0);
       const recPendentes = listaFin.filter(f => f.tipo === 'receita' && f.status !== 'pago').reduce((s, f) => s + Number(f.valor || 0), 0);
       const despesasTot = listaFin.filter(f => f.tipo === 'despesa').reduce((s, f) => s + Number(f.valor || 0), 0);
+
+      const recMesAtual = receitasPagasArr.filter(f => String(f.data || '').startsWith(mesAtualPrefix)).reduce((s, f) => s + Number(f.valor || 0), 0);
+      const recMesAnt = receitasPagasArr.filter(f => String(f.data || '').startsWith(mesAnteriorPrefix)).reduce((s, f) => s + Number(f.valor || 0), 0);
+      const despMesAtual = listaFin.filter(f => f.tipo === 'despesa' && String(f.data || '').startsWith(mesAtualPrefix)).reduce((s, f) => s + Number(f.valor || 0), 0);
+      const ticketMedio = receitasPagasArr.length > 0 ? (recPagas / receitasPagasArr.length) : 0;
+
+      const fatPorCliente = {};
+      receitasPagasArr.forEach(f => {
+        const cli = f.cliente || f.desc || 'Cliente';
+        fatPorCliente[cli] = (fatPorCliente[cli] || 0) + Number(f.valor || 0);
+      });
+      const topClientesFaturamento = Object.entries(fatPorCliente)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([cliente, totalPago]) => ({ cliente, totalPago: Number(totalPago.toFixed(2)) }));
+
       const orcAbertos = listaOrc.filter(o => o.status !== 'aprovado' && o.status !== 'recusado');
       const orcAprovados = listaOrc.filter(o => o.status === 'aprovado');
 
@@ -12085,28 +12167,46 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         crmPorEstagio[st] = (crmPorEstagio[st] || 0) + 1;
       });
       const retornoElegiveis = [];
-      listaOS.filter(o => o.status === 'finalizado').forEach(o => {
+      osFinalizadas.forEach(o => {
         const refDt = o.dataFinalizacao || o.dataAgendada || '';
         if (!refDt) return;
         const d = new Date(refDt.length === 10 ? refDt + 'T12:00:00' : refDt);
         if (isNaN(d.getTime())) return;
         const dias = Math.floor((Date.now() - d.getTime()) / 86400000);
         if (dias >= 150) {
-          retornoElegiveis.push({ cliente: o.cliente, servico: o.servico || '', diasSemManutencao: dias, osId: o.id });
+          retornoElegiveis.push({ cliente: o.cliente, telefone: o.telefone || '', servico: o.servico || '', diasSemManutencao: dias, osId: o.id });
         }
       });
 
-      // 4. Contratos PMOC
+      // 4. Laudos PMOC & Avaliações (NPS)
+      const laudosVencendo = listaLaudos.filter(l => {
+        if (!l.proxManut) return false;
+        const d = new Date(l.proxManut.length === 10 ? l.proxManut + 'T12:00:00' : l.proxManut);
+        if (isNaN(d.getTime())) return false;
+        const diffDias = Math.floor((d.getTime() - Date.now()) / 86400000);
+        return diffDias <= 30;
+      }).slice(0, 15).map(l => ({ id: l.id, cliente: l.cliente || '', equipamento: l.equipamento || '', proxManut: l.proxManut || '' }));
+
+      const notaMedia = listaAvaliacoes.length > 0
+        ? Number((listaAvaliacoes.reduce((s, a) => s + Number(a.nota || 5), 0) / listaAvaliacoes.length).toFixed(2))
+        : null;
+
+      // 5. Contratos PMOC & Estoque
       const contratosAtivos = listaContratos.filter(c => c.status !== 'cancelado' && c.status !== 'inativo');
       const mrrContratos = contratosAtivos.reduce((s, c) => s + Number(c.valorMensal || c.valor || 0), 0);
-
-      // 5. Estoque
       const estoqueBaixo = listaEstoque.filter(i => Number(i.qtd || i.quantidade || 0) <= Number(i.min || i.minimo || 2));
+
+      // 6. Busca Direta em 100% do banco pela pergunta atual (zero ponto cego!)
+      const buscaDireta = perguntaAtual
+        ? buscarRegistrosRelevantesGerencia(perguntaAtual, { listaOS, listaCRM, listaFin, listaOrc, listaLaudos, listaContratos, listaEstoque })
+        : null;
 
       return {
         gerente: tecnicoLogado.nome || 'Gerência',
         dataAtual: {
           iso: hojeISO,
+          mesAtual: mesAtualPrefix,
+          mesAnterior: mesAnteriorPrefix,
           formatada: agora.toLocaleDateString('pt-BR'),
           diaSemana: diasSemana[agora.getDay()],
           hora: agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
@@ -12121,25 +12221,36 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           osEmTrajeto: osEmTrajeto.length,
           osAguardandoPagamento: osAguardandoPgto.length,
           osNFPendente: osNFPendente.length,
-          receitasPagas: Number(recPagas.toFixed(2)),
-          receitasPendentes: Number(recPendentes.toFixed(2)),
+          receitasPagasTotal: Number(recPagas.toFixed(2)),
+          receitasPendentesTotal: Number(recPendentes.toFixed(2)),
           despesasTotal: Number(despesasTot.toFixed(2)),
-          saldoLiquido: Number((recPagas - despesasTot).toFixed(2)),
+          saldoLiquidoTotal: Number((recPagas - despesasTot).toFixed(2)),
+          receitaMesAtual: Number(recMesAtual.toFixed(2)),
+          receitaMesAnterior: Number(recMesAnt.toFixed(2)),
+          despesaMesAtual: Number(despMesAtual.toFixed(2)),
+          ticketMedio: Number(ticketMedio.toFixed(2)),
           orcamentosAbertos: orcAbertos.length,
           orcamentosAprovados: orcAprovados.length,
           crmTotal: listaCRM.length,
           crmPorEstagio,
           clientesRadarRetorno: retornoElegiveis.length,
+          laudosPMOCTotal: listaLaudos.length,
+          laudosVencendo30d: laudosVencendo.length,
+          avaliacoesTotal: listaAvaliacoes.length,
+          avaliacaoNotaMedia: notaMedia,
           contratosPMOCAtivos: contratosAtivos.length,
           receitaMensalContratosPMOC: Number(mrrContratos.toFixed(2)),
           estoqueTotalItens: listaEstoque.length,
           estoqueItensCriticos: estoqueBaixo.length,
           equipeTotal: listaEquipe.length
         },
-        cargaPorTecnico,
+        buscaDireta,
+        produtividadeTecnicos,
+        topClientesFaturamento,
         osAtivasEProximas: listaOS.filter(o => o.status !== 'finalizado').slice(0, 30).map(o => ({
           id: o.id,
           cliente: o.cliente,
+          telefone: o.telefone || '',
           tecnico: o.tecnico || o.tecnicoId || 'Não atribuído',
           data: o.dataAgendada || '',
           hora: o.horaAgendada || '',
@@ -12154,7 +12265,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           obsOrcamento: o.obsOrcamento || ''
         })),
         osAguardandoPagamentoDetalhes: osAguardandoPgto.slice(0, 15).map(o => ({
-          id: o.id, cliente: o.cliente, orcamento: o.origemOrcamentoId || '', data: o.dataAgendada || ''
+          id: o.id, cliente: o.cliente, telefone: o.telefone || '', orcamento: o.origemOrcamentoId || '', data: o.dataAgendada || ''
         })),
         osNFPendenteDetalhes: osNFPendente.slice(0, 15).map(o => ({
           id: o.id, cliente: o.cliente, data: o.dataAgendada || '', status: o.status
@@ -12166,9 +12277,13 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           id: o.id || '', cliente: o.cliente || '', valor: Number(o.total || o.valor || 0), status: o.status || 'aberto', data: o.data || ''
         })),
         crmRecentes: listaCRM.slice(0, 20).map(c => ({
-          nome: c.nome || '', estagio: c.estagio || c.status || '', origem: c.origem || '', tipo: c.tipo || ''
+          nome: c.nome || '', telefone: c.telefone || '', estagio: c.estagio || c.status || '', origem: c.origem || '', tipo: c.tipo || ''
         })),
         radarRetornoLista: retornoElegiveis.slice(0, 15),
+        laudosVencendoLista: laudosVencendo,
+        avaliacoesRecentes: listaAvaliacoes.slice(0, 10).map(a => ({
+          cliente: a.cliente || '', tecnico: a.tecnico || '', nota: a.nota, comentario: a.comentario || '', data: a.data || ''
+        })),
         contratosPMOCLista: contratosAtivos.slice(0, 15).map(c => ({
           cliente: c.cliente || '', plano: c.plano || c.periodicidade || '', valorMensal: Number(c.valorMensal || c.valor || 0), vencimento: c.vencimento || ''
         })),
@@ -12177,6 +12292,9 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         })),
         equipeLista: listaEquipe.map(t => ({
           nome: t.nome || '', cargo: t.cargo || '', titulo: t.titulo || ''
+        })),
+        auditoriaRecente: listaAuditoria.slice(0, 10).map(a => ({
+          acao: a.acao || '', detalhe: a.detalhe || '', usuario: a.usuario || '', data: a.dataHora || a.data || ''
         }))
       };
     }
@@ -12187,7 +12305,25 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const div = document.createElement('div');
       div.className = 'bot-tec-msg ' + (role === 'user' ? 'user' : 'bot');
       if (isTemp) div.dataset.temp = '1';
-      div.textContent = texto;
+      const txtEl = document.createElement('div');
+      txtEl.textContent = texto;
+      div.appendChild(txtEl);
+      if (role !== 'user' && !isTemp) {
+        const actions = document.createElement('div');
+        actions.className = 'bot-ger-msg-actions';
+        const btnCopy = document.createElement('button');
+        btnCopy.type = 'button';
+        btnCopy.className = 'bot-ger-copy-btn';
+        btnCopy.textContent = '📋 Copiar';
+        btnCopy.onclick = () => {
+          navigator.clipboard?.writeText(texto).then(() => {
+            btnCopy.textContent = '✅ Copiado!';
+            setTimeout(() => { btnCopy.textContent = '📋 Copiar'; }, 1800);
+          }).catch(() => {});
+        };
+        actions.appendChild(btnCopy);
+        div.appendChild(actions);
+      }
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
       return div;
@@ -12195,7 +12331,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
     function inicializarBotGerencia() {
       if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
-      const ctx = montarContextoBotGerencia();
+      const ctx = montarContextoBotGerencia('');
       if (!ctx) return;
 
       const tit = document.getElementById('bot-ger-nome-titulo');
@@ -12211,15 +12347,15 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           </div>
           <div class="bot-tec-kpi">
             <div class="bot-tec-kpi-lbl">💰 Financeiro</div>
-            <div class="bot-tec-kpi-val">A receber: ${formatarMoedaBR(r.receitasPendentes)}</div>
+            <div class="bot-tec-kpi-val">A receber: ${formatarMoedaBR(r.receitasPendentesTotal)}</div>
           </div>
           <div class="bot-tec-kpi">
             <div class="bot-tec-kpi-lbl">🧾 Alertas NF &amp; Estoque</div>
             <div class="bot-tec-kpi-val">${r.osNFPendente} NF(s) • ${r.estoqueItensCriticos} estoque</div>
           </div>
           <div class="bot-tec-kpi">
-            <div class="bot-tec-kpi-lbl">👥 CRM &amp; PMOC</div>
-            <div class="bot-tec-kpi-val">${r.crmTotal} CRM • ${r.contratosPMOCAtivos} contrato(s)</div>
+            <div class="bot-tec-kpi-lbl">⭐ PMOC &amp; NPS</div>
+            <div class="bot-tec-kpi-val">${r.laudosPMOCTotal} laudo(s)${r.avaliacaoNotaMedia ? ' • ★ ' + r.avaliacaoNotaMedia : ''}</div>
           </div>
         `;
       }
@@ -12229,9 +12365,9 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         const saudacao =
           `Painel Executivo 360° pronto, ${ctx.gerente}!\n\n` +
           `• O.S.: ${r.osAbertas} abertas, ${r.osEmAndamento} em andamento (${r.osUrgentes} urgentes, ${r.osAguardandoPagamento} aguardando pagamento).\n` +
-          `• Financeiro: ${formatarMoedaBR(r.receitasPagas)} recebido | ${formatarMoedaBR(r.receitasPendentes)} a receber.\n` +
-          `• Alertas: ${r.osNFPendente} NF(s) pendente(s), ${r.estoqueItensCriticos} item(ns) com estoque baixo e ${r.clientesRadarRetorno} cliente(s) no Radar de Retorno.\n\n` +
-          `Pergunte sobre qualquer aba do sistema (O.S., Escalação, CRM, Contratos PMOC, Estoque, Financeiro ou Equipe)!`;
+          `• Financeiro: ${formatarMoedaBR(r.receitasPagasTotal)} recebido | ${formatarMoedaBR(r.receitasPendentesTotal)} a receber | Mês atual: ${formatarMoedaBR(r.receitaMesAtual)}.\n` +
+          `• Alertas: ${r.osNFPendente} NF(s) pendente(s), ${r.estoqueItensCriticos} item(ns) no estoque baixo, ${r.laudosVencendo30d} laudo(s) vencendo e ${r.clientesRadarRetorno} cliente(s) no Radar de Retorno.\n\n` +
+          `Agora pesquiso em 100% do banco — pode perguntar sobre qualquer cliente, O.S., mês, técnico, laudo, avaliação ou pedir mensagens prontas de WhatsApp!`;
         adicionarMensagemBotGerencia('bot', saudacao, false);
       }
     }
@@ -12250,11 +12386,11 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (inp && !textoForcado) inp.value = '';
 
       adicionarMensagemBotGerencia('user', pergunta, false);
-      const typingEl = adicionarMensagemBotGerencia('bot', '⏳ Analisando dados 360° do ERP...', true);
+      const typingEl = adicionarMensagemBotGerencia('bot', '⏳ Varrendo 100% do ERP e analisando dados 360°...', true);
       if (btn) btn.disabled = true;
 
       try {
-        const contextoGerencia = montarContextoBotGerencia();
+        const contextoGerencia = montarContextoBotGerencia(pergunta);
         const res = await fetch('/api/ai/gerencia', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

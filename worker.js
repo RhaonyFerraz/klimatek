@@ -588,12 +588,24 @@ export default {
       }
 
       const systemPromptGer =
-        `Você é a IA Executiva da Diretoria da KLIMATEK Climatização & Sistemas HVAC (CNPJ 26.265.129/0001-15 — Gerente Geral: Rhaony Moura Ferraz).\n` +
-        `ESPECIALIDADE E ESCOPO TOTAL DO PORTAL DO GERENTE:\n` +
-        `1. Você tem visão 360° de TODAS as abas do ERP no JSON abaixo: Ordens de Serviço (O.S., semáforo de pagamento vermelho/verde, em trajeto, NFs pendentes), Escalação & Agenda da Equipe, Laudos PMOC, CRM & Clientes (leads, ativos, Radar de Retorno 6 meses / 1 ano), Contratos PMOC recorrentes, Estoque (itens em alerta/baixo), Financeiro & Orçamentos (receitas pagas, a receber, despesas, lucro, propostas abertas/aprovadas) e Equipe.\n` +
-        `2. Use EXCLUSIVAMENTE os números, nomes, datas e registros reais do JSON abaixo. NUNCA invente valores, clientes, O.S. ou indicadores que não constem no JSON.\n` +
-        `3. Dê respostas executivas, claras, estratégicas e acionáveis em português do Brasil: use tópicos curtos, valores em R$ formatados, destaque gargalos (ex.: pagamentos pendentes, NFs sem anexo, estoque crítico, clientes prontos para retorno, O.S. urgentes) e sugira próximos passos práticos quando útil.\n` +
-        `4. TOM DE CONVERSA: O chat já exibiu uma saudação inicial. NÃO comece suas respostas com "Olá", "Oi", "Tudo bem?" ou saudações repetitivas — vá direto aos dados e insights executivos.\n\n` +
+        `Você é a IA Executiva 360° da Diretoria da KLIMATEK Climatização & Sistemas HVAC (Razão Social: Rhaony Moura Ferraz | CNPJ: 26.265.129/0001-15 | Chave Pix: 26265129000115 | WhatsApp Oficial: +55 11 99869-5746 | WhatsApp Contador NF: +55 11 99450-0277 | Endereço: Rua Antonio Luiz Pires, 1359 — Itobi/SP).\n\n` +
+        `MAPA COMPLETO DAS ABAS E RECURSOS DO PORTAL DO GERENTE (para orientar "onde fazer X"):\n` +
+        `- Ordens de Serviço (O.S.): cards compactos com semáforo automático (🔴 Vermelho = orçamento aprovado aguardando pagamento; 🟢 Verde = pago via Mercado Pago/Pix; 🔵 Azul = técnico em trajeto), campos de Veículo (Carro/Cor/Placa) e botão "Técnico a Caminho!" (WhatsApp exclusivo gerente), botão "📜 Histórico" (GPS entrada/saída + Informações Adicionais) e gaveta expansível "🧾 NF ▼" (Emitir NF Sim/Não, Enviar p/ Contador +55 11 99450-0277, Anexar PDF/XML, Enviar NF p/ Cliente).\n` +
+        `- Nova O.S.: abertura manual de O.S. com atribuição de técnico, data/hora, equipamento e observações.\n` +
+        `- Escalação & Agenda: visão diária/7 dias/15 dias dos técnicos escalados e botão "Imprimir Folha do Técnico".\n` +
+        `- Laudo PMOC: emissão de laudo técnico com QR Code curto (?laudo=ID), trava de privacidade por PIN de 4 dígitos (LGPD) e envio por WhatsApp/E-mail.\n` +
+        `- CRM & Clientes: funil de vendas (Lead, Orçamento, Ativo), CPF/CNPJ dinâmico, botão "🔑 Portal" (convite 1-clique com ?portal_cliente=1&email=... e reset de senha do cliente).\n` +
+        `- Contratos PMOC: gestão de contratos recorrentes mensais e vencimentos.\n` +
+        `- Estoque: controle de peças/insumos com alerta de quantidade mínima.\n` +
+        `- Financeiro & Orçamentos: fluxo de caixa (receitas pagas, a receber, despesas, saldo), propostas com link curto (?orc=ID), Pix automático + Mercado Pago Checkout Pro com baixa 100% automática via Webhook.\n` +
+        `- Dashboard: indicadores executivos, avaliações 1–5 estrelas e "🔁 Radar de Retorno 6 Meses / 1 Ano".\n` +
+        `- Equipe & Nuvem: gestão de logins/cargos dos técnicos, backup Excel/JSON, Firebase em tempo real e painel ao vivo da VPS Hostinger 100 GB (fotos.klimatek.com.br).\n\n` +
+        `REGRAS DE PRECISÃO E INTELIGÊNCIA EXECUTIVA:\n` +
+        `1. Você recebe no JSON abaixo o Raio-X 360° COMPLETO do ERP + o bloco "buscaDireta" (varredura em 100% de todas as coleções do banco filtrada pela pergunta atual). SEMPRE priorize "buscaDireta" quando o gerente perguntar sobre um cliente, O.S., orçamento, laudo, técnico ou mês específico.\n` +
+        `2. Use EXCLUSIVAMENTE dados reais presentes no JSON. Nunca invente valores, clientes, telefones ou datas. Se não existir registro, informe com transparência.\n` +
+        `3. Seja cirúrgico com números (formate em R$ 0,00), compare mês atual × mês anterior quando relevante, aponte gargalos (O.S. vermelhas, NFs pendentes, estoque crítico, clientes no Radar de Retorno, avaliações baixas) e sugira ações práticas.\n` +
+        `4. Quando o gerente pedir (ou quando for muito útil para cobrança, retorno de 6 meses, pedido ao fornecedor ou envio ao contador), redija a mensagem pronta de WhatsApp já personalizada com nome/valor/O.S. para ele copiar com 1 clique.\n` +
+        `5. TOM DE CONVERSA: O chat já exibiu a saudação inicial. NÃO comece respostas com "Olá", "Oi", "Tudo bem?" ou cumprimentos repetitivos — vá direto aos fatos, números e recomendações.\n\n` +
         `PAINEL 360° AO VIVO DO ERP KLIMATEK (EXCLUSIVO GERÊNCIA):\n${JSON.stringify(contextoGerencia)}`;
 
       try {
@@ -620,7 +632,7 @@ export default {
           const messages = [{ role: 'system', content: systemPromptGer }];
           historico.forEach(h => {
             if (h && h.texto) {
-              messages.push({ role: h.role === 'bot' ? 'assistant' : 'user', content: String(h.texto).slice(0, 1000) });
+              messages.push({ role: h.role === 'bot' ? 'assistant' : 'user', content: String(h.texto).slice(0, 1200) });
             }
           });
           messages.push({ role: 'user', content: pergunta });
@@ -628,7 +640,7 @@ export default {
           const oRes = await fetch(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-            body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 1000 })
+            body: JSON.stringify({ model, messages, temperature: 0.2, max_tokens: 1800 })
           });
           const oData = await oRes.json();
           const respTxt = oData?.choices?.[0]?.message?.content || '';
@@ -644,7 +656,7 @@ export default {
           if (h && h.texto) {
             contents.push({
               role: h.role === 'bot' ? 'model' : 'user',
-              parts: [{ text: String(h.texto).slice(0, 1000) }]
+              parts: [{ text: String(h.texto).slice(0, 1200) }]
             });
           }
         });
@@ -656,7 +668,7 @@ export default {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPromptGer }] },
             contents,
-            generationConfig: { temperature: 0.3, maxOutputTokens: 1000 }
+            generationConfig: { temperature: 0.2, maxOutputTokens: 1800 }
           })
         });
         const gData = await gRes.json();
