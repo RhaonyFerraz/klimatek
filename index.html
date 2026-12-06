@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=40" />
+  <link rel="stylesheet" href="css/style.css?v=41" />
 </head>
 <body>
 
@@ -2102,6 +2102,12 @@
         <div style="font-size:0.75rem;color:var(--text-muted);">
           📱 <strong>Aponte a câmera:</strong> Abre o laudo digital e status de garantia na hora!
         </div>
+        <div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:#ffffff;border:1px solid #bae6fd;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <a id="res-laudo-link" href="#" target="_blank" rel="noopener" style="font-size:0.75rem;font-weight:700;color:#0284c7;word-break:break-all;text-decoration:none;flex:1;text-align:left;">https://klimatek.com.br/?laudo=...</a>
+          <button type="button" class="crm-action-btn" style="padding:5px 10px;font-size:0.72rem;font-weight:700;white-space:nowrap;" onclick="copiarLinkLaudoAtual(this)">
+            📋 Copiar Link
+          </button>
+        </div>
       </div>
 
       <div class="qr-actions-grid">
@@ -3469,6 +3475,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=40"></script>
+  <script src="js/app.js?v=41"></script>
 </body>
 </html>

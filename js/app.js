@@ -3715,14 +3715,9 @@
       };
 
       // Gerar URL pública do laudo e QR Code na hora do cadastro da O.S.
-      const urlBase = window.location.origin + window.location.pathname;
-      let payload = '';
-      try {
-        payload = btoa(encodeURIComponent(JSON.stringify(novaOS)));
-      } catch (err) {
-        payload = '';
-      }
-      const urlConsulta = `${urlBase}?os=${encodeURIComponent(novoId)}&laudo=${encodeURIComponent(numLaudo)}&d=${encodeURIComponent(payload)}`;
+      const isLocNova = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const urlBase = isLocNova ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
+      const urlConsulta = `${urlBase}?laudo=${encodeURIComponent(numLaudo)}`;
       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(urlConsulta)}`;
 
       novaOS.urlConsulta = urlConsulta;
@@ -3767,13 +3762,19 @@
         qrUrl: qrUrl
       };
 
-      // Salva também no banco de laudos para consulta
+      // Salva também no banco de laudos + nuvem pública para abrir pelo QR/link curto
       salvarLaudoNoBanco(laudoAtual);
+      if (typeof publicarLaudoPublicoNuvem === 'function') publicarLaudoPublicoNuvem(laudoAtual);
 
       // Atualiza o modal de sucesso com os dados da etiqueta pronta
       document.getElementById('res-num-laudo').textContent = `${novoId} • ${numLaudo}`;
       document.getElementById('res-cliente-eq').textContent = `${novaOS.cliente} • ${novaOS.marca} ${novaOS.btu} • Técnico: ${tecNome}`;
       document.getElementById('res-qr-img').src = qrUrl;
+      const linkElNova = document.getElementById('res-laudo-link');
+      if (linkElNova) {
+        linkElNova.href = urlConsulta;
+        linkElNova.textContent = urlConsulta;
+      }
 
       document.getElementById('form-nova-os').reset();
       fecharModal('modal-portal');
@@ -3788,11 +3789,10 @@
 
       const ano = new Date().getFullYear();
       const numLaudo = os.numLaudo || os.laudoNum || `KTK-${ano}-${os.id.replace(/\D/g, '') || String(Date.now()).slice(-6)}`;
-      const urlBase = window.location.origin + window.location.pathname;
-      let payload = '';
-      try { payload = btoa(encodeURIComponent(JSON.stringify(os))); } catch (e) {}
-      const urlConsulta = `${urlBase}?os=${encodeURIComponent(os.id)}&laudo=${encodeURIComponent(numLaudo)}&d=${encodeURIComponent(payload)}`;
-      const qrUrl = os.qrUrl || `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(urlConsulta)}`;
+      const isLocEt = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const urlBase = isLocEt ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
+      const urlConsulta = `${urlBase}?laudo=${encodeURIComponent(numLaudo)}`;
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(urlConsulta)}`;
 
       laudoAtual = {
         numLaudo: numLaudo,
@@ -3818,6 +3818,8 @@
         qrUrl: qrUrl
       };
 
+      salvarLaudoNoBanco(laudoAtual);
+      if (typeof publicarLaudoPublicoNuvem === 'function') publicarLaudoPublicoNuvem(laudoAtual);
       imprimirEtiquetaAtual();
     }
 
@@ -7501,12 +7503,15 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         payload = '';
       }
 
-      // Montar URL pública do laudo
-      const urlBase = window.location.origin + window.location.pathname;
-      const urlConsulta = `${urlBase}?laudo=${encodeURIComponent(numLaudo)}&d=${encodeURIComponent(payload)}`;
+      const isLocalLaudo = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const urlBase = isLocalLaudo ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
+      const urlConsulta = `${urlBase}?laudo=${encodeURIComponent(numLaudo)}`;
       laudoAtual.urlConsulta = urlConsulta;
 
-      // Gerar URL do QR Code (alta definição para impressão)
+      // Publica o laudo completo (com fotos antes/depois) na nuvem para abrir pelo link curto e QR Code
+      publicarLaudoPublicoNuvem(laudoAtual);
+
+      // Gerar URL do QR Code (link curto = QR nítido, nunca dá erro de tamanho!)
       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(urlConsulta)}`;
       laudoAtual.qrUrl = qrUrl;
 
@@ -7514,10 +7519,67 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       document.getElementById('res-num-laudo').textContent = numLaudo;
       document.getElementById('res-cliente-eq').textContent = `${laudoAtual.cliente} • ${laudoAtual.marca} ${laudoAtual.btu !== '—' ? laudoAtual.btu : ''}`;
       document.getElementById('res-qr-img').src = qrUrl;
+      const linkEl = document.getElementById('res-laudo-link');
+      if (linkEl) {
+        linkEl.href = urlConsulta;
+        linkEl.textContent = urlConsulta;
+      }
 
       // Fechar modal do formulário e abrir o de sucesso com QR Code
       fecharModal('modal-portal');
       setTimeout(() => abrirModal('modal-sucesso-laudo'), 150);
+    }
+
+    async function publicarLaudoPublicoNuvem(laudo) {
+      if (!laudo || !laudo.numLaudo) return false;
+      const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+      if (!cfg) return false;
+      const chaveId = String(laudo.numLaudo).replace(/[^a-zA-Z0-9_-]/g, '_');
+      try {
+        const res = await fetch(montarUrlEndpointNuvem(cfg, `laudos_publicos/${chaveId}`), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(laudo)
+        });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function buscarLaudoPublicoNuvem(numLaudo) {
+      if (!numLaudo) return null;
+      const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+      if (!cfg) return null;
+      const chaveId = String(numLaudo).replace(/[^a-zA-Z0-9_-]/g, '_');
+      try {
+        const res = await fetch(montarUrlEndpointNuvem(cfg, `laudos_publicos/${chaveId}`));
+        if (res.ok) {
+          const data = await res.json();
+          if (data && (data.numLaudo || data.id)) return data;
+        }
+      } catch (e) {}
+      try {
+        const resAll = await fetch(montarUrlEndpointNuvem(cfg, 'klimatek_laudos_db'));
+        if (resAll.ok) {
+          const db = await resAll.json();
+          if (db && db[numLaudo]) return db[numLaudo];
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function copiarLinkLaudoAtual(btnEl) {
+      const url = (laudoAtual && laudoAtual.urlConsulta) || document.getElementById('res-laudo-link')?.href || '';
+      if (!url) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      if (btnEl) {
+        const orig = btnEl.textContent;
+        btnEl.textContent = '✅ Link Copiado!';
+        setTimeout(() => { btnEl.textContent = orig; }, 2000);
+      }
     }
 
     /* ============================================================
@@ -8993,13 +9055,10 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
     function renderizarCertificadoDigital(laudo) {
       laudoAtual = laudo;
-      if (!laudoAtual.qrUrl) {
-        const urlBase = window.location.origin + window.location.pathname;
-        let payload = '';
-        try { payload = btoa(encodeURIComponent(JSON.stringify(laudo))); } catch (e) {}
-        laudoAtual.urlConsulta = `${urlBase}?laudo=${encodeURIComponent(laudo.numLaudo)}&d=${encodeURIComponent(payload)}`;
-        laudoAtual.qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(laudoAtual.urlConsulta)}`;
-      }
+      const isLocCert = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const urlBaseCert = isLocCert ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
+      laudoAtual.urlConsulta = `${urlBaseCert}?laudo=${encodeURIComponent(laudo.numLaudo || laudo.id || '')}`;
+      laudoAtual.qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(laudoAtual.urlConsulta)}`;
 
       // Status da garantia e atendimento
       const badge = document.getElementById('view-cert-badge');
@@ -9711,9 +9770,12 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       }
 
       if (codLaudo) {
-        const laudo = buscarLaudoBanco(codLaudo);
+        let laudo = buscarLaudoBanco(codLaudo);
+        if (!laudo && typeof buscarLaudoPublicoNuvem === 'function') {
+          laudo = await buscarLaudoPublicoNuvem(codLaudo);
+        }
         if (laudo) {
-          setTimeout(() => renderizarCertificadoDigital(laudo), 300);
+          setTimeout(() => renderizarCertificadoDigital(laudo), 250);
           return;
         }
       }
