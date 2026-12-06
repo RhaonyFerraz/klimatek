@@ -309,7 +309,7 @@
     ============================================================ */
     const KLIMATEK_WA_NUM_OFICIAL = '5511998695746';
     const KLIMATEK_WA_FORMATADO   = '+55 11 99869-5746';
-    const KLIMATEK_WA_CONTADOR    = '5955859585';
+    const KLIMATEK_WA_CONTADOR    = '5511994500277';
 
     function usuarioPodeEnviarWhatsAppCliente() {
       return !!(typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.cargo === 'gerente');
