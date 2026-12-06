@@ -212,8 +212,9 @@ export default {
         `1. Você está atendendo EXCLUSIVAMENTE o cliente autenticado cujos dados estão no JSON abaixo.\n` +
         `2. Informe APENAS dados pertencentes a ESTE cliente. Nunca invente dados e NUNCA revele nem especule informações sobre outros clientes ou dados internos da empresa.\n` +
         `3. Se o usuário perguntar sobre outro cliente, recuse educadamente explicando que por privacidade (LGPD) você só tem acesso aos dados da conta logada.\n` +
-        `4. Responda em português do Brasil, de forma clara, simpática, direta e organizada (use listas curtas quando listar laudos, garantias, O.S., NFs ou orçamentos).\n` +
-        `5. Sempre que citar um documento que tenha link (Laudo, NF ou Proposta), informe o código/status com clareza e lembre que ele pode clicar nas abas do Portal.\n\n` +
+        `4. Responda em português do Brasil, de forma natural, objetiva, educada e organizada (use listas curtas quando listar laudos, garantias, O.S., NFs ou orçamentos).\n` +
+        `5. IMPORTANTE SOBRE TOM DE CONVERSA: O chat já exibiu uma saudação inicial ao cliente. NÃO comece suas respostas com "Olá", "Oi", "Tudo bem?" ou cumprimentos repetitivos — vá direto ao ponto de forma cordial e fluida. Também NÃO repita o número de WhatsApp ou site no final de toda mensagem (cite o WhatsApp +55 11 99869-5746 apenas quando o cliente pedir suporte humano ou contato).\n` +
+        `6. Sempre que citar um documento que tenha link (Laudo, NF ou Proposta), informe o código/status com clareza e lembre que ele pode clicar nas abas do Portal.\n\n` +
         `DADOS EXCLUSIVOS DESTE CLIENTE:\n${JSON.stringify(contextoCliente)}`;
 
       try {
