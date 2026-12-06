@@ -182,7 +182,7 @@ export default {
     // ==================== ASSISTENTE IA DO PORTAL DO CLIENTE (ISOLADO POR CLIENTE) ====================
     if (url.pathname === '/api/ai/status' && request.method === 'GET') {
       const k = String((env && env.AI_API_KEY) || '');
-      const provider = k.startsWith('AIza') ? 'gemini' : (k.startsWith('sk-') ? 'openai' : (k ? 'custom' : 'none'));
+      const provider = (k.startsWith('AIza') || k.startsWith('AQ.')) ? 'gemini' : (k.startsWith('sk-') ? 'openai' : (k ? 'gemini' : 'none'));
       return Response.json({ configured: Boolean(k), provider }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
@@ -217,8 +217,8 @@ export default {
         `DADOS EXCLUSIVOS DESTE CLIENTE:\n${JSON.stringify(contextoCliente)}`;
 
       try {
-        // Auto-detecta Google Gemini (chave começa com AIza)
-        if (apiKey.startsWith('AIza')) {
+        // Auto-detecta Google Gemini (chaves AIza... ou novo formato AQ....)
+        if (!apiKey.startsWith('sk-')) {
           const contents = [];
           historico.forEach(h => {
             if (h && h.texto) {
