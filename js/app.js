@@ -965,7 +965,6 @@
           : montarUrlWhatsAppPadrao(KLIMATEK_WA_NUM_OFICIAL, msgWaCentralTec, { somenteCentral: true, mensagemCentral: msgWaCentralTec });
         const linkTel = telLimpo.length >= 8 ? `tel:+55${telLimpo}` : '';
         const linkMap = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(os.endereco || '')}`;
-        const linkWaze = `https://waze.com/ul?q=${encodeURIComponent(os.endereco || '')}&navigate=yes`;
 
         const prioClass = os.prioridade === 'urgente' ? 'prio-urgente' : os.prioridade === 'alta' ? 'prio-alta' : 'prio-normal';
         const prioLabel = os.prioridade === 'urgente' ? '🔴 Urgente' : os.prioridade === 'alta' ? '🟡 Alta' : 'Normal';
@@ -1003,7 +1002,6 @@
               </div>
 
               <div class="field-nav-grid">
-                <a href="${linkWaze}" target="_blank" rel="noopener" class="field-big-btn waze">🚗 Waze</a>
                 <a href="${linkMap}" target="_blank" rel="noopener" class="field-big-btn maps">🗺️ Maps</a>
                 <a href="${linkWa}" target="_blank" rel="noopener" class="field-big-btn wa">${isGerente ? '💬 WhatsApp' : '🏢 Central'}</a>
                 ${isGerente && linkTel ? `<a href="${linkTel}" class="field-big-btn call">📞 Ligar</a>` : (isGerente ? `<button type="button" class="field-big-btn call" onclick="abrirModalNotificarCaminho('${os.id}')">🚗 A Caminho</button>` : `<a href="${linkWa}" target="_blank" rel="noopener" class="field-big-btn call">📞 Central</a>`)}
@@ -1158,9 +1156,6 @@
                 </button>
                 <a href="${linkWa}" target="_blank" rel="noopener" class="btn-os-mini btn-os-wa" title="${isGerente ? 'Chamar cliente pelo WhatsApp Oficial KLIMATEK (+55 11 99869-5746)' : 'Falar com a Central KLIMATEK (+55 11 99869-5746) sobre esta O.S.'}">
                   ${isGerente ? '💬 WhatsApp' : '🏢 Central KLIMATEK'}
-                </a>
-                <a href="${linkWaze}" target="_blank" rel="noopener" class="btn-os-mini" style="background:#e0f2fe;border:1px solid #38bdf8;color:#0369a1;" title="Abrir rota direto no Waze">
-                  🚗 Waze
                 </a>
                 <a href="${linkMap}" target="_blank" rel="noopener" class="btn-os-mini btn-os-map" title="Abrir rota no Google Maps">
                   📍 Maps
