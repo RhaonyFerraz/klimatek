@@ -425,22 +425,28 @@ export default {
       }
     }
 
-    // ==================== ASSISTENTE IA EXCLUSIVO DOS TÉCNICOS (API SEPARADA) ====================
+    // ==================== ASSISTENTE IA EXCLUSIVO DOS TÉCNICOS (API 100% SEPARADA) ====================
     if (url.pathname === '/api/ai/tecnico/status' && request.method === 'GET') {
-      const kSep = String((env && env.AI_TECNICO_API_KEY) || '').trim();
-      const kFb  = String((env && env.AI_API_KEY) || '').trim();
-      const k    = kSep || kFb;
-      const provider = (k.startsWith('AIza') || k.startsWith('AQ.')) ? 'gemini' : (k.startsWith('sk-') ? 'openai' : (k ? 'gemini' : 'none'));
+      const k = String((env && env.AI_TECNICO_API_KEY) || '').trim();
+      const provider = !k ? 'none'
+        : k.startsWith('gsk_') ? 'groq'
+        : k.startsWith('sk-or-') ? 'openrouter'
+        : k.startsWith('sk-') ? 'openai'
+        : 'gemini';
       return Response.json(
-        { configured: Boolean(k), dedicatedKey: Boolean(kSep), provider },
+        { configured: Boolean(k), dedicatedKey: Boolean(k), provider },
         { headers: { 'Cache-Control': 'no-store' } }
       );
     }
 
     if (url.pathname === '/api/ai/tecnico' && request.method === 'POST') {
-      const apiKey = String((env && (env.AI_TECNICO_API_KEY || env.AI_API_KEY)) || '').trim();
+      const apiKey = String((env && env.AI_TECNICO_API_KEY) || '').trim();
       if (!apiKey) {
-        return Response.json({ ok: false, notConfigured: true, error: 'AI_TECNICO_API_KEY não configurada.' }, { status: 503 });
+        return Response.json({
+          ok: false,
+          notConfigured: true,
+          error: 'A nova API exclusiva dos técnicos (AI_TECNICO_API_KEY) ainda não foi conectada.'
+        }, { status: 503 });
       }
 
       let body;
@@ -469,54 +475,75 @@ export default {
         `DADOS EXCLUSIVOS DO TÉCNICO LOGADO:\n${JSON.stringify(contextoTecnico)}`;
 
       try {
-        if (!apiKey.startsWith('sk-')) {
-          const contents = [];
+        // 1) Provedores OpenAI-compatíveis (Groq gsk_, OpenRouter sk-or-, OpenAI sk-, ou URL customizada)
+        const isOpenAICompat = apiKey.startsWith('gsk_') || apiKey.startsWith('sk-') || Boolean(env && env.AI_TECNICO_URL);
+        if (isOpenAICompat) {
+          let endpoint = String((env && env.AI_TECNICO_URL) || '').trim();
+          let model = String((env && env.AI_TECNICO_MODEL) || '').trim();
+          let provider = 'openai';
+
+          if (apiKey.startsWith('gsk_')) {
+            endpoint = endpoint || 'https://api.groq.com/openai/v1/chat/completions';
+            model = model || 'llama-3.3-70b-versatile';
+            provider = 'groq';
+          } else if (apiKey.startsWith('sk-or-')) {
+            endpoint = endpoint || 'https://openrouter.ai/api/v1/chat/completions';
+            model = model || 'openai/gpt-4o-mini';
+            provider = 'openrouter';
+          } else {
+            endpoint = endpoint || 'https://api.openai.com/v1/chat/completions';
+            model = model || 'gpt-4o-mini';
+            provider = 'openai';
+          }
+
+          const messages = [{ role: 'system', content: systemPromptTec }];
           historico.forEach(h => {
             if (h && h.texto) {
-              contents.push({
-                role: h.role === 'bot' ? 'model' : 'user',
-                parts: [{ text: String(h.texto).slice(0, 800) }]
-              });
+              messages.push({ role: h.role === 'bot' ? 'assistant' : 'user', content: String(h.texto).slice(0, 800) });
             }
           });
-          contents.push({ role: 'user', parts: [{ text: pergunta }] });
+          messages.push({ role: 'user', content: pergunta });
 
-          const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          const oRes = await fetch(endpoint, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPromptTec }] },
-              contents,
-              generationConfig: { temperature: 0.3, maxOutputTokens: 750 }
-            })
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 750 })
           });
-          const gData = await gRes.json();
-          const respTxt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          if (!gRes.ok || !respTxt) {
-            return Response.json({ ok: false, error: gData?.error?.message || 'Erro na API Gemini (Técnico).' }, { status: 502 });
+          const oData = await oRes.json();
+          const respTxt = oData?.choices?.[0]?.message?.content || '';
+          if (!oRes.ok || !respTxt) {
+            return Response.json({ ok: false, error: oData?.error?.message || `Erro na API ${provider} (Técnico).` }, { status: 502 });
           }
-          return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'gemini', dedicatedKey: Boolean(env.AI_TECNICO_API_KEY) });
+          return Response.json({ ok: true, resposta: respTxt.trim(), provider, dedicatedKey: true });
         }
 
-        const messages = [{ role: 'system', content: systemPromptTec }];
+        // 2) Google Gemini (chaves AIza... ou AQ....)
+        const contents = [];
         historico.forEach(h => {
           if (h && h.texto) {
-            messages.push({ role: h.role === 'bot' ? 'assistant' : 'user', content: String(h.texto).slice(0, 800) });
+            contents.push({
+              role: h.role === 'bot' ? 'model' : 'user',
+              parts: [{ text: String(h.texto).slice(0, 800) }]
+            });
           }
         });
-        messages.push({ role: 'user', content: pergunta });
+        contents.push({ role: 'user', parts: [{ text: pergunta }] });
 
-        const oRes = await fetch('https://api.openai.com/v1/chat/completions', {
+        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-          body: JSON.stringify({ model: 'gpt-4o-mini', messages, temperature: 0.3, max_tokens: 750 })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPromptTec }] },
+            contents,
+            generationConfig: { temperature: 0.3, maxOutputTokens: 750 }
+          })
         });
-        const oData = await oRes.json();
-        const respTxt = oData?.choices?.[0]?.message?.content || '';
-        if (!oRes.ok || !respTxt) {
-          return Response.json({ ok: false, error: oData?.error?.message || 'Erro na API OpenAI (Técnico).' }, { status: 502 });
+        const gData = await gRes.json();
+        const respTxt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (!gRes.ok || !respTxt) {
+          return Response.json({ ok: false, error: gData?.error?.message || 'Erro na API Gemini (Técnico).' }, { status: 502 });
         }
-        return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'openai', dedicatedKey: Boolean(env.AI_TECNICO_API_KEY) });
+        return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'gemini', dedicatedKey: true });
       } catch (err) {
         return Response.json({ ok: false, error: 'Falha de comunicação com a IA dos Técnicos.' }, { status: 502 });
       }
