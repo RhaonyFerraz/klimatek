@@ -7193,5 +7193,159 @@
       gap: 6px;
     }
 
+    /* ==================== PORTAL DO CLIENTE FULL-SCREEN (100vw x 100dvh) ==================== */
+    #modal-portal-cliente {
+      padding: 0 !important;
+      align-items: stretch !important;
+      justify-content: stretch !important;
+    }
+    #modal-portal-cliente .pcli-fullscreen-box {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-radius: 0 !important;
+      border: none !important;
+      background: #f1f5f9 !important;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden !important;
+    }
+    #modal-portal-cliente .pcli-fullscreen-box::before { display: none !important; }
+    .pcli-topbar {
+      background: linear-gradient(135deg, #0b1324 0%, #0f1e3a 100%);
+      color: #ffffff;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+      flex-shrink: 0;
+    }
+    .pcli-body-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px 36px;
+    }
+    .pcli-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    .pcli-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 900px) {
+      .pcli-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .pcli-topbar { padding: 10px 14px; }
+      .pcli-body-scroll { padding: 14px 12px 28px; }
+    }
+    .pcli-kpi-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 14px 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      cursor: pointer;
+      transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s;
+      text-align: left;
+    }
+    .pcli-kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      border-color: #38bdf8;
+    }
+    .pcli-kpi-num {
+      font-family: var(--font-heading);
+      font-size: 1.65rem;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+    .pcli-kpi-lbl {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 4px;
+    }
+    .pcli-nav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+    .pcli-nav-tab {
+      padding: 9px 16px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .pcli-nav-tab.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    }
+    #modal-portal-cliente .portal-cli-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      max-height: none !important;
+      overflow: visible !important;
+    }
+    @media (max-width: 860px) {
+      #modal-portal-cliente .portal-cli-list { grid-template-columns: 1fr; }
+    }
+    .pcli-timeline-wrap {
+      position: relative;
+      padding-left: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .pcli-timeline-wrap::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      background: linear-gradient(180deg, #0284c7, #cbd5e1);
+      border-radius: 3px;
+    }
+    .pcli-tl-item {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    .pcli-tl-dot {
+      position: absolute;
+      left: -22px;
+      top: 16px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 2px #0284c7;
+    }
+
     #laudo-print-area { display: none; }
   

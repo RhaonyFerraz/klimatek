@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=45" />
+  <link rel="stylesheet" href="css/style.css?v=46" />
 </head>
 <body>
 
@@ -2781,81 +2781,95 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL PORTAL DO CLIENTE (TODOS OS LAUDOS ORGANIZADOS) ==================== -->
+  <!-- ==================== MODAL PORTAL DO CLIENTE FULL-SCREEN (100% DA TELA) ==================== -->
   <div class="modal-overlay" id="modal-portal-cliente" role="dialog" aria-modal="true">
-    <div class="modal-box wide" style="max-width:860px;">
-      <button class="modal-close" onclick="fecharModal('modal-portal-cliente')" aria-label="Fechar">✕</button>
-
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-        <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek" class="modal-logo-img" /> <span style="font-family:var(--font-body);font-size:0.82rem;font-weight:600;color:#0284c7;">— Portal do Cliente</span></div>
+    <div class="modal-box pcli-fullscreen-box">
+      <div class="pcli-topbar">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek" style="height:34px;width:auto;" />
+          <div>
+            <div style="font-family:var(--font-heading);font-size:0.92rem;font-weight:800;color:#ffffff;letter-spacing:0.04em;">PORTAL DO CLIENTE</div>
+            <div style="font-size:0.72rem;color:#94a3b8;">Central de Garantias, Laudos PMOC &amp; Linha do Tempo</div>
+          </div>
+        </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="modal-tag" style="margin-bottom:0;background:#dcfce7;border-color:#86efac;color:#15803d;">🛡️ Histórico Oficial Verificado</span>
-          <button type="button" id="btn-pcli-sair" onclick="sairPortalCliente()" style="display:none;padding:5px 10px;border-radius:8px;border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;font-size:0.74rem;font-weight:700;cursor:pointer;">🚪 Sair</button>
+          <a href="https://wa.me/5511998695746?text=Ol%C3%A1%20KLIMATEK!%20Estou%20no%20meu%20Portal%20do%20Cliente%20e%20preciso%20de%20suporte." target="_blank" rel="noopener" style="padding:7px 13px;border-radius:8px;background:linear-gradient(135deg,#25d366,#16a34a);color:#ffffff;font-size:0.76rem;font-weight:800;text-decoration:none;">💬 Suporte WhatsApp</a>
+          <button type="button" id="btn-pcli-sair" onclick="sairPortalCliente()" style="display:none;padding:7px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.5);background:rgba(220,38,38,0.18);color:#fecaca;font-size:0.76rem;font-weight:700;cursor:pointer;">🚪 Sair</button>
+          <button type="button" onclick="fecharModal('modal-portal-cliente')" aria-label="Fechar" style="width:34px;height:34px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#ffffff;font-size:1rem;cursor:pointer;">✕</button>
         </div>
       </div>
 
-      <div class="portal-cli-hero">
-        <div>
-          <div class="portal-cli-name" id="pcli-nome">Nome do Cliente</div>
-          <div class="portal-cli-meta">
-            <span id="pcli-tel">📞 —</span>
-            <span id="pcli-end">📍 —</span>
+      <div class="pcli-body-scroll">
+        <div class="pcli-inner">
+          <div class="portal-cli-hero" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 20px;margin-bottom:16px;box-shadow:0 4px 14px rgba(15,23,42,0.04);">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="portal-cli-name" id="pcli-nome" style="font-size:1.25rem;">Nome do Cliente</div>
+                <span style="padding:3px 9px;border-radius:999px;background:#dcfce7;border:1px solid #86efac;color:#15803d;font-size:0.68rem;font-weight:800;">🛡️ Verificado</span>
+              </div>
+              <div class="portal-cli-meta" style="margin-top:4px;">
+                <span id="pcli-tel">📞 —</span>
+                <span id="pcli-end">📍 —</span>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:0.68rem;color:#64748b;text-transform:uppercase;font-weight:700;">Código do Cliente</div>
+              <div id="pcli-id" style="font-family:var(--font-heading);font-size:0.86rem;font-weight:800;color:#0284c7;">CRM-000</div>
+            </div>
+          </div>
+
+          <div class="pcli-kpi-grid">
+            <button type="button" class="pcli-kpi-card" style="border-top:4px solid #0ea5e9;" onclick="trocarAbaInternaPortalCliente('laudos'); filtrarPortalCliente('todos', document.getElementById('pcli-flt-todos'));">
+              <div class="pcli-kpi-num" id="pcli-stat-total" style="color:#0369a1;">0</div>
+              <div class="pcli-kpi-lbl">📄 Total de Laudos</div>
+            </button>
+            <button type="button" class="pcli-kpi-card" style="border-top:4px solid #16a34a;" onclick="trocarAbaInternaPortalCliente('laudos'); filtrarPortalCliente('ativa', document.getElementById('pcli-flt-ativa'));">
+              <div class="pcli-kpi-num" id="pcli-stat-ativas" style="color:#15803d;">0</div>
+              <div class="pcli-kpi-lbl">✅ Garantias Ativas</div>
+            </button>
+            <button type="button" class="pcli-kpi-card" style="border-top:4px solid #eab308;" onclick="trocarAbaInternaPortalCliente('laudos'); filtrarPortalCliente('andamento', document.getElementById('pcli-flt-andamento'));">
+              <div class="pcli-kpi-num" id="pcli-stat-andamento" style="color:#a16207;">0</div>
+              <div class="pcli-kpi-lbl">🔧 Em Atendimento</div>
+            </button>
+            <button type="button" class="pcli-kpi-card" style="border-top:4px solid #7c3aed;" onclick="trocarAbaInternaPortalCliente('docs');">
+              <div class="pcli-kpi-num" id="pcli-stat-docs" style="color:#6d28d9;">0</div>
+              <div class="pcli-kpi-lbl">🧾 NFs &amp; Propostas</div>
+            </button>
+          </div>
+
+          <div class="pcli-nav-tabs">
+            <button type="button" id="pcli-view-btn-laudos" class="pcli-nav-tab active" onclick="trocarAbaInternaPortalCliente('laudos')">📄 Meus Laudos &amp; Garantias</button>
+            <button type="button" id="pcli-view-btn-timeline" class="pcli-nav-tab" onclick="trocarAbaInternaPortalCliente('timeline')">📜 Minha Linha do Tempo</button>
+            <button type="button" id="pcli-view-btn-docs" class="pcli-nav-tab" onclick="trocarAbaInternaPortalCliente('docs')">🧾 Notas Fiscais &amp; Orçamentos</button>
+          </div>
+
+          <div id="pcli-sec-laudos">
+            <div class="portal-cli-toolbar" style="background:#ffffff;padding:10px 12px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:14px;">
+              <div class="portal-cli-search">
+                <span>🔍</span>
+                <input type="text" id="pcli-busca" placeholder="Pesquisar por equipamento, serviço ou código do laudo..." oninput="renderizarLaudosPortalCliente()" />
+              </div>
+              <div class="os-filter-group">
+                <button class="os-filter-btn active" id="pcli-flt-todos" onclick="filtrarPortalCliente('todos', this)">Todos (<span id="pcli-cnt-todos">0</span>)</button>
+                <button class="os-filter-btn" id="pcli-flt-ativa" onclick="filtrarPortalCliente('ativa', this)">✅ Ativas (<span id="pcli-cnt-ativa">0</span>)</button>
+                <button class="os-filter-btn" id="pcli-flt-andamento" onclick="filtrarPortalCliente('andamento', this)">🔧 Em Atendimento (<span id="pcli-cnt-andamento">0</span>)</button>
+                <button class="os-filter-btn" id="pcli-flt-expirada" onclick="filtrarPortalCliente('expirada', this)">⚠️ Expiradas (<span id="pcli-cnt-expirada">0</span>)</button>
+              </div>
+            </div>
+
+            <div class="portal-cli-list" id="pcli-laudos-list">
+              <!-- Cards dinâmicos de laudos do cliente -->
+            </div>
+          </div>
+
+          <div id="pcli-sec-timeline" style="display:none;">
+            <div id="pcli-timeline-list" class="pcli-timeline-wrap"></div>
+          </div>
+
+          <div id="pcli-sec-docs" style="display:none;">
+            <div id="pcli-docs-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;"></div>
           </div>
         </div>
-        <div style="text-align:right;">
-          <div style="font-size:0.7rem;color:#64748b;text-transform:uppercase;font-weight:700;">Código do Cliente</div>
-          <div id="pcli-id" style="font-family:var(--font-heading);font-size:0.88rem;font-weight:800;color:#0284c7;">CRM-000</div>
-        </div>
-      </div>
-
-      <div class="portal-cli-stats">
-        <div class="portal-cli-stat" style="border-top:3px solid #0ea5e9;">
-          <div class="portal-cli-stat-val" id="pcli-stat-total" style="color:#0369a1;">0</div>
-          <div class="portal-cli-stat-lbl">📄 Total de Laudos</div>
-        </div>
-        <div class="portal-cli-stat" style="border-top:3px solid #22c55e;">
-          <div class="portal-cli-stat-val" id="pcli-stat-ativas" style="color:#15803d;">0</div>
-          <div class="portal-cli-stat-lbl">✅ Garantias Ativas</div>
-        </div>
-        <div class="portal-cli-stat" style="border-top:3px solid #eab308;">
-          <div class="portal-cli-stat-val" id="pcli-stat-andamento" style="color:#a16207;">0</div>
-          <div class="portal-cli-stat-lbl">🔧 Em Atendimento</div>
-        </div>
-      </div>
-
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px;border-bottom:1.5px solid #e2e8f0;padding-bottom:10px;">
-        <button type="button" id="pcli-view-btn-laudos" class="os-filter-btn active" onclick="trocarAbaInternaPortalCliente('laudos', this)">📄 Meus Laudos &amp; Garantias</button>
-        <button type="button" id="pcli-view-btn-timeline" class="os-filter-btn" onclick="trocarAbaInternaPortalCliente('timeline', this)">📜 Minha Linha do Tempo</button>
-      </div>
-
-      <div id="pcli-sec-laudos">
-        <div class="portal-cli-toolbar">
-          <div class="portal-cli-search">
-            <span>🔍</span>
-            <input type="text" id="pcli-busca" placeholder="Buscar por marca, BTU, tipo de serviço ou nº do laudo..." oninput="renderizarLaudosPortalCliente()" />
-          </div>
-          <div class="os-filter-group">
-            <button class="os-filter-btn active" id="pcli-flt-todos" onclick="filtrarPortalCliente('todos', this)">Todos (<span id="pcli-cnt-todos">0</span>)</button>
-            <button class="os-filter-btn" id="pcli-flt-ativa" onclick="filtrarPortalCliente('ativa', this)">✅ Ativas (<span id="pcli-cnt-ativa">0</span>)</button>
-            <button class="os-filter-btn" id="pcli-flt-andamento" onclick="filtrarPortalCliente('andamento', this)">🔧 Em Atendimento (<span id="pcli-cnt-andamento">0</span>)</button>
-            <button class="os-filter-btn" id="pcli-flt-expirada" onclick="filtrarPortalCliente('expirada', this)">⚠️ Expiradas (<span id="pcli-cnt-expirada">0</span>)</button>
-          </div>
-        </div>
-
-        <div class="portal-cli-list" id="pcli-laudos-list">
-          <!-- Lista organizada de laudos do cliente -->
-        </div>
-      </div>
-
-      <div id="pcli-sec-timeline" style="display:none;">
-        <div id="pcli-timeline-list" style="display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto;padding-right:4px;"></div>
-      </div>
-
-      <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <span style="font-size:0.8rem;color:#64748b;">Precisa de manutenção, higienização ou suporte para algum aparelho?</span>
-        <a href="https://wa.me/5511998695746?text=Ol%C3%A1%20KLIMATEK!%20Estou%20no%20meu%20Portal%20de%20Laudos%20e%20gostaria%20de%20suporte." target="_blank" class="crm-wa-btn" style="padding:7px 14px;font-size:0.82rem;">
-          💬 Falar com a KLIMATEK no WhatsApp
-        </a>
       </div>
     </div>
   </div>
@@ -3584,6 +3598,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=45"></script>
+  <script src="js/app.js?v=46"></script>
 </body>
 </html>

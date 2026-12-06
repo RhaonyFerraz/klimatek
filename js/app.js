@@ -9276,22 +9276,86 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const fltTodos = document.getElementById('pcli-flt-todos');
       if (fltTodos) fltTodos.classList.add('active');
 
-      trocarAbaInternaPortalCliente('laudos', document.getElementById('pcli-view-btn-laudos'));
+      trocarAbaInternaPortalCliente('laudos');
       renderizarLaudosPortalCliente();
       renderizarLinhaDoTempoPortalCliente();
+      renderizarDocsPortalCliente();
       abrirModal('modal-portal-cliente');
     }
 
-    function trocarAbaInternaPortalCliente(aba, btnEl) {
-      const secL = document.getElementById('pcli-sec-laudos');
-      const secT = document.getElementById('pcli-sec-timeline');
-      const btnL = document.getElementById('pcli-view-btn-laudos');
-      const btnT = document.getElementById('pcli-view-btn-timeline');
-      if (secL) secL.style.display = aba === 'laudos' ? 'block' : 'none';
-      if (secT) secT.style.display = aba === 'timeline' ? 'block' : 'none';
-      if (btnL) btnL.classList.toggle('active', aba === 'laudos');
-      if (btnT) btnT.classList.toggle('active', aba === 'timeline');
+    function trocarAbaInternaPortalCliente(aba) {
+      const abas = ['laudos', 'timeline', 'docs'];
+      abas.forEach(a => {
+        const sec = document.getElementById('pcli-sec-' + a);
+        const btn = document.getElementById('pcli-view-btn-' + a);
+        if (sec) sec.style.display = (a === aba) ? 'block' : 'none';
+        if (btn) btn.classList.toggle('active', a === aba);
+      });
       if (aba === 'timeline') renderizarLinhaDoTempoPortalCliente();
+      if (aba === 'docs') renderizarDocsPortalCliente();
+    }
+
+    function renderizarDocsPortalCliente() {
+      const container = document.getElementById('pcli-docs-list');
+      const statEl = document.getElementById('pcli-stat-docs');
+      if (!portalClienteAtual) return;
+
+      const c = portalClienteAtual;
+      const nomeNorm = String(c.nome || '').trim().toLowerCase();
+      const emailNorm = String(c.email || '').trim().toLowerCase();
+      const telNorm = String(c.telefone || '').replace(/\D/g, '');
+      const pertence = (obj) => {
+        if (!obj) return false;
+        const n = String(obj.cliente || obj.nome || '').trim().toLowerCase();
+        const em = String(obj.email || '').trim().toLowerCase();
+        const t = String(obj.telefone || '').replace(/\D/g, '');
+        if (emailNorm && em && em === emailNorm) return true;
+        if (telNorm.length >= 8 && t.length >= 8 && t.slice(-8) === telNorm.slice(-8)) return true;
+        if (nomeNorm && n && n === nomeNorm) return true;
+        return false;
+      };
+
+      const cards = [];
+      obterListaOS().filter(o => pertence(o) && o.nfArquivoNome).forEach(os => {
+        cards.push(`
+          <div style="background:#ffffff;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 3px 10px rgba(15,23,42,0.04);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:0.72rem;font-weight:800;color:#15803d;text-transform:uppercase;">🧾 Nota Fiscal (NFS-e)</span>
+              <span style="font-size:0.72rem;color:#64748b;">${escHtml(os.nfArquivoEm || '')}</span>
+            </div>
+            <strong style="font-size:0.9rem;color:#0b1324;">${escHtml(os.id)} — ${escHtml(os.tipoServ || 'Serviço KLIMATEK')}</strong>
+            <div style="font-size:0.76rem;color:#475569;">Arquivo: ${escHtml(os.nfArquivoNome)}</div>
+            <a href="https://klimatek.com.br/?nf=${encodeURIComponent(os.id)}" target="_blank" rel="noopener" class="btn-emitir" style="justify-content:center;text-decoration:none;padding:9px;font-size:0.82rem;background:linear-gradient(135deg,#16a34a,#15803d);">
+              ⬇️ Baixar / Visualizar Nota Fiscal
+            </a>
+          </div>
+        `);
+      });
+
+      obterListaOrcamentos().filter(pertence).forEach(orc => {
+        const aprov = orc.status === 'aprovado';
+        cards.push(`
+          <div style="background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid ${aprov ? '#0284c7' : '#f59e0b'};border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 3px 10px rgba(15,23,42,0.04);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:0.72rem;font-weight:800;color:${aprov ? '#0369a1' : '#b45309'};text-transform:uppercase;">📋 Proposta Comercial</span>
+              <span style="font-size:0.72rem;font-weight:700;color:${aprov ? '#15803d' : '#b45309'};">${aprov ? '✅ Aprovada' : '⏳ Pendente'}</span>
+            </div>
+            <strong style="font-size:0.9rem;color:#0b1324;">${escHtml(orc.id)} • ${formatarMoedaBR(orc.total || 0)}</strong>
+            <div style="font-size:0.76rem;color:#475569;">Emissão: ${orc.dataEmissao ? formatarDataBR(orc.dataEmissao) : '—'} • ${escHtml(orc.pagamento || 'Pix / Cartão')}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a href="https://klimatek.com.br/?orc=${encodeURIComponent(orc.id)}&pdf=1" target="_blank" rel="noopener" class="crm-action-btn primary" style="flex:1;justify-content:center;text-decoration:none;padding:8px;font-size:0.78rem;">📄 Baixar PDF</a>
+              ${!aprov ? `<a href="https://klimatek.com.br/?orc=${encodeURIComponent(orc.id)}" target="_blank" rel="noopener" class="crm-action-btn" style="flex:1;justify-content:center;text-decoration:none;padding:8px;font-size:0.78rem;background:#dcfce7;border-color:#16a34a;color:#15803d;font-weight:700;">✍️ Aprovar</a>` : ''}
+            </div>
+          </div>
+        `);
+      });
+
+      if (statEl) statEl.textContent = cards.length;
+      if (container) {
+        container.innerHTML = cards.length > 0
+          ? cards.join('')
+          : `<div style="grid-column:1/-1;text-align:center;padding:30px;background:#fff;border-radius:12px;border:1px solid #e2e8f0;color:#64748b;font-size:0.86rem;">Nenhuma Nota Fiscal ou Proposta encontrada ainda.</div>`;
+      }
     }
 
     function renderizarLinhaDoTempoPortalCliente() {
@@ -9322,12 +9386,11 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         eventos.push({
           ord: l.dataFimTime || Date.now(),
           icone: '🛡️',
-          cor: '#0284c7',
-          bg: '#f0f9ff',
+          cor: '#16a34a',
           titulo: `Laudo Técnico ${l.numLaudo || ''} — ${l.tipoServ || 'Climatização'}`,
           data: dt,
           desc: `Equipamento: ${l.marca || 'Ar-Condicionado'} ${l.btu || ''} • Técnico: ${l.tecnico || 'KLIMATEK'} • ${badge} (até ${l.dataFimFmt || '—'})`,
-          acaoHtml: `<button type="button" class="crm-action-btn primary" style="padding:5px 10px;font-size:0.74rem;" onclick="abrirLaudoDoPortal('${escHtml(l.numLaudo || l.os || '')}')">📄 Ver / Baixar Laudo PDF</button>`
+          acaoHtml: `<button type="button" class="crm-action-btn primary" style="padding:6px 12px;font-size:0.76rem;" onclick="abrirLaudoDoPortal('${escHtml(l.numLaudo || l.os || '')}')">📄 Ver / Baixar Laudo PDF</button>`
         });
       });
 
@@ -9335,13 +9398,12 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       obterListaOS().filter(pertence).forEach(os => {
         const stTxt = os.status === 'finalizado' ? '🟢 Concluído' : (os.status === 'andamento' ? '🔵 Em Execução' : '🟡 Agendado');
         const nfBtn = os.nfArquivoNome
-          ? `<a href="https://klimatek.com.br/?nf=${encodeURIComponent(os.id)}" target="_blank" rel="noopener" class="crm-action-btn" style="padding:5px 10px;font-size:0.74rem;background:#dcfce7;border-color:#16a34a;color:#15803d;text-decoration:none;font-weight:700;">🧾 Baixar Nota Fiscal</a>`
+          ? `<a href="https://klimatek.com.br/?nf=${encodeURIComponent(os.id)}" target="_blank" rel="noopener" class="crm-action-btn" style="padding:6px 12px;font-size:0.76rem;background:#dcfce7;border-color:#16a34a;color:#15803d;text-decoration:none;font-weight:700;">🧾 Baixar Nota Fiscal</a>`
           : '';
         eventos.push({
           ord: os.dataAgendada ? new Date(os.dataAgendada).getTime() : 0,
           icone: '🔧',
-          cor: '#0ea5e9',
-          bg: '#f8fafc',
+          cor: '#0284c7',
           titulo: `Ordem de Serviço ${os.id} — ${os.tipoServ || 'Atendimento'}`,
           data: os.dataAgendada ? formatarDataBR(os.dataAgendada) : (os.dataCriacao || '—'),
           desc: `Status: ${stTxt} • Técnico: ${os.tecnicoNome || 'Equipe KLIMATEK'}${os.checkinHora ? ` • Chegada: ${os.checkinHora}` : ''}${os.checkoutHora ? ` • Término: ${os.checkoutHora}` : ''}`,
@@ -9356,32 +9418,29 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           ord: orc.dataEmissao ? new Date(orc.dataEmissao).getTime() : 0,
           icone: '📋',
           cor: '#7c3aed',
-          bg: '#f5f3ff',
           titulo: `Proposta Comercial ${orc.id} — ${formatarMoedaBR(orc.total || 0)}`,
           data: orc.dataEmissao ? formatarDataBR(orc.dataEmissao) : '—',
           desc: `Status: ${stTxt} • Pagamento: ${orc.pagamento || 'Pix / Cartão'}`,
-          acaoHtml: `<a href="https://klimatek.com.br/?orc=${encodeURIComponent(orc.id)}&pdf=1" target="_blank" rel="noopener" class="crm-action-btn" style="padding:5px 10px;font-size:0.74rem;text-decoration:none;font-weight:700;">📄 Ver Proposta PDF</a>`
+          acaoHtml: `<a href="https://klimatek.com.br/?orc=${encodeURIComponent(orc.id)}&pdf=1" target="_blank" rel="noopener" class="crm-action-btn" style="padding:6px 12px;font-size:0.76rem;text-decoration:none;font-weight:700;">📄 Ver Proposta PDF</a>`
         });
       });
 
       eventos.sort((a, b) => (b.ord || 0) - (a.ord || 0));
 
       if (eventos.length === 0) {
-        container.innerHTML = `<div style="text-align:center;padding:28px;color:#64748b;font-size:0.86rem;">Nenhum evento registrado na sua linha do tempo ainda.</div>`;
+        container.innerHTML = `<div style="text-align:center;padding:28px;background:#fff;border-radius:12px;border:1px solid #e2e8f0;color:#64748b;font-size:0.86rem;">Nenhum evento registrado na sua linha do tempo ainda.</div>`;
         return;
       }
 
       container.innerHTML = eventos.map(ev => `
-        <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:11px;background:${ev.bg};border:1px solid #e2e8f0;border-left:4px solid ${ev.cor};">
-          <div style="font-size:1.3rem;line-height:1;">${ev.icone}</div>
-          <div style="flex:1;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-              <strong style="font-size:0.86rem;color:#0b1324;">${escHtml(ev.titulo)}</strong>
-              <span style="font-size:0.72rem;font-weight:700;color:#64748b;">📅 ${escHtml(ev.data)}</span>
-            </div>
-            <div style="font-size:0.78rem;color:#475569;margin-top:4px;line-height:1.4;">${escHtml(ev.desc)}</div>
-            ${ev.acaoHtml ? `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">${ev.acaoHtml}</div>` : ''}
+        <div class="pcli-tl-item">
+          <div class="pcli-tl-dot" style="background:${ev.cor};box-shadow:0 0 0 2px ${ev.cor};"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <strong style="font-size:0.9rem;color:#0b1324;">${ev.icone} ${escHtml(ev.titulo)}</strong>
+            <span style="font-size:0.74rem;font-weight:700;color:#64748b;background:#f1f5f9;padding:3px 9px;border-radius:999px;">📅 ${escHtml(ev.data)}</span>
           </div>
+          <div style="font-size:0.82rem;color:#475569;margin-top:6px;line-height:1.45;">${escHtml(ev.desc)}</div>
+          ${ev.acaoHtml ? `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">${ev.acaoHtml}</div>` : ''}
         </div>
       `).join('');
     }
