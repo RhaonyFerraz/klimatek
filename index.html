@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=48" />
+  <link rel="stylesheet" href="css/style.css?v=49" />
 </head>
 <body>
 
@@ -2702,10 +2702,38 @@
         </div>
         <div id="pcli-login-erro" style="display:none;color:#dc2626;font-size:0.78rem;font-weight:700;margin-bottom:10px;"></div>
         <button type="submit" id="btn-pcli-entrar" class="btn-login">🔐 Entrar no Portal do Cliente</button>
-        <div style="text-align:center;margin-top:10px;">
-          <button type="button" onclick="trocarAbaLoginCliente('cadastro')" style="background:none;border:none;color:#0284c7;font-size:0.78rem;font-weight:700;cursor:pointer;text-decoration:underline;">
-            Primeiro acesso? Crie sua senha aqui →
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          <button type="button" onclick="trocarAbaLoginCliente('cadastro')" style="background:none;border:none;color:#0284c7;font-size:0.76rem;font-weight:700;cursor:pointer;text-decoration:underline;">
+            ✨ 1º acesso? Criar senha
           </button>
+          <button type="button" onclick="trocarAbaLoginCliente('reset')" style="background:none;border:none;color:#64748b;font-size:0.76rem;font-weight:700;cursor:pointer;text-decoration:underline;">
+            🔑 Esqueci minha senha
+          </button>
+        </div>
+      </form>
+
+      <!-- ABA ESQUECI MINHA SENHA (VALIDAÇÃO POR E-MAIL + 4 ÚLTIMOS DÍGITOS DO TELEFONE) -->
+      <form id="pcli-auth-reset" onsubmit="redefinirSenhaEsquecidaCliente(event)" style="display:none;">
+        <div style="font-size:0.76rem;color:#475569;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:8px 10px;margin-bottom:10px;">
+          🔑 Para sua segurança, confirme seu <strong>e-mail</strong> e os <strong>4 últimos dígitos do WhatsApp/telefone</strong> cadastrado na KLIMATEK para criar uma nova senha na hora:
+        </div>
+        <div class="login-field">
+          <label for="pcli-rst-email">E-mail cadastrado *</label>
+          <input type="email" id="pcli-rst-email" placeholder="seuemail@exemplo.com" required autocomplete="email" />
+        </div>
+        <div class="login-field">
+          <label for="pcli-rst-ult4">4 últimos dígitos do seu WhatsApp/Telefone *</label>
+          <input type="text" id="pcli-rst-ult4" inputmode="numeric" maxlength="4" placeholder="Ex: 0277" required />
+        </div>
+        <div class="login-field">
+          <label for="pcli-rst-senha">Nova Senha (mín. 4 caracteres) *</label>
+          <input type="password" id="pcli-rst-senha" minlength="4" placeholder="Digite sua nova senha" required autocomplete="new-password" />
+        </div>
+        <div id="pcli-rst-erro" style="display:none;color:#dc2626;font-size:0.78rem;font-weight:700;margin-bottom:10px;"></div>
+        <button type="submit" id="btn-pcli-rst" class="btn-login">🔄 Redefinir Senha e Entrar</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="trocarAbaLoginCliente('login')" style="background:none;border:none;color:#64748b;font-size:0.76rem;font-weight:700;cursor:pointer;">← Voltar ao Login</button>
+          <a href="https://wa.me/5511998695746?text=Ol%C3%A1%20KLIMATEK!%20Esqueci%20a%20senha%20do%20meu%20Portal%20do%20Cliente%20e%20preciso%20de%20ajuda%20para%20resetar." target="_blank" rel="noopener" style="color:#15803d;font-size:0.76rem;font-weight:700;text-decoration:none;">💬 Pedir reset no WhatsApp</a>
         </div>
       </form>
 
@@ -3623,6 +3651,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=48"></script>
+  <script src="js/app.js?v=49"></script>
 </body>
 </html>

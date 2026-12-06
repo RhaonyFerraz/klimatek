@@ -4584,6 +4584,8 @@
           ${isGerente ? `<button class="crm-action-btn primary" onclick="fecharModal('modal-ficha-cliente');criarOSParaClienteCRM('${c.id}')">➕ Nova O.S.</button>` : ''}
           ${isGerente ? `<button class="crm-action-btn" onclick="fecharModal('modal-ficha-cliente');criarOrcamentoParaClienteCRM('${c.id}')">📝 Orçamento</button>` : ''}
           <button class="crm-action-btn" onclick="fecharModal('modal-ficha-cliente');abrirModalQRCliente('${c.id}')">📱 QR / Portal</button>
+          ${isGerente ? `<button class="crm-action-btn" style="background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;font-weight:700;" onclick="enviarConvitePortalClienteCRM('${c.id}')">🔑 Convite Portal</button>` : ''}
+          ${isGerente && c.email ? `<button class="crm-action-btn" style="background:#fffbeb;border-color:#fcd34d;color:#92400e;font-weight:700;" onclick="resetarSenhaPortalClienteGerente('${c.id}')">🔓 Resetar Senha</button>` : ''}
           <button class="crm-action-btn pub-btn" onclick="fecharModal('modal-ficha-cliente');abrirModalPublicidadeCRM('${c.id}')">📣 Publicidade</button>
         </div>
 
@@ -8783,17 +8785,133 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     }
 
     function trocarAbaLoginCliente(aba) {
-      const abas = ['login', 'cadastro', 'codigo'];
+      const abas = ['login', 'cadastro', 'codigo', 'reset'];
       abas.forEach(a => {
         const btn = document.getElementById('pcli-tab-' + a);
         const frm = document.getElementById('pcli-auth-' + a);
         if (btn) btn.classList.toggle('active', a === aba);
         if (frm) frm.style.display = (a === aba) ? 'block' : 'none';
       });
-      const e1 = document.getElementById('pcli-login-erro');
-      const e2 = document.getElementById('pcli-cad-erro');
-      if (e1) e1.style.display = 'none';
-      if (e2) e2.style.display = 'none';
+      ['pcli-login-erro', 'pcli-cad-erro', 'pcli-rst-erro'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+    }
+
+    async function redefinirSenhaEsquecidaCliente(e) {
+      if (e) e.preventDefault();
+      const email = (document.getElementById('pcli-rst-email')?.value || '').trim().toLowerCase();
+      const ult4  = String(document.getElementById('pcli-rst-ult4')?.value || '').replace(/\D/g, '');
+      const nova  = document.getElementById('pcli-rst-senha')?.value || '';
+      const errEl = document.getElementById('pcli-rst-erro');
+      const btn   = document.getElementById('btn-pcli-rst');
+      if (errEl) errEl.style.display = 'none';
+
+      if (ult4.length !== 4) {
+        if (errEl) { errEl.textContent = 'Informe exatamente os 4 últimos dígitos do seu WhatsApp/telefone.'; errEl.style.display = 'block'; }
+        return;
+      }
+      if (nova.length < 4) {
+        if (errEl) { errEl.textContent = 'A nova senha deve ter pelo menos 4 caracteres.'; errEl.style.display = 'block'; }
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Validando...'; }
+      try {
+        if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
+        const cli = localizarClientePorEmail(email);
+        if (!cli) {
+          if (errEl) { errEl.textContent = 'E-mail não encontrado nos registros da KLIMATEK.'; errEl.style.display = 'block'; }
+          return;
+        }
+        const telDig = String(cli.telefone || '').replace(/\D/g, '');
+        if (telDig.length < 4 || telDig.slice(-4) !== ult4) {
+          if (errEl) { errEl.textContent = '❌ Os 4 últimos dígitos do telefone não conferem com o cadastro. Solicite o reset no WhatsApp Oficial.'; errEl.style.display = 'block'; }
+          return;
+        }
+
+        const chave = chaveAuthEmailCliente(email);
+        const hash = await gerarHashSenha(nova);
+        const pacoteAuth = {
+          email,
+          nome: cli.nome || email,
+          id: cli.id || 'KLIMATEK',
+          telefone: cli.telefone || '',
+          endereco: cli.endereco || '',
+          hash,
+          redefinidoEm: new Date().toISOString()
+        };
+        try {
+          const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+          if (cfg) {
+            await fetch(montarUrlEndpointNuvem(cfg, `clientes_auth/${chave}`), {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(pacoteAuth)
+            });
+          }
+        } catch (err) {}
+        try { localStorage.setItem(`klimatek_cli_auth_${chave}`, JSON.stringify(pacoteAuth)); } catch (err) {}
+        localStorage.setItem('klimatek_cliente_sessao', JSON.stringify({ email, nome: cli.nome, id: cli.id, telefone: cli.telefone || '', endereco: cli.endereco || '' }));
+
+        alert('✅ Nova senha cadastrada com sucesso! Entrando no seu Portal do Cliente...');
+        fecharModal('modal-consulta');
+        abrirPortalDoCliente(cli);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔄 Redefinir Senha e Entrar'; }
+      }
+    }
+
+    function enviarConvitePortalClienteCRM(clienteId) {
+      if (!usuarioPodeEnviarWhatsAppCliente()) return;
+      const c = obterListaCRM().find(item => item.id === clienteId);
+      if (!c) return;
+      const emailQ = c.email ? `&email=${encodeURIComponent(c.email.trim())}` : '';
+      const linkPortal = `https://klimatek.com.br/?portal_cliente=1${emailQ}`;
+      const msg =
+        `Olá ${c.nome}!\n\n` +
+        `Seu acesso exclusivo ao *Portal do Cliente KLIMATEK* já está liberado!\n\n` +
+        `Lá você acompanha em tempo real:\n` +
+        `- Todos os seus Laudos PMOC com fotos Antes x Depois e download em PDF\n` +
+        `- Status das suas Garantias Ativas\n` +
+        `- Notas Fiscais, Orçamentos e Linha do Tempo completa\n` +
+        `- Assistente IA 24h exclusivo da sua conta\n\n` +
+        `*Como acessar:*\n` +
+        `1. Clique no link: ${linkPortal}\n` +
+        `2. Em *"1º Acesso"*, use o e-mail *${c.email || '(seu e-mail cadastrado)'}* e crie sua senha pessoal!\n\n` +
+        `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\nCanal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(linkPortal).catch(() => {});
+      }
+      abrirWhatsAppOficialCliente(c.telefone, msg, `Convite Portal do Cliente (${c.nome})`);
+    }
+
+    async function resetarSenhaPortalClienteGerente(clienteId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const c = obterListaCRM().find(item => item.id === clienteId);
+      if (!c || !c.email) {
+        alert('Este cliente precisa ter um e-mail cadastrado no CRM para resetar a senha.');
+        return;
+      }
+      if (!confirm(`🔓 Resetar a senha do Portal do Cliente para ${c.nome} (${c.email})?\n\nApós o reset, o cliente poderá criar uma nova senha em "✨ 1º Acesso".`)) return;
+
+      const chave = chaveAuthEmailCliente(c.email);
+      try { localStorage.removeItem(`klimatek_cli_auth_${chave}`); } catch (e) {}
+      try {
+        const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+        if (cfg) {
+          await fetch(montarUrlEndpointNuvem(cfg, `clientes_auth/${chave}`), { method: 'DELETE' });
+        }
+      } catch (e) {}
+
+      if (typeof registrarAuditoria === 'function') {
+        registrarAuditoria('RESET_SENHA_PORTAL_CLIENTE', `${c.nome} (${c.email})`);
+      }
+
+      if (confirm(`✅ Senha de ${c.nome} resetada com sucesso!\n\nDeseja enviar agora no WhatsApp do cliente o link para ele criar uma nova senha?`)) {
+        enviarConvitePortalClienteCRM(c.id);
+      }
     }
 
     function chaveAuthEmailCliente(email) {
@@ -10385,6 +10503,26 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const mpRef      = urlParams.get('ref');
       const mpOsId     = urlParams.get('os');
       const nfParam    = urlParams.get('nf');
+      const portalCliP = urlParams.get('portal_cliente');
+      const emailPre   = urlParams.get('email');
+
+      // Convite direto para o Portal do Cliente (?portal_cliente=1&email=...)
+      if (portalCliP === '1') {
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+        setTimeout(() => {
+          abrirConsultaGarantia();
+          if (emailPre) {
+            const eL = document.getElementById('pcli-login-email');
+            const eC = document.getElementById('pcli-cad-email');
+            const eR = document.getElementById('pcli-rst-email');
+            if (eL) eL.value = emailPre;
+            if (eC) eC.value = emailPre;
+            if (eR) eR.value = emailPre;
+            trocarAbaLoginCliente('cadastro');
+          }
+        }, 220);
+        return;
+      }
 
       // Acesso público direto à Nota Fiscal pelo cliente (?nf=OS-2026-XXX)
       if (nfParam) {
