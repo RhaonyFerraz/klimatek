@@ -549,6 +549,127 @@ export default {
       }
     }
 
+    // ==================== ASSISTENTE IA EXCLUSIVO DA GERÊNCIA (API 100% SEPARADA) ====================
+    if (url.pathname === '/api/ai/gerencia/status' && request.method === 'GET') {
+      const k = String((env && env.AI_GERENCIA_API_KEY) || '').trim();
+      const provider = !k ? 'none'
+        : k.startsWith('gsk_') ? 'groq'
+        : k.startsWith('sk-or-') ? 'openrouter'
+        : k.startsWith('sk-') ? 'openai'
+        : 'gemini';
+      return Response.json(
+        { configured: Boolean(k), dedicatedKey: Boolean(k), provider },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    if (url.pathname === '/api/ai/gerencia' && request.method === 'POST') {
+      const apiKey = String((env && env.AI_GERENCIA_API_KEY) || '').trim();
+      if (!apiKey) {
+        return Response.json({
+          ok: false,
+          notConfigured: true,
+          error: 'A API exclusiva da Gerência (AI_GERENCIA_API_KEY) ainda não foi conectada.'
+        }, { status: 503 });
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 });
+      }
+
+      const pergunta = String(body.pergunta || '').trim().slice(0, 1500);
+      const contextoGerencia = body.contextoGerencia || {};
+      const historico = Array.isArray(body.historico) ? body.historico.slice(-8) : [];
+      if (!pergunta) {
+        return Response.json({ ok: false, error: 'Pergunta vazia.' }, { status: 400 });
+      }
+
+      const systemPromptGer =
+        `Você é a IA Executiva da Diretoria da KLIMATEK Climatização & Sistemas HVAC (CNPJ 26.265.129/0001-15 — Gerente Geral: Rhaony Moura Ferraz).\n` +
+        `ESPECIALIDADE E ESCOPO TOTAL DO PORTAL DO GERENTE:\n` +
+        `1. Você tem visão 360° de TODAS as abas do ERP no JSON abaixo: Ordens de Serviço (O.S., semáforo de pagamento vermelho/verde, em trajeto, NFs pendentes), Escalação & Agenda da Equipe, Laudos PMOC, CRM & Clientes (leads, ativos, Radar de Retorno 6 meses / 1 ano), Contratos PMOC recorrentes, Estoque (itens em alerta/baixo), Financeiro & Orçamentos (receitas pagas, a receber, despesas, lucro, propostas abertas/aprovadas) e Equipe.\n` +
+        `2. Use EXCLUSIVAMENTE os números, nomes, datas e registros reais do JSON abaixo. NUNCA invente valores, clientes, O.S. ou indicadores que não constem no JSON.\n` +
+        `3. Dê respostas executivas, claras, estratégicas e acionáveis em português do Brasil: use tópicos curtos, valores em R$ formatados, destaque gargalos (ex.: pagamentos pendentes, NFs sem anexo, estoque crítico, clientes prontos para retorno, O.S. urgentes) e sugira próximos passos práticos quando útil.\n` +
+        `4. TOM DE CONVERSA: O chat já exibiu uma saudação inicial. NÃO comece suas respostas com "Olá", "Oi", "Tudo bem?" ou saudações repetitivas — vá direto aos dados e insights executivos.\n\n` +
+        `PAINEL 360° AO VIVO DO ERP KLIMATEK (EXCLUSIVO GERÊNCIA):\n${JSON.stringify(contextoGerencia)}`;
+
+      try {
+        const isOpenAICompat = apiKey.startsWith('gsk_') || apiKey.startsWith('sk-') || Boolean(env && env.AI_GERENCIA_URL);
+        if (isOpenAICompat) {
+          let endpoint = String((env && env.AI_GERENCIA_URL) || '').trim();
+          let model = String((env && env.AI_GERENCIA_MODEL) || '').trim();
+          let provider = 'openai';
+
+          if (apiKey.startsWith('gsk_')) {
+            endpoint = endpoint || 'https://api.groq.com/openai/v1/chat/completions';
+            model = model || 'llama-3.3-70b-versatile';
+            provider = 'groq';
+          } else if (apiKey.startsWith('sk-or-')) {
+            endpoint = endpoint || 'https://openrouter.ai/api/v1/chat/completions';
+            model = model || 'openai/gpt-4o-mini';
+            provider = 'openrouter';
+          } else {
+            endpoint = endpoint || 'https://api.openai.com/v1/chat/completions';
+            model = model || 'gpt-4o-mini';
+            provider = 'openai';
+          }
+
+          const messages = [{ role: 'system', content: systemPromptGer }];
+          historico.forEach(h => {
+            if (h && h.texto) {
+              messages.push({ role: h.role === 'bot' ? 'assistant' : 'user', content: String(h.texto).slice(0, 1000) });
+            }
+          });
+          messages.push({ role: 'user', content: pergunta });
+
+          const oRes = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 1000 })
+          });
+          const oData = await oRes.json();
+          const respTxt = oData?.choices?.[0]?.message?.content || '';
+          if (!oRes.ok || !respTxt) {
+            return Response.json({ ok: false, error: oData?.error?.message || `Erro na API ${provider} (Gerência).` }, { status: 502 });
+          }
+          return Response.json({ ok: true, resposta: respTxt.trim(), provider, dedicatedKey: true });
+        }
+
+        // Google Gemini (chaves AIza... ou AQ....)
+        const contents = [];
+        historico.forEach(h => {
+          if (h && h.texto) {
+            contents.push({
+              role: h.role === 'bot' ? 'model' : 'user',
+              parts: [{ text: String(h.texto).slice(0, 1000) }]
+            });
+          }
+        });
+        contents.push({ role: 'user', parts: [{ text: pergunta }] });
+
+        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPromptGer }] },
+            contents,
+            generationConfig: { temperature: 0.3, maxOutputTokens: 1000 }
+          })
+        });
+        const gData = await gRes.json();
+        const respTxt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (!gRes.ok || !respTxt) {
+          return Response.json({ ok: false, error: gData?.error?.message || 'Erro na API Gemini (Gerência).' }, { status: 502 });
+        }
+        return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'gemini', dedicatedKey: true });
+      } catch (err) {
+        return Response.json({ ok: false, error: 'Falha de comunicação com a IA da Gerência.' }, { status: 502 });
+      }
+    }
+
     // Serve static assets for all other routes
     return env.ASSETS.fetch(request);
   }

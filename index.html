@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=56" />
+  <link rel="stylesheet" href="css/style.css?v=57" />
 </head>
 <body>
 
@@ -1033,6 +1033,9 @@
         <button class="portal-tab-btn" id="tab-btn-dashboard" onclick="trocarAbaPortal('dashboard')" style="display:none;">
           <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> <span>Dashboard</span>
         </button>
+        <button class="portal-tab-btn" id="tab-btn-bot-gerencia" onclick="trocarAbaPortal('bot-gerencia')" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2V6a4 4 0 0 1 4-4z"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg> <span>IA Gerencial</span> <span class="tab-badge-gerencia">360°</span>
+        </button>
         <button class="portal-tab-btn" id="tab-btn-equipe" onclick="trocarAbaPortal('equipe')" style="display:none;">
           <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> <span>Equipe &amp; Backup</span>
         </button>
@@ -1052,6 +1055,39 @@
 
       <!-- ÁREA PRINCIPAL DO SISTEMA (FULL-SCREEN WORKSPACE) -->
       <div class="portal-workspace">
+      <!-- ================= ABA EXCLUSIVA DA GERÊNCIA: IA EXECUTIVA 360° ================= -->
+      <div class="portal-tab-content" id="tab-content-bot-gerencia">
+        <div class="bot-tec-shell bot-ger-shell">
+          <div class="bot-tec-header bot-ger-header">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="bot-tec-avatar bot-ger-avatar">👑</div>
+              <div>
+                <h3 style="margin:0;font-family:var(--font-heading);font-size:1.05rem;color:#ffffff;">IA Executiva da Gerência — <span id="bot-ger-nome-titulo">Diretoria</span></h3>
+                <div style="font-size:0.74rem;color:#fde68a;margin-top:2px;">🔒 Exclusivo da Gerência • Visão 360°: O.S., Escalação, CRM, PMOC, Estoque, Financeiro e Equipe</div>
+              </div>
+            </div>
+            <button type="button" class="bot-tec-reset-btn" onclick="reiniciarChatBotGerencia()">🔄 Nova Análise</button>
+          </div>
+
+          <div id="bot-ger-resumo-strip" class="bot-ger-resumo-strip"></div>
+
+          <div class="bot-tec-chips">
+            <button type="button" class="bot-tec-chip bot-ger-chip" onclick="enviarPerguntaBotGerencia('Me dê um resumo executivo completo da empresa hoje: O.S., equipe em campo, financeiro e alertas prioritários.')">📊 Resumo Geral do Dia</button>
+            <button type="button" class="bot-tec-chip bot-ger-chip" onclick="enviarPerguntaBotGerencia('Como está o Financeiro agora? Liste receitas pagas, valores a receber, O.S. aguardando pagamento e orçamentos abertos.')">💰 Financeiro &amp; Cobranças</button>
+            <button type="button" class="bot-tec-chip bot-ger-chip" onclick="enviarPerguntaBotGerencia('Como está a escalação da equipe e a carga de O.S. de cada técnico hoje e nos próximos dias?')">👷 Escalação &amp; Equipe</button>
+            <button type="button" class="bot-tec-chip bot-ger-chip" onclick="enviarPerguntaBotGerencia('Quais O.S. estão com Nota Fiscal (NF) pendente e quais itens do Estoque estão em nível crítico ou baixo?')">🧾 NFs &amp; Estoque Baixo</button>
+            <button type="button" class="bot-tec-chip bot-ger-chip" onclick="enviarPerguntaBotGerencia('Como está nosso CRM, leads recentes, contratos PMOC ativos e clientes prontos para retorno de manutenção?')">🔁 CRM, PMOC &amp; Retornos</button>
+          </div>
+
+          <div id="bot-ger-mensagens" class="bot-tec-mensagens"></div>
+
+          <form class="bot-tec-form" onsubmit="event.preventDefault(); enviarPerguntaBotGerencia();">
+            <input type="text" id="bot-ger-input" placeholder="Pergunte qualquer coisa sobre O.S., Financeiro, CRM, Estoque, PMOC, Escalação ou Equipe..." autocomplete="off" />
+            <button type="submit" id="bot-ger-btn-enviar" class="bot-ger-send-btn">Analisar ➤</button>
+          </form>
+        </div>
+      </div>
+
       <!-- ================= ABA EXCLUSIVA DOS TÉCNICOS: ASSISTENTE IA DE CAMPO ================= -->
       <div class="portal-tab-content" id="tab-content-bot-tecnico">
         <div class="bot-tec-shell">
@@ -3746,6 +3782,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=56"></script>
+  <script src="js/app.js?v=57"></script>
 </body>
 </html>

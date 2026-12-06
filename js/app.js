@@ -653,6 +653,10 @@
         alert('🔒 O Assistente IA de Campo é exclusivo para os Técnicos.');
         return;
       }
+      if (aba === 'bot-gerencia' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente')) {
+        alert('🔒 A IA Executiva 360° é exclusiva da Gerência.');
+        return;
+      }
       fecharMenuPortalMobile();
       const nomesAbas = {
         'os': 'Ordens de Serviço',
@@ -666,6 +670,7 @@
         'estoque': 'Estoque',
         'financeiro': 'Financeiro & Orç.',
         'dashboard': 'Dashboard',
+        'bot-gerencia': 'IA Gerencial 360°',
         'equipe': 'Equipe & Nuvem'
       };
       const titMob = document.getElementById('portal-mobile-aba-atual');
@@ -701,6 +706,8 @@
         setTimeout(inicializarCanvasAssinatura, 80);
       } else if (aba === 'bot-tecnico') {
         if (typeof inicializarBotTecnico === 'function') inicializarBotTecnico();
+      } else if (aba === 'bot-gerencia') {
+        if (typeof inicializarBotGerencia === 'function') inicializarBotGerencia();
       }
     }
 
@@ -793,6 +800,8 @@
         document.getElementById('tab-btn-estoque').style.display = 'inline-flex';
         document.getElementById('tab-btn-financeiro').style.display = 'inline-flex';
         document.getElementById('tab-btn-dashboard').style.display = 'inline-flex';
+        const btnBotGerG = document.getElementById('tab-btn-bot-gerencia');
+        if (btnBotGerG) btnBotGerG.style.display = 'inline-flex';
         document.getElementById('tab-btn-equipe').style.display = 'inline-flex';
         const lblDir = document.getElementById('sidebar-lbl-diretoria');
         if (lblDir) lblDir.style.display = '';
@@ -814,6 +823,8 @@
         document.getElementById('tab-btn-estoque').style.display = 'none';
         document.getElementById('tab-btn-financeiro').style.display = 'none';
         document.getElementById('tab-btn-dashboard').style.display = 'none';
+        const btnBotGerT = document.getElementById('tab-btn-bot-gerencia');
+        if (btnBotGerT) btnBotGerT.style.display = 'none';
         document.getElementById('tab-btn-equipe').style.display = 'none';
         const lblDir = document.getElementById('sidebar-lbl-diretoria');
         if (lblDir) lblDir.style.display = 'none';
@@ -894,6 +905,7 @@
     function fazerLogout() {
       tecnicoLogado = null;
       if (typeof resetarEstadoBotTecnico === 'function') resetarEstadoBotTecnico();
+      if (typeof resetarEstadoBotGerencia === 'function') resetarEstadoBotGerencia();
       if (typeof desativarModoPWA === 'function') desativarModoPWA();
       fecharModal('modal-portal');
     }
@@ -12014,6 +12026,263 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       } catch (err) {
         if (typingEl) typingEl.remove();
         adicionarMensagemBotTecnico('bot', '⚠️ Sem conexão com o servidor da IA. Verifique sua internet e tente novamente.', false);
+      } finally {
+        if (btn) btn.disabled = false;
+        if (inp) inp.focus();
+      }
+    }
+
+    /* ================= IA EXECUTIVA EXCLUSIVA DA GERÊNCIA (API /api/ai/gerencia) ================= */
+    let botGerenciaHistorico = [];
+
+    function resetarEstadoBotGerencia() {
+      botGerenciaHistorico = [];
+      const box = document.getElementById('bot-ger-mensagens');
+      if (box) box.innerHTML = '';
+    }
+
+    function montarContextoBotGerencia() {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return null;
+      const hojeISO = obterHojeISO();
+      const agora = new Date();
+      const diasSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+
+      const listaOS = typeof obterListaOS === 'function' ? obterListaOS() : [];
+      const listaCRM = typeof obterListaCRM === 'function' ? obterListaCRM() : [];
+      const listaFin = typeof obterListaFinanceiro === 'function' ? obterListaFinanceiro() : [];
+      const listaOrc = typeof obterListaOrcamentos === 'function' ? obterListaOrcamentos() : [];
+      const listaContratos = typeof obterListaContratosPMOC === 'function' ? obterListaContratosPMOC() : [];
+      const listaEstoque = typeof obterListaEstoque === 'function' ? obterListaEstoque() : [];
+      const listaEquipe = typeof obterListaTecnicos === 'function' ? obterListaTecnicos() : [];
+
+      // 1. O.S. & Escalação
+      const osAbertas = listaOS.filter(o => o.status === 'aberto');
+      const osAndamento = listaOS.filter(o => o.status === 'em_andamento');
+      const osFinalizadas = listaOS.filter(o => o.status === 'finalizado');
+      const osHoje = listaOS.filter(o => (o.dataAgendada || '') === hojeISO);
+      const osUrgentes = listaOS.filter(o => o.status !== 'finalizado' && o.prioridade === 'urgente');
+      const osEmTrajeto = listaOS.filter(o => o.status !== 'finalizado' && o.emTrajeto && !o.gpsEntrada);
+      const osAguardandoPgto = listaOS.filter(o => o.origemOrcamentoId && !o.pagamentoConfirmado && o.pagamentoStatus !== 'pago');
+      const osNFPendente = listaOS.filter(o => o.emitirNF === 'sim' && !o.nfAnexoData && !o.nfAnexoUrl);
+
+      const cargaPorTecnico = {};
+      listaOS.filter(o => o.status !== 'finalizado').forEach(o => {
+        const t = o.tecnico || o.tecnicoId || 'Sem técnico';
+        cargaPorTecnico[t] = (cargaPorTecnico[t] || 0) + 1;
+      });
+
+      // 2. Financeiro & Orçamentos
+      const recPagas = listaFin.filter(f => f.tipo === 'receita' && f.status === 'pago').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const recPendentes = listaFin.filter(f => f.tipo === 'receita' && f.status !== 'pago').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const despesasTot = listaFin.filter(f => f.tipo === 'despesa').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const orcAbertos = listaOrc.filter(o => o.status !== 'aprovado' && o.status !== 'recusado');
+      const orcAprovados = listaOrc.filter(o => o.status === 'aprovado');
+
+      // 3. CRM & Radar de Retorno
+      const crmPorEstagio = {};
+      listaCRM.forEach(c => {
+        const st = c.estagio || c.status || 'lead';
+        crmPorEstagio[st] = (crmPorEstagio[st] || 0) + 1;
+      });
+      const retornoElegiveis = [];
+      listaOS.filter(o => o.status === 'finalizado').forEach(o => {
+        const refDt = o.dataFinalizacao || o.dataAgendada || '';
+        if (!refDt) return;
+        const d = new Date(refDt.length === 10 ? refDt + 'T12:00:00' : refDt);
+        if (isNaN(d.getTime())) return;
+        const dias = Math.floor((Date.now() - d.getTime()) / 86400000);
+        if (dias >= 150) {
+          retornoElegiveis.push({ cliente: o.cliente, servico: o.servico || '', diasSemManutencao: dias, osId: o.id });
+        }
+      });
+
+      // 4. Contratos PMOC
+      const contratosAtivos = listaContratos.filter(c => c.status !== 'cancelado' && c.status !== 'inativo');
+      const mrrContratos = contratosAtivos.reduce((s, c) => s + Number(c.valorMensal || c.valor || 0), 0);
+
+      // 5. Estoque
+      const estoqueBaixo = listaEstoque.filter(i => Number(i.qtd || i.quantidade || 0) <= Number(i.min || i.minimo || 2));
+
+      return {
+        gerente: tecnicoLogado.nome || 'Gerência',
+        dataAtual: {
+          iso: hojeISO,
+          formatada: agora.toLocaleDateString('pt-BR'),
+          diaSemana: diasSemana[agora.getDay()],
+          hora: agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+        },
+        resumoExecutivo: {
+          osTotal: listaOS.length,
+          osAbertas: osAbertas.length,
+          osEmAndamento: osAndamento.length,
+          osFinalizadas: osFinalizadas.length,
+          osHoje: osHoje.length,
+          osUrgentes: osUrgentes.length,
+          osEmTrajeto: osEmTrajeto.length,
+          osAguardandoPagamento: osAguardandoPgto.length,
+          osNFPendente: osNFPendente.length,
+          receitasPagas: Number(recPagas.toFixed(2)),
+          receitasPendentes: Number(recPendentes.toFixed(2)),
+          despesasTotal: Number(despesasTot.toFixed(2)),
+          saldoLiquido: Number((recPagas - despesasTot).toFixed(2)),
+          orcamentosAbertos: orcAbertos.length,
+          orcamentosAprovados: orcAprovados.length,
+          crmTotal: listaCRM.length,
+          crmPorEstagio,
+          clientesRadarRetorno: retornoElegiveis.length,
+          contratosPMOCAtivos: contratosAtivos.length,
+          receitaMensalContratosPMOC: Number(mrrContratos.toFixed(2)),
+          estoqueTotalItens: listaEstoque.length,
+          estoqueItensCriticos: estoqueBaixo.length,
+          equipeTotal: listaEquipe.length
+        },
+        cargaPorTecnico,
+        osAtivasEProximas: listaOS.filter(o => o.status !== 'finalizado').slice(0, 30).map(o => ({
+          id: o.id,
+          cliente: o.cliente,
+          tecnico: o.tecnico || o.tecnicoId || 'Não atribuído',
+          data: o.dataAgendada || '',
+          hora: o.horaAgendada || '',
+          status: o.status,
+          prioridade: o.prioridade || 'normal',
+          servico: o.servico || '',
+          emTrajeto: Boolean(o.emTrajeto),
+          pagamentoConfirmado: Boolean(o.pagamentoConfirmado || o.pagamentoStatus === 'pago'),
+          origemOrcamento: o.origemOrcamentoId || '',
+          emitirNF: o.emitirNF || 'nao',
+          nfAnexada: Boolean(o.nfAnexoData || o.nfAnexoUrl),
+          obsOrcamento: o.obsOrcamento || ''
+        })),
+        osAguardandoPagamentoDetalhes: osAguardandoPgto.slice(0, 15).map(o => ({
+          id: o.id, cliente: o.cliente, orcamento: o.origemOrcamentoId || '', data: o.dataAgendada || ''
+        })),
+        osNFPendenteDetalhes: osNFPendente.slice(0, 15).map(o => ({
+          id: o.id, cliente: o.cliente, data: o.dataAgendada || '', status: o.status
+        })),
+        financeiroPendentes: listaFin.filter(f => f.status !== 'pago').slice(0, 20).map(f => ({
+          desc: f.desc || f.descricao || '', cliente: f.cliente || '', tipo: f.tipo, valor: Number(f.valor || 0), data: f.data || ''
+        })),
+        orcamentosRecentes: listaOrc.slice(0, 15).map(o => ({
+          id: o.id || '', cliente: o.cliente || '', valor: Number(o.total || o.valor || 0), status: o.status || 'aberto', data: o.data || ''
+        })),
+        crmRecentes: listaCRM.slice(0, 20).map(c => ({
+          nome: c.nome || '', estagio: c.estagio || c.status || '', origem: c.origem || '', tipo: c.tipo || ''
+        })),
+        radarRetornoLista: retornoElegiveis.slice(0, 15),
+        contratosPMOCLista: contratosAtivos.slice(0, 15).map(c => ({
+          cliente: c.cliente || '', plano: c.plano || c.periodicidade || '', valorMensal: Number(c.valorMensal || c.valor || 0), vencimento: c.vencimento || ''
+        })),
+        estoqueCriticoLista: estoqueBaixo.slice(0, 20).map(i => ({
+          item: i.nome || i.item || '', qtd: Number(i.qtd || i.quantidade || 0), min: Number(i.min || i.minimo || 0), unidade: i.unidade || 'un'
+        })),
+        equipeLista: listaEquipe.map(t => ({
+          nome: t.nome || '', cargo: t.cargo || '', titulo: t.titulo || ''
+        }))
+      };
+    }
+
+    function adicionarMensagemBotGerencia(role, texto, isTemp) {
+      const box = document.getElementById('bot-ger-mensagens');
+      if (!box) return null;
+      const div = document.createElement('div');
+      div.className = 'bot-tec-msg ' + (role === 'user' ? 'user' : 'bot');
+      if (isTemp) div.dataset.temp = '1';
+      div.textContent = texto;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    function inicializarBotGerencia() {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const ctx = montarContextoBotGerencia();
+      if (!ctx) return;
+
+      const tit = document.getElementById('bot-ger-nome-titulo');
+      if (tit) tit.textContent = ctx.gerente || 'Diretoria';
+
+      const r = ctx.resumoExecutivo;
+      const strip = document.getElementById('bot-ger-resumo-strip');
+      if (strip) {
+        strip.innerHTML = `
+          <div class="bot-tec-kpi">
+            <div class="bot-tec-kpi-lbl">📋 O.S. Ativas</div>
+            <div class="bot-tec-kpi-val">${r.osAbertas + r.osEmAndamento} ativa(s) • ${r.osHoje} hoje</div>
+          </div>
+          <div class="bot-tec-kpi">
+            <div class="bot-tec-kpi-lbl">💰 Financeiro</div>
+            <div class="bot-tec-kpi-val">A receber: ${formatarMoedaBR(r.receitasPendentes)}</div>
+          </div>
+          <div class="bot-tec-kpi">
+            <div class="bot-tec-kpi-lbl">🧾 Alertas NF &amp; Estoque</div>
+            <div class="bot-tec-kpi-val">${r.osNFPendente} NF(s) • ${r.estoqueItensCriticos} estoque</div>
+          </div>
+          <div class="bot-tec-kpi">
+            <div class="bot-tec-kpi-lbl">👥 CRM &amp; PMOC</div>
+            <div class="bot-tec-kpi-val">${r.crmTotal} CRM • ${r.contratosPMOCAtivos} contrato(s)</div>
+          </div>
+        `;
+      }
+
+      const box = document.getElementById('bot-ger-mensagens');
+      if (box && box.children.length === 0) {
+        const saudacao =
+          `Painel Executivo 360° pronto, ${ctx.gerente}!\n\n` +
+          `• O.S.: ${r.osAbertas} abertas, ${r.osEmAndamento} em andamento (${r.osUrgentes} urgentes, ${r.osAguardandoPagamento} aguardando pagamento).\n` +
+          `• Financeiro: ${formatarMoedaBR(r.receitasPagas)} recebido | ${formatarMoedaBR(r.receitasPendentes)} a receber.\n` +
+          `• Alertas: ${r.osNFPendente} NF(s) pendente(s), ${r.estoqueItensCriticos} item(ns) com estoque baixo e ${r.clientesRadarRetorno} cliente(s) no Radar de Retorno.\n\n` +
+          `Pergunte sobre qualquer aba do sistema (O.S., Escalação, CRM, Contratos PMOC, Estoque, Financeiro ou Equipe)!`;
+        adicionarMensagemBotGerencia('bot', saudacao, false);
+      }
+    }
+
+    function reiniciarChatBotGerencia() {
+      resetarEstadoBotGerencia();
+      inicializarBotGerencia();
+    }
+
+    async function enviarPerguntaBotGerencia(textoForcado) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const inp = document.getElementById('bot-ger-input');
+      const btn = document.getElementById('bot-ger-btn-enviar');
+      const pergunta = String(textoForcado || (inp ? inp.value : '') || '').trim();
+      if (!pergunta) return;
+      if (inp && !textoForcado) inp.value = '';
+
+      adicionarMensagemBotGerencia('user', pergunta, false);
+      const typingEl = adicionarMensagemBotGerencia('bot', '⏳ Analisando dados 360° do ERP...', true);
+      if (btn) btn.disabled = true;
+
+      try {
+        const contextoGerencia = montarContextoBotGerencia();
+        const res = await fetch('/api/ai/gerencia', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pergunta,
+            contextoGerencia,
+            historico: botGerenciaHistorico.slice(-8)
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (typingEl) typingEl.remove();
+
+        if (!res.ok || !data.ok) {
+          const msgErr = data.notConfigured
+            ? '⚙️ A API exclusiva da Gerência (AI_GERENCIA_API_KEY) ainda não foi configurada.'
+            : ('⚠️ Não consegui concluir a análise agora: ' + (data.error || 'erro de conexão.'));
+          adicionarMensagemBotGerencia('bot', msgErr, false);
+          return;
+        }
+
+        const resp = String(data.resposta || '').trim();
+        adicionarMensagemBotGerencia('bot', resp, false);
+        botGerenciaHistorico.push({ role: 'user', texto: pergunta });
+        botGerenciaHistorico.push({ role: 'bot', texto: resp });
+        if (botGerenciaHistorico.length > 16) botGerenciaHistorico = botGerenciaHistorico.slice(-16);
+      } catch (err) {
+        if (typingEl) typingEl.remove();
+        adicionarMensagemBotGerencia('bot', '⚠️ Sem conexão com o servidor da IA Gerencial. Tente novamente.', false);
       } finally {
         if (btn) btn.disabled = false;
         if (inp) inp.focus();
