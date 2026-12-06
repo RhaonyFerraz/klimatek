@@ -3201,6 +3201,15 @@
             }
           } catch (e) {}
 
+          // Salva também na VPS Hostinger 100 GB via proxy seguro
+          try {
+            fetch(`/api/vps/db/nf_arquivo_${chaveId}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(pacoteNF)
+            }).catch(() => {});
+          } catch (e) {}
+
           // Também salva cópia local se couber no localStorage
           try { localStorage.setItem(`klimatek_nf_${chaveId}`, JSON.stringify(pacoteNF)); } catch (e) {}
 
@@ -6451,6 +6460,14 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         if (res.ok) {
           cloudUltimaSinc = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }
+        // Espelha automaticamente toda coleção nos 100 GB NVMe da VPS Hostinger
+        if (/^[a-zA-Z0-9_-]+$/.test(String(chave || ''))) {
+          fetch(`/api/vps/db/${encodeURIComponent(chave)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dados)
+          }).catch(() => {});
+        }
       } catch (err) {
         console.warn('Falha ao enviar para nuvem (salvo localmente):', err);
       } finally {
@@ -7828,10 +7845,24 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     }
 
     async function enviarFotoParaVPSSeAtivo(dataUrl, slot) {
+      const osRef = document.getElementById('l-os')?.value || ('slot' + slot);
+      // 1. Envia automaticamente para os 100 GB NVMe da VPS Hostinger (proxy seguro /api/vps/upload-foto)
+      try {
+        const resProxy = await fetch('/api/vps/upload-foto', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl, laudo: osRef })
+        });
+        if (resProxy.ok) {
+          const jsonP = await resProxy.json();
+          if (jsonP && jsonP.ok && jsonP.url) return jsonP.url;
+        }
+      } catch (e) {}
+
+      // 2. Fallback: configuração manual de VPS se existir
       const cfg = obterConfigServidorFotos();
       if (!cfg || !cfg.url) return dataUrl;
       try {
-        const osRef = document.getElementById('l-os')?.value || ('slot' + slot);
         const res = await fetch(`${cfg.url}/api/upload-foto`, {
           method: 'POST',
           headers: {
@@ -7852,7 +7883,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     function carregarFotoLaudo(slot, inputEl) {
       const file = inputEl.files?.[0];
       if (!file) return;
-      const temVPS = !!obterConfigServidorFotos();
+      const temVPS = true;
       const reader = new FileReader();
       reader.onload = function(ev) {
         const img = new Image();
