@@ -7659,7 +7659,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         `- Código: ${L.numLaudo}\n` +
         `- Garantia válida até: ${L.dataFimFmt || 'Conforme laudo'} (${L.garantiaDias || 90} dias)\n` +
         `${blocoPrivacidade}\n` +
-        `*Acesse seu laudo digital completo (fotos Antes x Depois e garantia):*\n` +
+        `*Acesse e baixe seu laudo digital completo em PDF (fotos Antes x Depois e garantia):*\n` +
         `${L.urlConsulta}\n\n` +
         `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\nCanal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
 

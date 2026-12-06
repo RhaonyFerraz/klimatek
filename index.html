@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=43" />
+  <link rel="stylesheet" href="css/style.css?v=44" />
 </head>
 <body>
 
@@ -2842,6 +2842,12 @@
 
       <div id="view-privacidade-bar" style="margin:12px 0;"></div>
 
+      <div style="margin:0 0 14px;">
+        <button type="button" class="btn-emitir" style="width:100%;justify-content:center;padding:11px 16px;font-size:0.88rem;background:linear-gradient(135deg,#0284c7,#2563eb);" onclick="imprimirLaudoA4Visualizado()">
+          ⬇️ Baixar / Imprimir Laudo Completo em PDF
+        </button>
+      </div>
+
       <div class="cert-card-info">
         <h4>📋 Identificação do Documento</h4>
         <div class="cert-info-list">
@@ -2912,7 +2918,7 @@
             💬 Suporte no WhatsApp
           </button>
           <button class="btn-action-qr btn-action-doc" style="flex:1;" onclick="imprimirLaudoA4Visualizado()">
-            📄 Imprimir 2ª Via do Laudo PMOC
+            ⬇️ Baixar / Imprimir Laudo em PDF
           </button>
         </div>
       </div>
@@ -3518,6 +3524,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=43"></script>
+  <script src="js/app.js?v=44"></script>
 </body>
 </html>
