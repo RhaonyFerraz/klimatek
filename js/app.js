@@ -2853,8 +2853,8 @@
     }
 
     function capturarGPSParaOS(osId, tipo) {
-      const campoGps = tipo === 'checkin' ? 'checkinGps' : 'checkoutGps';
-      const campoSt  = tipo === 'checkin' ? 'checkinGpsStatus' : 'checkoutGpsStatus';
+      const campoGps = tipo === 'checkin' ? 'checkinGps' : (tipo === 'inicio' ? 'inicioGps' : 'checkoutGps');
+      const campoSt  = tipo === 'checkin' ? 'checkinGpsStatus' : (tipo === 'inicio' ? 'inicioGpsStatus' : 'checkoutGpsStatus');
 
       const atualizarOSGps = (dadosGps, statusStr) => {
         const lista = obterListaOS();
@@ -2874,25 +2874,40 @@
         return;
       }
 
+      const salvarPosicao = (pos) => {
+        const lat = Number(pos.coords.latitude).toFixed(6);
+        const lng = Number(pos.coords.longitude).toFixed(6);
+        const precisao = Math.round(pos.coords.accuracy || 0);
+        atualizarOSGps({
+          lat,
+          lng,
+          precisao,
+          mapaUrl: `https://www.google.com/maps?q=${lat},${lng}`,
+          hora: formatarHoraAtualBR()
+        }, 'ok');
+      };
+
       atualizarOSGps(null, 'capturando');
+
+      // 1ª tentativa: alta precisão (timeout generoso p/ permitir pop-up de permissão e GPS frio)
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = Number(pos.coords.latitude).toFixed(6);
-          const lng = Number(pos.coords.longitude).toFixed(6);
-          const precisao = Math.round(pos.coords.accuracy || 0);
-          atualizarOSGps({
-            lat,
-            lng,
-            precisao,
-            mapaUrl: `https://www.google.com/maps?q=${lat},${lng}`,
-            hora: formatarHoraAtualBR()
-          }, 'ok');
-        },
+        salvarPosicao,
         (err) => {
-          const motivo = err && err.code === 1 ? 'negado' : 'indisponivel';
-          atualizarOSGps(null, motivo);
+          if (err && err.code === 1) {
+            atualizarOSGps(null, 'negado');
+            return;
+          }
+          // 2ª tentativa automática: rede/Wi-Fi (muito mais rápida dentro de imóveis/prédios)
+          navigator.geolocation.getCurrentPosition(
+            salvarPosicao,
+            (err2) => {
+              const motivo = err2 && err2.code === 1 ? 'negado' : 'indisponivel';
+              atualizarOSGps(null, motivo);
+            },
+            { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+          );
         },
-        { enableHighAccuracy: true, timeout: 9000, maximumAge: 15000 }
+        { enableHighAccuracy: true, timeout: 18000, maximumAge: 30000 }
       );
     }
 
@@ -2900,20 +2915,20 @@
       const partes = [];
       if (os.checkinGps && os.checkinGps.mapaUrl) {
         const acc = os.checkinGps.precisao ? ` (±${os.checkinGps.precisao}m)` : '';
-        partes.push(`<a href="${os.checkinGps.mapaUrl}" target="_blank" rel="noopener" class="gps-map-pill in" title="Abrir localização exata da chegada no Google Maps (${os.checkinGps.lat}, ${os.checkinGps.lng})">📍 GPS Chegada${acc}</a>`);
+        partes.push(`<a href="${os.checkinGps.mapaUrl}" target="_blank" rel="noopener" class="gps-map-pill in" title="Abrir localização exata da entrada/chegada no Google Maps (${os.checkinGps.lat}, ${os.checkinGps.lng})">📍 GPS Entrada${acc}</a>`);
       } else if (os.checkinGpsStatus === 'capturando') {
-        partes.push(`<span class="gps-map-pill wait">📡 Capturando GPS...</span>`);
-      } else if (os.checkinGpsStatus === 'negado') {
-        partes.push(`<span class="gps-map-pill off" title="O navegador/celular não autorizou acesso à localização">⚠️ GPS negado</span>`);
-      } else if (os.checkinGpsStatus === 'indisponivel') {
-        partes.push(`<span class="gps-map-pill off">⚠️ Sem sinal GPS</span>`);
+        partes.push(`<span class="gps-map-pill wait">📡 Capturando GPS Entrada...</span>`);
+      } else if (os.checkinHora) {
+        partes.push(`<button type="button" class="gps-map-pill off" style="cursor:pointer;" onclick="capturarGPSParaOS('${os.id}','checkin')" title="Clique para capturar novamente o GPS da entrada">🔄 Capturar GPS Entrada</button>`);
       }
 
       if (os.checkoutGps && os.checkoutGps.mapaUrl) {
         const acc = os.checkoutGps.precisao ? ` (±${os.checkoutGps.precisao}m)` : '';
         partes.push(`<a href="${os.checkoutGps.mapaUrl}" target="_blank" rel="noopener" class="gps-map-pill out" title="Abrir localização exata da saída no Google Maps (${os.checkoutGps.lat}, ${os.checkoutGps.lng})">🏁 GPS Saída${acc}</a>`);
       } else if (os.checkoutGpsStatus === 'capturando') {
-        partes.push(`<span class="gps-map-pill wait">📡 GPS saída...</span>`);
+        partes.push(`<span class="gps-map-pill wait">📡 Capturando GPS Saída...</span>`);
+      } else if (os.checkoutHora) {
+        partes.push(`<button type="button" class="gps-map-pill off" style="cursor:pointer;" onclick="capturarGPSParaOS('${os.id}','checkout')" title="Clique para capturar novamente o GPS da saída">🔄 Capturar GPS Saída</button>`);
       }
       return partes.join('');
     }
@@ -3017,8 +3032,9 @@
       salvarListaOS(lista);
       renderizarQuadroOS();
 
-      // Quando muda para Em Andamento, SOMENTE o Gerente abre o aviso ao cliente (Técnico não vê o modal)
+      // Quando muda para Em Andamento, captura GPS do início do trajeto e (se Gerente) abre aviso ao cliente
       if (novoStatus === 'andamento' && statusAntigo !== 'andamento') {
+        capturarGPSParaOS(osId, 'inicio');
         if (usuarioPodeEnviarWhatsAppCliente()) {
           abrirModalNotificarCaminho(osId);
         }
@@ -3074,11 +3090,14 @@
       const inicioTxt = os.inicioAtendimentoEm || '';
       const chegadaTxt = formatarDataHoraISO(os.checkinISO, os.checkinHora);
       const terminoTxt = formatarDataHoraISO(os.checkoutISO, os.checkoutHora) || os.finalizadoEm || '';
+      const gpsInicioLink = (os.inicioGps && os.inicioGps.lat && os.inicioGps.lng)
+        ? `<a href="https://www.google.com/maps?q=${os.inicioGps.lat},${os.inicioGps.lng}" target="_blank" rel="noopener" style="margin-left:8px;font-size:0.72rem;font-weight:700;color:#0284c7;text-decoration:none;">📍 Ver GPS Início</a>`
+        : '';
       const gpsChegadaLink = (os.checkinGps && os.checkinGps.lat && os.checkinGps.lng)
-        ? `<a href="https://www.google.com/maps?q=${os.checkinGps.lat},${os.checkinGps.lng}" target="_blank" rel="noopener" style="margin-left:8px;font-size:0.72rem;font-weight:700;color:#0284c7;text-decoration:none;">📍 Ver GPS</a>`
+        ? `<a href="https://www.google.com/maps?q=${os.checkinGps.lat},${os.checkinGps.lng}" target="_blank" rel="noopener" style="margin-left:8px;font-size:0.72rem;font-weight:700;color:#0284c7;text-decoration:none;">📍 Ver GPS Entrada</a>`
         : '';
       const gpsSaidaLink = (os.checkoutGps && os.checkoutGps.lat && os.checkoutGps.lng)
-        ? `<a href="https://www.google.com/maps?q=${os.checkoutGps.lat},${os.checkoutGps.lng}" target="_blank" rel="noopener" style="margin-left:8px;font-size:0.72rem;font-weight:700;color:#0284c7;text-decoration:none;">📍 Ver GPS</a>`
+        ? `<a href="https://www.google.com/maps?q=${os.checkoutGps.lat},${os.checkoutGps.lng}" target="_blank" rel="noopener" style="margin-left:8px;font-size:0.72rem;font-weight:700;color:#0284c7;text-decoration:none;">📍 Ver GPS Saída</a>`
         : '';
 
       const linhaItem = (icone, titulo, valor, feito, extraHtml = '') => `
@@ -3097,8 +3116,8 @@
         body.innerHTML = `
           <div style="display:flex;flex-direction:column;gap:9px;">
             ${linhaItem('📋', 'O.S. Criada / Registrada', os.dataCriacao || (os.dataAgendada ? formatarDataBR(os.dataAgendada) : '—'), Boolean(os.dataCriacao || os.dataAgendada))}
-            ${linhaItem('▶', 'Início do Trajeto (Deslocamento)', inicioTxt + (os.inicioAtendimentoPor ? ` • por ${os.inicioAtendimentoPor}` : ''), Boolean(inicioTxt))}
-            ${linhaItem('📍', 'Chegada no Serviço (Check-in)', chegadaTxt, Boolean(chegadaTxt), gpsChegadaLink)}
+            ${linhaItem('▶', 'Início do Trajeto (Deslocamento)', inicioTxt + (os.inicioAtendimentoPor ? ` • por ${os.inicioAtendimentoPor}` : ''), Boolean(inicioTxt), gpsInicioLink)}
+            ${linhaItem('📍', 'Entrada / Chegada no Serviço (Check-in)', chegadaTxt, Boolean(chegadaTxt), gpsChegadaLink)}
             ${linhaItem('🏁', 'Término / Saída do Serviço', terminoTxt + (os.duracaoCampo ? ` • Duração: ${os.duracaoCampo}` : ''), Boolean(terminoTxt), gpsSaidaLink)}
           </div>
         `;
