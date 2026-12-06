@@ -1157,6 +1157,9 @@
                     <button type="button" class="btn-os-mini" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;" onclick="acionarUploadNFOS('${os.id}')" title="Substituir arquivo da Nota Fiscal">
                       🔄 Trocar NF
                     </button>
+                    <button type="button" class="btn-os-mini" style="background:#fee2e2;border:1px solid #fca5a5;color:#b91c1c;padding:5px 7px;" onclick="removerArquivoNFOS('${os.id}')" title="Remover arquivo da Nota Fiscal desta O.S.">
+                      🗑️
+                    </button>
                   ` : `
                     <button type="button" class="btn-os-mini" style="background:#ede9fe;border:1px solid #8b5cf6;color:#6d28d9;" onclick="acionarUploadNFOS('${os.id}')" title="Anexar arquivo PDF, XML ou imagem da Nota Fiscal enviada pelo contador">
                       📎 Anexar NF
@@ -3230,30 +3233,48 @@
         return;
       }
 
-      // Abre em nova aba ou baixa o arquivo (PDF/XML/Imagem)
-      try {
-        const resBlob = await fetch(pacote.dataUrl);
-        const blob = await resBlob.blob();
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        if ((pacote.tipo || '').includes('pdf') || (pacote.tipo || '').startsWith('image/')) {
-          a.target = '_blank';
-          a.rel = 'noopener';
-        } else {
-          a.download = pacote.nome || `NF-${osId}.xml`;
+      // Se for PDF ou imagem, abre visualizador limpo em nova aba (sem caixa "Salvar como")
+      const isPdf = (pacote.tipo || '').includes('pdf');
+      const isImg = (pacote.tipo || '').startsWith('image/');
+      if (isPdf || isImg) {
+        const w = window.open('', '_blank');
+        if (w) {
+          w.document.open();
+          w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NF ${osId} — ${pacote.nome || ''}</title><style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0f172a;font-family:Inter,sans-serif;color:#fff;min-height:100vh;display:flex;flex-direction:column}.bar{background:#0b1324;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b}.btn{background:#0284c7;color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px}</style></head><body><div class="bar"><strong>🧾 ${pacote.nome || 'Nota Fiscal'} (${osId})</strong><a class="btn" href="${pacote.dataUrl}" download="${pacote.nome || 'NF-' + osId}">⬇️ Baixar</a></div>${isPdf ? `<iframe src="${pacote.dataUrl}" style="flex:1;width:100%;border:none;min-height:90vh;background:#fff;"></iframe>` : `<div style="padding:20px;text-align:center;"><img src="${pacote.dataUrl}" style="max-width:100%;max-height:85vh;border-radius:10px;" /></div>`}</body></html>`);
+          w.document.close();
+          return;
         }
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-      } catch (e) {
-        const a = document.createElement('a');
-        a.href = pacote.dataUrl;
-        a.download = pacote.nome || `NF-${osId}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+      }
+
+      // Para XML ou fallback, faz download
+      const a = document.createElement('a');
+      a.href = pacote.dataUrl;
+      a.download = pacote.nome || `NF-${osId}.xml`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function removerArquivoNFOS(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      if (!confirm(`Remover o arquivo de Nota Fiscal anexado na O.S. ${osId}?`)) return;
+      const chaveId = String(osId).replace(/[^a-zA-Z0-9_-]/g, '_');
+      try { localStorage.removeItem(`klimatek_nf_${chaveId}`); } catch (e) {}
+      try {
+        const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+        if (cfg) {
+          await fetch(montarUrlEndpointNuvem(cfg, `nf_arquivos/${chaveId}`), { method: 'DELETE' });
+        }
+      } catch (e) {}
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (os) {
+        os.nfArquivoNome = '';
+        os.nfArquivoTipo = '';
+        os.nfArquivoEm = '';
+        os.nfArquivoNuvem = false;
+        salvarListaOS(lista);
+        renderizarQuadroOS();
       }
     }
 
