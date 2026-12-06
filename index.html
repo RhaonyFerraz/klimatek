@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=50" />
+  <link rel="stylesheet" href="css/style.css?v=51" />
 </head>
 <body>
 
@@ -1874,6 +1874,38 @@
 
         <!-- SUB-PAINEL 3: BANCO DE DADOS NA NUVEM (REALTIME MULTI-DISPOSITIVO) -->
         <div class="fin-panel" id="eq-panel-nuvem">
+          <!-- PAINEL AO VIVO DA VPS HOSTINGER 100 GB NVMe -->
+          <div id="vps-hostinger-live-panel" style="background:linear-gradient(135deg,#0b1324 0%,#0f1e3a 100%);color:#ffffff;border-radius:14px;padding:16px 18px;margin-bottom:16px;border:1px solid rgba(56,189,248,0.35);box-shadow:0 8px 24px rgba(15,23,42,0.12);">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+              <div>
+                <div style="font-family:var(--font-heading);font-size:0.95rem;font-weight:800;color:#ffffff;">💾 Servidor Dedicado Hostinger — 100 GB NVMe</div>
+                <div style="font-size:0.76rem;color:#94a3b8;margin-top:2px;">Endereço seguro: <strong style="color:#38bdf8;">https://fotos.klimatek.com.br</strong> • Backup diário automático (15 dias)</div>
+              </div>
+              <span id="vps-live-badge" style="padding:5px 11px;border-radius:999px;background:rgba(56,189,248,0.18);border:1px solid #38bdf8;color:#bae6fd;font-size:0.74rem;font-weight:800;">⏳ Verificando...</span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px;">
+              <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px;">
+                <div style="font-size:0.68rem;color:#94a3b8;text-transform:uppercase;font-weight:700;">🗂️ Coleções no Banco</div>
+                <div id="vps-stat-colecoes" style="font-family:var(--font-heading);font-size:1.3rem;font-weight:900;color:#38bdf8;margin-top:2px;">—</div>
+              </div>
+              <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px;">
+                <div style="font-size:0.68rem;color:#94a3b8;text-transform:uppercase;font-weight:700;">📸 Fotos nos 100 GB</div>
+                <div id="vps-stat-fotos" style="font-family:var(--font-heading);font-size:1.3rem;font-weight:900;color:#4ade80;margin-top:2px;">—</div>
+              </div>
+              <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px;">
+                <div style="font-size:0.68rem;color:#94a3b8;text-transform:uppercase;font-weight:700;">🛡️ Segurança &amp; Proxy</div>
+                <div id="vps-stat-auth" style="font-size:0.82rem;font-weight:800;color:#e2e8f0;margin-top:5px;">Verificando...</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="crm-action-btn" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.22);color:#ffffff;" onclick="atualizarPainelVPSHostinger()">🔄 Atualizar Status</button>
+              <button type="button" class="crm-action-btn" style="background:linear-gradient(135deg,#16a34a,#15803d);border:none;color:#ffffff;font-weight:800;" onclick="sincronizarTudoParaHostingerVPS(this)">☁️ Sincronizar Tudo Agora p/ Hostinger</button>
+              <button type="button" class="crm-action-btn" style="background:rgba(56,189,248,0.16);border-color:#38bdf8;color:#e0f2fe;font-weight:700;" onclick="restaurarDaHostingerVPS(this)">📥 Restaurar Banco da Hostinger</button>
+            </div>
+          </div>
+
           <div class="cloud-status-banner" id="cloud-status-banner">
             <div>
               <div id="cloud-status-titulo" style="font-weight:800;font-size:0.95rem;color:#0b1324;">💾 Modo Local (Apenas este dispositivo)</div>
@@ -3654,6 +3686,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=50"></script>
+  <script src="js/app.js?v=51"></script>
 </body>
 </html>

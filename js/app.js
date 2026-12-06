@@ -5973,6 +5973,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (sub === 'nuvem') {
         atualizarIndicadoresNuvem();
         if (typeof atualizarStatusServidorFotos === 'function') atualizarStatusServidorFotos();
+        if (typeof atualizarPainelVPSHostinger === 'function') atualizarPainelVPSHostinger();
       }
       if (sub === 'auditoria') renderizarLogAuditoria();
     }
@@ -6446,6 +6447,109 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const link = gerarLinkPareamentoNuvem(cfg);
       const msg = `👷 *KLIMATEK — Acesso ao Sistema na Nuvem*\n\nAbra este link no celular para conectar automaticamente ao nosso banco de dados em tempo real (O.S., CRM e Laudos):\n\n🔗 ${link}\n\nDepois é só entrar no *Portal Técnico* com seu login e senha!`;
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    /* ============================================================
+       PAINEL AO VIVO DA VPS HOSTINGER 100 GB NVMe (/api/vps/*)
+    ============================================================ */
+    async function atualizarPainelVPSHostinger() {
+      const badge = document.getElementById('vps-live-badge');
+      const elCol = document.getElementById('vps-stat-colecoes');
+      const elFot = document.getElementById('vps-stat-fotos');
+      const elAut = document.getElementById('vps-stat-auth');
+      if (badge) badge.textContent = '⏳ Verificando...';
+
+      try {
+        const res = await fetch('/api/vps/status', { cache: 'no-store' });
+        const data = await res.json();
+        if (res.ok && data && data.vpsOnline) {
+          if (badge) {
+            badge.textContent = '🟢 ONLINE • HTTPS Seguro';
+            badge.style.background = 'rgba(34,197,94,0.2)';
+            badge.style.borderColor = '#4ade80';
+            badge.style.color = '#bbf7d0';
+          }
+          if (elCol) elCol.textContent = `${data.health?.colecoesNoBanco ?? 0} coleções`;
+          if (elFot) elFot.textContent = `${data.health?.fotosArmazenadas ?? 0} fotos`;
+          if (elAut) elAut.textContent = data.configured ? '🔐 Chave Criptografada OK' : '⚠️ Chave não configurada';
+        } else {
+          if (badge) {
+            badge.textContent = '🔴 VPS Offline';
+            badge.style.background = 'rgba(239,68,68,0.2)';
+            badge.style.borderColor = '#f87171';
+            badge.style.color = '#fecaca';
+          }
+          if (elAut) elAut.textContent = 'Sem resposta da Hostinger';
+        }
+      } catch (e) {
+        if (badge) badge.textContent = '⚠️ Erro de conexão';
+      }
+    }
+
+    async function sincronizarTudoParaHostingerVPS(btnEl) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const orig = btnEl ? btnEl.textContent : '';
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Enviando p/ Hostinger...'; }
+      try {
+        const pacote = {
+          klimatek_os_db:         obterListaOS(),
+          klimatek_crm_db:        obterListaCRM(),
+          klimatek_laudos_db:     JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}'),
+          klimatek_orcamentos_db: obterListaOrcamentos(),
+          klimatek_financeiro_db: obterListaFinanceiro(),
+          klimatek_estoque_db:    typeof obterListaEstoque === 'function' ? obterListaEstoque() : [],
+          klimatek_contratos_db:  typeof obterListaContratos === 'function' ? obterListaContratos() : [],
+          klimatek_tecnicos_db:   obterListaTecnicos(),
+          klimatek_emergencias_db: typeof obterEmergencias === 'function' ? obterEmergencias() : [],
+          klimatek_avaliacoes_db:  typeof obterAvaliacoes === 'function' ? obterAvaliacoes() : [],
+          klimatek_auditoria_db:   JSON.parse(localStorage.getItem('klimatek_auditoria_db') || '[]'),
+          _ultimaAtualizacao:     new Date().toISOString()
+        };
+        const res = await fetch('/api/vps/db', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(pacote)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        await atualizarPainelVPSHostinger();
+        alert('✅ Todos os dados da KLIMATEK foram sincronizados com sucesso para os 100 GB NVMe da sua VPS Hostinger!');
+      } catch (err) {
+        alert('❌ Falha ao sincronizar com a Hostinger: ' + err.message);
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = orig; }
+      }
+    }
+
+    async function restaurarDaHostingerVPS(btnEl) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      if (!confirm('📥 Deseja puxar todos os dados salvos na VPS Hostinger para este dispositivo agora?')) return;
+      const orig = btnEl ? btnEl.textContent : '';
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Restaurando...'; }
+      try {
+        const res = await fetch('/api/vps/db', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const dados = await res.json();
+        if (!dados || typeof dados !== 'object') {
+          alert('O banco na Hostinger ainda está vazio.');
+          return;
+        }
+        cloudIgnorarPush = true;
+        ['klimatek_os_db','klimatek_crm_db','klimatek_laudos_db','klimatek_orcamentos_db','klimatek_financeiro_db','klimatek_estoque_db','klimatek_contratos_db','klimatek_tecnicos_db','klimatek_emergencias_db','klimatek_avaliacoes_db','klimatek_auditoria_db'].forEach(k => {
+          if (dados[k] !== undefined && dados[k] !== null) {
+            localStorage.setItem(k, JSON.stringify(dados[k]));
+          }
+        });
+        cloudIgnorarPush = false;
+        renderizarQuadroOS();
+        renderizarCRM();
+        renderizarModuloFinanceiro();
+        if (typeof renderizarDashboardGerencial === 'function') renderizarDashboardGerencial();
+        alert('✅ Dados restaurados da VPS Hostinger com sucesso!');
+      } catch (err) {
+        alert('❌ Falha ao restaurar da Hostinger: ' + err.message);
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = orig; }
+      }
     }
 
     async function enviarChaveNuvem(chave, dados) {
