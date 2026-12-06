@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=51" />
+  <link rel="stylesheet" href="css/style.css?v=52" />
 </head>
 <body>
 
@@ -960,25 +960,38 @@
 
       <div class="portal-header">
         <div class="portal-header-info">
-          <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek" class="modal-logo-img" /> <span style="font-family:var(--font-body);font-size:0.8rem;font-weight:400;color:var(--text-muted);">— Sistema Operacional</span></div>
-          <div class="tech-name-badge" id="tech-badge">👷 Técnico</div>
+          <button type="button" id="btn-portal-menu-mobile" class="portal-menu-hamburger" onclick="alternarMenuPortalMobile()" aria-label="Abrir menu do sistema">
+            ☰ <span>Menu</span>
+          </button>
+          <span id="portal-mobile-aba-atual" class="portal-mobile-aba-titulo">Ordens de Serviço</span>
+          <div class="modal-logo portal-desktop-only"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek" class="modal-logo-img" /> <span style="font-family:var(--font-body);font-size:0.8rem;font-weight:400;color:var(--text-muted);">— Sistema Operacional</span></div>
+          <div class="tech-name-badge portal-desktop-only" id="tech-badge">👷 Técnico</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button id="btn-instalar-pwa" class="crm-action-btn" style="display:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-color:transparent;font-size:0.76rem;box-shadow:0 4px 12px rgba(37,99,235,0.25);" onclick="instalarAppPWA()">
+        <div class="portal-header-actions-wrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="btn-instalar-pwa" class="crm-action-btn portal-desktop-only" style="display:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-color:transparent;font-size:0.76rem;box-shadow:0 4px 12px rgba(37,99,235,0.25);" onclick="instalarAppPWA()">
             📲 Instalar App
           </button>
           <button id="btn-status-nuvem" class="cloud-pill" title="Status do Banco de Dados na Nuvem" onclick="abrirDiretoNuvem()">
             💾 Modo Local
           </button>
-          <button id="btn-atalho-backup" class="crm-action-btn" style="display:none;background:#f0f9ff;border-color:#7dd3fc;color:#0369a1;font-size:0.78rem;" onclick="abrirDiretoBackupExcel()">
+          <button id="btn-atalho-backup" class="crm-action-btn portal-desktop-only" style="display:none;background:#f0f9ff;border-color:#7dd3fc;color:#0369a1;font-size:0.78rem;" onclick="abrirDiretoBackupExcel()">
             📊 Excel & Backup
           </button>
           <button class="btn-logout" onclick="fazerLogout()">Sair ↩</button>
         </div>
       </div>
 
-      <!-- ABAS DO SISTEMA (SIDEBAR ENTERPRISE) -->
-      <div class="portal-tabs">
+      <div id="portal-drawer-backdrop" class="portal-drawer-backdrop" onclick="fecharMenuPortalMobile()"></div>
+
+      <!-- ABAS DO SISTEMA (SIDEBAR ENTERPRISE / DRAWER EM TELAS MENORES) -->
+      <div class="portal-tabs" id="portal-sidebar-drawer">
+        <div class="portal-drawer-mobile-head">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek" style="height:26px;width:auto;" />
+            <span style="font-family:var(--font-heading);font-size:0.75rem;font-weight:800;color:#ffffff;letter-spacing:0.06em;">MENU ERP</span>
+          </div>
+          <button type="button" onclick="fecharMenuPortalMobile()" style="width:30px;height:30px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:0.9rem;cursor:pointer;">✕</button>
+        </div>
         <div class="sidebar-group-label">Operação de Campo</div>
         <button class="portal-tab-btn active" id="tab-btn-os" onclick="trocarAbaPortal('os')">
           <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="m9 14 2 2 4-4"/></svg> <span>Ordens de Serviço</span> <span class="tab-badge-count" id="badge-os-pendentes">0</span>
@@ -3686,6 +3699,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=51"></script>
+  <script src="js/app.js?v=52"></script>
 </body>
 </html>

@@ -629,12 +629,42 @@
       if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_os_db', lista);
     }
 
+    function alternarMenuPortalMobile() {
+      const drw = document.getElementById('portal-sidebar-drawer');
+      const bg  = document.getElementById('portal-drawer-backdrop');
+      if (!drw) return;
+      const abrir = !drw.classList.contains('drawer-open');
+      drw.classList.toggle('drawer-open', abrir);
+      if (bg) bg.classList.toggle('open', abrir);
+    }
+
+    function fecharMenuPortalMobile() {
+      document.getElementById('portal-sidebar-drawer')?.classList.remove('drawer-open');
+      document.getElementById('portal-drawer-backdrop')?.classList.remove('open');
+    }
+
     /* ================= NAVEGAÇÃO DE ABAS ================= */
     function trocarAbaPortal(aba) {
       if (aba === 'crm' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente')) {
         alert('🔒 O módulo CRM & Clientes é exclusivo da Gerência. Para cadastrar um novo cliente ou possível cliente, use o botão "Indicar Novo Cliente".');
         return;
       }
+      fecharMenuPortalMobile();
+      const nomesAbas = {
+        'os': 'Ordens de Serviço',
+        'nova-os': 'Nova O.S.',
+        'escalacao': 'Escalação',
+        'agenda': 'Agenda',
+        'laudo': 'Laudo PMOC',
+        'crm': 'CRM & Clientes',
+        'contratos': 'Contratos PMOC',
+        'estoque': 'Estoque',
+        'financeiro': 'Financeiro & Orç.',
+        'dashboard': 'Dashboard',
+        'equipe': 'Equipe & Nuvem'
+      };
+      const titMob = document.getElementById('portal-mobile-aba-atual');
+      if (titMob) titMob.textContent = nomesAbas[aba] || 'KLIMATEK ERP';
       document.querySelectorAll('.portal-tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.portal-tab-content').forEach(c => c.classList.remove('active'));
 
