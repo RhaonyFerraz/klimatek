@@ -7165,5 +7165,33 @@
       color: #15803d !important;
     }
 
+    /* Painel expansível de Nota Fiscal dentro do card de O.S. */
+    .os-nf-drawer {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #f5f3ff;
+      border: 1px solid #c4b5fd;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .os-nf-drawer-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #5b21b6;
+    }
+    .os-nf-drawer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
     #laudo-print-area { display: none; }
   

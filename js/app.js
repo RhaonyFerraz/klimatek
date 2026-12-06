@@ -1129,13 +1129,6 @@
                     <input type="text" value="${escHtml(os.veiculoCor || '')}" placeholder="Cor" onchange="salvarVeiculoOS('${os.id}','veiculoCor',this.value)" title="Cor do veículo" style="width:74px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.72rem;background:#fff;color:#0f172a;" />
                     <input type="text" value="${escHtml(os.veiculoPlaca || '')}" placeholder="Placa" onchange="salvarVeiculoOS('${os.id}','veiculoPlaca',this.value)" title="Placa do veículo" style="width:82px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.72rem;background:#fff;color:#0f172a;text-transform:uppercase;" />
                   </span>
-                  <span style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:2px 6px;">
-                    🧾 Emitir NF:
-                    <select onchange="alterarEmitirNFOS('${os.id}', this.value)" style="border:none;background:transparent;font-size:0.72rem;font-weight:800;color:${os.emitirNF ? '#15803d' : '#64748b'};cursor:pointer;outline:none;">
-                      <option value="nao" ${!os.emitirNF ? 'selected' : ''}>Não</option>
-                      <option value="sim" ${os.emitirNF ? 'selected' : ''}>Sim</option>
-                    </select>
-                  </span>
                 ` : `
                   👷 Técnico: <strong>${escHtml(os.tecnicoNome || 'A definir')}</strong>
                   ${(os.veiculoCarro || os.veiculoPlaca) ? `<span style="margin-left:6px;color:#475569;">🚗 ${escHtml(os.veiculoCarro || '')}${os.veiculoCor ? ' ' + escHtml(os.veiculoCor) : ''}${os.veiculoPlaca ? ' • ' + escHtml(os.veiculoPlaca) : ''}</span>` : ''}
@@ -1143,30 +1136,10 @@
               </div>
 
               <div class="os-action-btns">
-                ${isGerente && os.emitirNF ? `
-                  <button type="button" class="btn-os-mini" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#ffffff;border:1px solid #5b21b6;" onclick="enviarDadosNFContador('${os.id}')" title="Enviar dados do cliente e serviço no WhatsApp do Contador (${KLIMATEK_WA_CONTADOR}) para emitir Nota Fiscal">
-                    🧾 ${os.nfEnviadaContadorEm ? 'NF Enviada ✓' : 'Enviar NF p/ Contador'}
-                  </button>
-                  ${os.nfArquivoNome ? `
-                    <button type="button" class="btn-os-mini" style="background:#dcfce7;border:1px solid #16a34a;color:#15803d;" onclick="abrirArquivoNFOS('${os.id}')" title="Abrir / Baixar Nota Fiscal anexada: ${escHtml(os.nfArquivoNome)} (${escHtml(os.nfArquivoEm || '')})">
-                      📄 Ver NF
-                    </button>
-                    <button type="button" class="btn-os-mini" style="background:linear-gradient(135deg,#0284c7,#2563eb);color:#ffffff;border:1px solid #1d4ed8;" onclick="abrirModalEnviarNFCliente('${os.id}')" title="Enviar a Nota Fiscal para o WhatsApp e/ou E-mail do cliente">
-                      📤 ${os.nfEnviadaClienteEm ? 'NF Enviada ao Cliente ✓' : 'Enviar NF p/ Cliente'}
-                    </button>
-                    <button type="button" class="btn-os-mini" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;" onclick="acionarUploadNFOS('${os.id}')" title="Substituir arquivo da Nota Fiscal">
-                      🔄 Trocar NF
-                    </button>
-                    <button type="button" class="btn-os-mini" style="background:#fee2e2;border:1px solid #fca5a5;color:#b91c1c;padding:5px 7px;" onclick="removerArquivoNFOS('${os.id}')" title="Remover arquivo da Nota Fiscal desta O.S.">
-                      🗑️
-                    </button>
-                  ` : `
-                    <button type="button" class="btn-os-mini" style="background:#ede9fe;border:1px solid #8b5cf6;color:#6d28d9;" onclick="acionarUploadNFOS('${os.id}')" title="Anexar arquivo PDF, XML ou imagem da Nota Fiscal enviada pelo contador">
-                      📎 Anexar NF
-                    </button>
-                  `}
-                ` : ''}
                 ${isGerente ? `
+                  <button type="button" class="btn-os-mini" style="${os.nfArquivoNome ? 'background:#dcfce7;border:1px solid #16a34a;color:#15803d;' : (os.emitirNF ? 'background:#ede9fe;border:1.5px solid #7c3aed;color:#6d28d9;' : 'background:#f8fafc;border:1px solid #cbd5e1;color:#475569;')}" onclick="alternarPainelNFOS('${os.id}')" title="Abrir / recolher todas as opções de Nota Fiscal desta O.S.">
+                    🧾 NF${os.nfArquivoNome ? ' ✓' : (os.emitirNF ? ' • Sim' : '')} ${osNfExpandido.has(os.id) ? '▲' : '▼'}
+                  </button>
                   <button class="btn-os-mini btn-pag-ok${pagConfirmado ? ' confirmado' : ''}" onclick="alternarPagamentoOkOS('${os.id}')" title="Confirmar que o pagamento desta O.S. está OK">
                     ${pagConfirmado ? '✅ Pagamento OK' : '💳 Marcar Pagamento OK'}
                   </button>
@@ -1233,6 +1206,47 @@
                 ` : ''}
               </div>
             </div>
+            ${isGerente && osNfExpandido.has(os.id) ? `
+              <div class="os-nf-drawer">
+                <div class="os-nf-drawer-top">
+                  <span>🧾 Gestão de Nota Fiscal (NFS-e) — ${escHtml(os.id)}</span>
+                  <div style="display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #c4b5fd;border-radius:6px;padding:2px 8px;">
+                    <span style="font-size:0.72rem;color:#475569;">Emitir NF?</span>
+                    <select onchange="alterarEmitirNFOS('${os.id}', this.value)" style="border:none;background:transparent;font-size:0.74rem;font-weight:800;color:${os.emitirNF ? '#15803d' : '#64748b'};cursor:pointer;outline:none;">
+                      <option value="nao" ${!os.emitirNF ? 'selected' : ''}>Não</option>
+                      <option value="sim" ${os.emitirNF ? 'selected' : ''}>Sim</option>
+                    </select>
+                  </div>
+                </div>
+                ${os.emitirNF ? `
+                  <div class="os-nf-drawer-actions">
+                    <button type="button" class="btn-os-mini" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#ffffff;border:1px solid #5b21b6;" onclick="enviarDadosNFContador('${os.id}')">
+                      📲 ${os.nfEnviadaContadorEm ? 'Contador Avisado ✓ (Reenviar)' : 'Enviar Dados p/ Contador'}
+                    </button>
+                    ${os.nfArquivoNome ? `
+                      <button type="button" class="btn-os-mini" style="background:#dcfce7;border:1px solid #16a34a;color:#15803d;" onclick="abrirArquivoNFOS('${os.id}')" title="${escHtml(os.nfArquivoNome)}">
+                        📄 Ver NF (${escHtml(os.nfArquivoNome.length > 16 ? os.nfArquivoNome.slice(0, 16) + '…' : os.nfArquivoNome)})
+                      </button>
+                      <button type="button" class="btn-os-mini" style="background:linear-gradient(135deg,#0284c7,#2563eb);color:#ffffff;border:1px solid #1d4ed8;" onclick="abrirModalEnviarNFCliente('${os.id}')">
+                        📤 ${os.nfEnviadaClienteEm ? 'Enviada ao Cliente ✓' : 'Enviar NF p/ Cliente'}
+                      </button>
+                      <button type="button" class="btn-os-mini" style="background:#ffffff;border:1px solid #cbd5e1;color:#475569;" onclick="acionarUploadNFOS('${os.id}')">
+                        🔄 Trocar NF
+                      </button>
+                      <button type="button" class="btn-os-mini" style="background:#fee2e2;border:1px solid #fca5a5;color:#b91c1c;" onclick="removerArquivoNFOS('${os.id}')">
+                        🗑️ Remover
+                      </button>
+                    ` : `
+                      <button type="button" class="btn-os-mini" style="background:#ffffff;border:1.5px solid #8b5cf6;color:#6d28d9;" onclick="acionarUploadNFOS('${os.id}')">
+                        📎 Anexar Arquivo NF (PDF / XML / Imagem)
+                      </button>
+                    `}
+                  </div>
+                ` : `
+                  <div style="font-size:0.75rem;color:#64748b;">Marque <strong>Emitir NF? → Sim</strong> acima para liberar o envio ao Contador, anexo do arquivo da NF e envio ao cliente.</div>
+                `}
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
@@ -3079,19 +3093,23 @@
       salvarListaOS(lista);
     }
 
+    const osNfExpandido = new Set();
+
+    function alternarPainelNFOS(osId) {
+      if (osNfExpandido.has(osId)) osNfExpandido.delete(osId);
+      else osNfExpandido.add(osId);
+      renderizarQuadroOS();
+    }
+
     function alterarEmitirNFOS(osId, valor) {
       if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
       const lista = obterListaOS();
       const os = lista.find(o => o.id === osId);
       if (!os) return;
       os.emitirNF = (valor === 'sim');
+      osNfExpandido.add(osId);
       salvarListaOS(lista);
       renderizarQuadroOS();
-      if (os.emitirNF) {
-        if (confirm(`🧾 Emitir NF marcado como SIM na O.S. ${os.id}!\n\nDeseja abrir agora a mensagem pronta no WhatsApp do Contador (${KLIMATEK_WA_CONTADOR})?`)) {
-          enviarDadosNFContador(osId);
-        }
-      }
     }
 
     function enviarDadosNFContador(osId) {
