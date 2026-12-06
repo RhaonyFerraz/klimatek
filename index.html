@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=44" />
+  <link rel="stylesheet" href="css/style.css?v=45" />
 </head>
 <body>
 
@@ -102,7 +102,7 @@
         <li><a href="#porque">Por Que Nós</a></li>
         <li><a href="#certificacoes">Selos</a></li>
         <li><a href="#contato">Contato</a></li>
-        <li><a href="#" onclick="abrirConsultaGarantia(event)" style="color:#f1f5f9;font-weight:500;"><svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> Consultar Garantia</a></li>
+        <li><a href="#" onclick="abrirConsultaGarantia(event)" style="color:#f1f5f9;font-weight:500;"><svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> Portal do Cliente</a></li>
         <li><a href="#" onclick="abrirPortalTecnico(event)" style="color:#38bdf8;font-weight:600;"><svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Portal Técnico</a></li>
       </ul>
       <a href="#contato" class="btn btn-primary btn-glow nav-cta">Orçamento Grátis</a>
@@ -119,7 +119,7 @@
     <a href="#porque" class="nav-mobile-link">Por Que Nós</a>
     <a href="#certificacoes" class="nav-mobile-link">Selos &amp; Compliance</a>
     <a href="#contato" class="nav-mobile-link">Contato</a>
-    <a href="#" onclick="abrirConsultaGarantia(event)" class="nav-mobile-link" style="color:#f1f5f9;font-weight:600;"><svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> Consultar Garantia</a>
+    <a href="#" onclick="abrirConsultaGarantia(event)" class="nav-mobile-link" style="color:#f1f5f9;font-weight:600;"><svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> Portal do Cliente</a>
     <a href="#" onclick="abrirPortalTecnico(event)" class="nav-mobile-link" style="color:#38bdf8;font-weight:600;"><svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Portal Técnico</a>
     <a href="#contato" class="btn btn-primary" style="margin:16px 24px 0; text-align:center; justify-content:center;">Orçamento Grátis</a>
   </div>
@@ -218,7 +218,7 @@
             <div class="hero-panel-footer">
               <button type="button" class="hero-panel-action" onclick="abrirConsultaGarantia(event)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-                Consultar Garantia Digital
+                Portal do Cliente
               </button>
               <a href="#servico-hvac" class="hero-panel-link">Conheça o HVAC →</a>
             </div>
@@ -2675,23 +2675,69 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL CONSULTA MANUAL DE GARANTIA ==================== -->
+  <!-- ==================== MODAL PORTAL DO CLIENTE (LOGIN E-MAIL/SENHA + CONSULTA) ==================== -->
   <div class="modal-overlay" id="modal-consulta" role="dialog" aria-modal="true">
-    <div class="modal-box">
+    <div class="modal-box" style="max-width:460px;">
       <button class="modal-close" onclick="fecharModal('modal-consulta')" aria-label="Fechar">✕</button>
       <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek" class="modal-logo-img" /></div>
-      <div class="modal-tag">🔍 Consulta Pública</div>
-      <h2 class="modal-title">Consultar Garantia</h2>
-      <p class="modal-subtitle">Digite o código do laudo, número da O.S., ou seu nome/telefone para acessar todos os seus laudos.</p>
+      <div class="modal-tag">🛡️ Área Exclusiva</div>
+      <h2 class="modal-title">Portal do Cliente</h2>
+      <p class="modal-subtitle">Acesse todos os seus laudos PMOC, garantias ativas, notas fiscais e sua linha do tempo completa.</p>
 
-      <div class="login-field">
-        <label for="input-cod-consulta">Código do Laudo, O.S., Nome ou Telefone</label>
-        <input type="text" id="input-cod-consulta" placeholder="Ex: KTK-2026-123, OS-2024-101 ou Roberto Mendes" />
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px;">
+        <button type="button" id="pcli-tab-login" class="os-filter-btn active" style="justify-content:center;padding:7px 6px;" onclick="trocarAbaLoginCliente('login')">🔐 Entrar</button>
+        <button type="button" id="pcli-tab-cadastro" class="os-filter-btn" style="justify-content:center;padding:7px 6px;" onclick="trocarAbaLoginCliente('cadastro')">✨ 1º Acesso</button>
+        <button type="button" id="pcli-tab-codigo" class="os-filter-btn" style="justify-content:center;padding:7px 6px;" onclick="trocarAbaLoginCliente('codigo')">🔍 Código</button>
       </div>
-      <button class="btn-login" onclick="buscarLaudoManual()">Verificar Garantia</button>
 
-      <div style="margin-top:20px;padding:14px;background:rgba(14,165,233,0.06);border-radius:var(--radius-sm);border:1px solid var(--glass-border);font-size:0.8rem;color:var(--text-muted);text-align:center;">
-        💡 <strong>Dica:</strong> Se sua máquina possui o adesivo Klimatek com QR Code, basta apontar a câmera do celular para consultar instantaneamente!
+      <!-- ABA 1: LOGIN E-MAIL + SENHA -->
+      <form id="pcli-auth-login" onsubmit="entrarPortalClienteEmailSenha(event)">
+        <div class="login-field">
+          <label for="pcli-login-email">Seu E-mail</label>
+          <input type="email" id="pcli-login-email" placeholder="seuemail@exemplo.com" required autocomplete="email" />
+        </div>
+        <div class="login-field">
+          <label for="pcli-login-senha">Sua Senha</label>
+          <input type="password" id="pcli-login-senha" placeholder="Digite sua senha" required autocomplete="current-password" />
+        </div>
+        <div id="pcli-login-erro" style="display:none;color:#dc2626;font-size:0.78rem;font-weight:700;margin-bottom:10px;"></div>
+        <button type="submit" id="btn-pcli-entrar" class="btn-login">🔐 Entrar no Portal do Cliente</button>
+        <div style="text-align:center;margin-top:10px;">
+          <button type="button" onclick="trocarAbaLoginCliente('cadastro')" style="background:none;border:none;color:#0284c7;font-size:0.78rem;font-weight:700;cursor:pointer;text-decoration:underline;">
+            Primeiro acesso? Crie sua senha aqui →
+          </button>
+        </div>
+      </form>
+
+      <!-- ABA 2: PRIMEIRO ACESSO / CRIAR SENHA -->
+      <form id="pcli-auth-cadastro" onsubmit="criarSenhaPrimeiroAcessoCliente(event)" style="display:none;">
+        <div class="login-field">
+          <label for="pcli-cad-email">E-mail cadastrado na KLIMATEK *</label>
+          <input type="email" id="pcli-cad-email" placeholder="seuemail@exemplo.com" required autocomplete="email" />
+        </div>
+        <div class="login-field">
+          <label for="pcli-cad-senha">Crie uma Senha (mín. 4 caracteres) *</label>
+          <input type="password" id="pcli-cad-senha" placeholder="Crie sua senha de acesso" minlength="4" required autocomplete="new-password" />
+        </div>
+        <div class="login-field">
+          <label for="pcli-cad-senha2">Confirmar Senha *</label>
+          <input type="password" id="pcli-cad-senha2" placeholder="Repita a senha" minlength="4" required autocomplete="new-password" />
+        </div>
+        <div id="pcli-cad-erro" style="display:none;color:#dc2626;font-size:0.78rem;font-weight:700;margin-bottom:10px;"></div>
+        <button type="submit" id="btn-pcli-criar" class="btn-login">✨ Criar Senha e Entrar</button>
+      </form>
+
+      <!-- ABA 3: CONSULTA RÁPIDA POR CÓDIGO -->
+      <div id="pcli-auth-codigo" style="display:none;">
+        <div class="login-field">
+          <label for="input-cod-consulta">Código do Laudo, O.S., Nome ou Telefone</label>
+          <input type="text" id="input-cod-consulta" placeholder="Ex: PMOC-2026-123, OS-2026-101 ou seu nome" />
+        </div>
+        <button type="button" class="btn-login" onclick="buscarLaudoManual()">🔍 Buscar Laudo / Garantia</button>
+      </div>
+
+      <div style="margin-top:16px;padding:11px 12px;background:rgba(14,165,233,0.06);border-radius:var(--radius-sm);border:1px solid var(--glass-border);font-size:0.76rem;color:var(--text-muted);text-align:center;">
+        💡 <strong>Dica:</strong> Se sua máquina possui o adesivo KLIMATEK com QR Code, basta apontar a câmera do celular para consultar instantaneamente!
       </div>
     </div>
   </div>
@@ -2741,8 +2787,11 @@
       <button class="modal-close" onclick="fecharModal('modal-portal-cliente')" aria-label="Fechar">✕</button>
 
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-        <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek" class="modal-logo-img" /> <span style="font-family:var(--font-body);font-size:0.82rem;font-weight:600;color:#0284c7;">— Central de Garantias do Cliente</span></div>
-        <span class="modal-tag" style="margin-bottom:0;background:#dcfce7;border-color:#86efac;color:#15803d;">🛡️ Histórico Oficial Verificado</span>
+        <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek" class="modal-logo-img" /> <span style="font-family:var(--font-body);font-size:0.82rem;font-weight:600;color:#0284c7;">— Portal do Cliente</span></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="modal-tag" style="margin-bottom:0;background:#dcfce7;border-color:#86efac;color:#15803d;">🛡️ Histórico Oficial Verificado</span>
+          <button type="button" id="btn-pcli-sair" onclick="sairPortalCliente()" style="display:none;padding:5px 10px;border-radius:8px;border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;font-size:0.74rem;font-weight:700;cursor:pointer;">🚪 Sair</button>
+        </div>
       </div>
 
       <div class="portal-cli-hero">
@@ -2774,21 +2823,32 @@
         </div>
       </div>
 
-      <div class="portal-cli-toolbar">
-        <div class="portal-cli-search">
-          <span>🔍</span>
-          <input type="text" id="pcli-busca" placeholder="Buscar por marca, BTU, tipo de serviço ou nº do laudo..." oninput="renderizarLaudosPortalCliente()" />
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px;border-bottom:1.5px solid #e2e8f0;padding-bottom:10px;">
+        <button type="button" id="pcli-view-btn-laudos" class="os-filter-btn active" onclick="trocarAbaInternaPortalCliente('laudos', this)">📄 Meus Laudos &amp; Garantias</button>
+        <button type="button" id="pcli-view-btn-timeline" class="os-filter-btn" onclick="trocarAbaInternaPortalCliente('timeline', this)">📜 Minha Linha do Tempo</button>
+      </div>
+
+      <div id="pcli-sec-laudos">
+        <div class="portal-cli-toolbar">
+          <div class="portal-cli-search">
+            <span>🔍</span>
+            <input type="text" id="pcli-busca" placeholder="Buscar por marca, BTU, tipo de serviço ou nº do laudo..." oninput="renderizarLaudosPortalCliente()" />
+          </div>
+          <div class="os-filter-group">
+            <button class="os-filter-btn active" id="pcli-flt-todos" onclick="filtrarPortalCliente('todos', this)">Todos (<span id="pcli-cnt-todos">0</span>)</button>
+            <button class="os-filter-btn" id="pcli-flt-ativa" onclick="filtrarPortalCliente('ativa', this)">✅ Ativas (<span id="pcli-cnt-ativa">0</span>)</button>
+            <button class="os-filter-btn" id="pcli-flt-andamento" onclick="filtrarPortalCliente('andamento', this)">🔧 Em Atendimento (<span id="pcli-cnt-andamento">0</span>)</button>
+            <button class="os-filter-btn" id="pcli-flt-expirada" onclick="filtrarPortalCliente('expirada', this)">⚠️ Expiradas (<span id="pcli-cnt-expirada">0</span>)</button>
+          </div>
         </div>
-        <div class="os-filter-group">
-          <button class="os-filter-btn active" id="pcli-flt-todos" onclick="filtrarPortalCliente('todos', this)">Todos (<span id="pcli-cnt-todos">0</span>)</button>
-          <button class="os-filter-btn" id="pcli-flt-ativa" onclick="filtrarPortalCliente('ativa', this)">✅ Ativas (<span id="pcli-cnt-ativa">0</span>)</button>
-          <button class="os-filter-btn" id="pcli-flt-andamento" onclick="filtrarPortalCliente('andamento', this)">🔧 Em Atendimento (<span id="pcli-cnt-andamento">0</span>)</button>
-          <button class="os-filter-btn" id="pcli-flt-expirada" onclick="filtrarPortalCliente('expirada', this)">⚠️ Expiradas (<span id="pcli-cnt-expirada">0</span>)</button>
+
+        <div class="portal-cli-list" id="pcli-laudos-list">
+          <!-- Lista organizada de laudos do cliente -->
         </div>
       </div>
 
-      <div class="portal-cli-list" id="pcli-laudos-list">
-        <!-- Lista organizada de laudos do cliente -->
+      <div id="pcli-sec-timeline" style="display:none;">
+        <div id="pcli-timeline-list" style="display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto;padding-right:4px;"></div>
       </div>
 
       <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
@@ -3524,6 +3584,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=44"></script>
+  <script src="js/app.js?v=45"></script>
 </body>
 </html>
