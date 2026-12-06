@@ -309,6 +309,7 @@
     ============================================================ */
     const KLIMATEK_WA_NUM_OFICIAL = '5511998695746';
     const KLIMATEK_WA_FORMATADO   = '+55 11 99869-5746';
+    const KLIMATEK_WA_CONTADOR    = '5955859585';
 
     function usuarioPodeEnviarWhatsAppCliente() {
       return !!(typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.cargo === 'gerente');
@@ -1128,6 +1129,13 @@
                     <input type="text" value="${escHtml(os.veiculoCor || '')}" placeholder="Cor" onchange="salvarVeiculoOS('${os.id}','veiculoCor',this.value)" title="Cor do veículo" style="width:74px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.72rem;background:#fff;color:#0f172a;" />
                     <input type="text" value="${escHtml(os.veiculoPlaca || '')}" placeholder="Placa" onchange="salvarVeiculoOS('${os.id}','veiculoPlaca',this.value)" title="Placa do veículo" style="width:82px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.72rem;background:#fff;color:#0f172a;text-transform:uppercase;" />
                   </span>
+                  <span style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:2px 6px;">
+                    🧾 Emitir NF:
+                    <select onchange="alterarEmitirNFOS('${os.id}', this.value)" style="border:none;background:transparent;font-size:0.72rem;font-weight:800;color:${os.emitirNF ? '#15803d' : '#64748b'};cursor:pointer;outline:none;">
+                      <option value="nao" ${!os.emitirNF ? 'selected' : ''}>Não</option>
+                      <option value="sim" ${os.emitirNF ? 'selected' : ''}>Sim</option>
+                    </select>
+                  </span>
                 ` : `
                   👷 Técnico: <strong>${escHtml(os.tecnicoNome || 'A definir')}</strong>
                   ${(os.veiculoCarro || os.veiculoPlaca) ? `<span style="margin-left:6px;color:#475569;">🚗 ${escHtml(os.veiculoCarro || '')}${os.veiculoCor ? ' ' + escHtml(os.veiculoCor) : ''}${os.veiculoPlaca ? ' • ' + escHtml(os.veiculoPlaca) : ''}</span>` : ''}
@@ -1135,6 +1143,11 @@
               </div>
 
               <div class="os-action-btns">
+                ${isGerente && os.emitirNF ? `
+                  <button type="button" class="btn-os-mini" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#ffffff;border:1px solid #5b21b6;" onclick="enviarDadosNFContador('${os.id}')" title="Enviar dados do cliente e serviço no WhatsApp do Contador (${KLIMATEK_WA_CONTADOR}) para emitir Nota Fiscal">
+                    🧾 ${os.nfEnviadaContadorEm ? 'NF Enviada ✓ (Reenviar)' : 'Enviar NF p/ Contador'}
+                  </button>
+                ` : ''}
                 ${isGerente ? `
                   <button class="btn-os-mini btn-pag-ok${pagConfirmado ? ' confirmado' : ''}" onclick="alternarPagamentoOkOS('${os.id}')" title="Confirmar que o pagamento desta O.S. está OK">
                     ${pagConfirmado ? '✅ Pagamento OK' : '💳 Marcar Pagamento OK'}
@@ -3046,6 +3059,68 @@
       const valLimpo = campo === 'veiculoPlaca' ? String(valor || '').trim().toUpperCase() : String(valor || '').trim();
       os[campo] = valLimpo;
       salvarListaOS(lista);
+    }
+
+    function alterarEmitirNFOS(osId, valor) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+      os.emitirNF = (valor === 'sim');
+      salvarListaOS(lista);
+      renderizarQuadroOS();
+      if (os.emitirNF) {
+        if (confirm(`🧾 Emitir NF marcado como SIM na O.S. ${os.id}!\n\nDeseja abrir agora a mensagem pronta no WhatsApp do Contador (${KLIMATEK_WA_CONTADOR})?`)) {
+          enviarDadosNFContador(osId);
+        }
+      }
+    }
+
+    function enviarDadosNFContador(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+
+      // Puxa CPF/CNPJ, Tipo PF/PJ e e-mail do CRM se disponível
+      const cliCRM = obterListaCRM().find(c => c.nome && os.cliente && c.nome.trim().toLowerCase() === os.cliente.trim().toLowerCase());
+      const tipoPessoa = (cliCRM && cliCRM.tipoPessoa) || 'PF';
+      const docLabel   = tipoPessoa === 'PJ' ? 'CNPJ' : 'CPF';
+      const cpfCnpj    = (cliCRM && (cliCRM.cpfCnpj || cliCRM.cpf)) || (os.cpf && os.cpf !== '—' ? os.cpf : 'A informar');
+      const emailCli   = (cliCRM && cliCRM.email) || (os.email && os.email !== '—' ? os.email : '—');
+      const telCli     = os.telefone || (cliCRM && cliCRM.telefone) || '—';
+
+      // Busca valor do orçamento vinculado, se existir
+      const orcVinc = os.modelo ? obterListaOrcamentos().find(o => o.id === os.modelo) : null;
+      const valorNum = Number(os.valorTotalOrcamento || (orcVinc && orcVinc.total) || 0);
+      const valorStr = valorNum > 0 ? formatarMoedaBR(valorNum) : 'A informar';
+      const dataStr  = os.dataAgendada ? formatarDataBR(os.dataAgendada) : formatarDataBR(obterHojeISO());
+
+      const msgContador =
+        `Olá! Tudo bem? 🧾\n` +
+        `Segue solicitação de *Emissão de Nota Fiscal (NFS-e)* — *KLIMATEK Climatização* (CNPJ 26.265.129/0001-15):\n\n` +
+        `📋 *Ordem de Serviço:* ${os.id}\n` +
+        `👤 *Cliente:* ${os.cliente} (${tipoPessoa === 'PJ' ? 'Pessoa Jurídica' : 'Pessoa Física'})\n` +
+        `🆔 *${docLabel}:* ${cpfCnpj}\n` +
+        `📍 *Endereço:* ${os.endereco || '—'}\n` +
+        `📱 *Telefone:* ${telCli}\n` +
+        `📧 *E-mail:* ${emailCli}\n\n` +
+        `❄️ *Serviço Prestado:* ${os.tipoServ || 'Serviço de Climatização / HVAC'}\n` +
+        `📝 *Detalhes:* ${os.desc || '—'}\n` +
+        `💰 *Valor Total:* ${valorStr}\n` +
+        `📅 *Data do Serviço:* ${dataStr}\n\n` +
+        `Por favor, enviar o PDF/XML da NF assim que emitida. Muito obrigado!`;
+
+      const telCont = normalizarTelWhatsAppBR(KLIMATEK_WA_CONTADOR) || ('55' + KLIMATEK_WA_CONTADOR);
+      const urlCont = `https://wa.me/${telCont}?text=${encodeURIComponent(msgContador)}`;
+
+      os.nfEnviadaContadorEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      salvarListaOS(lista);
+      if (typeof registrarAuditoria === 'function') {
+        registrarAuditoria('NF_ENVIADA_CONTADOR', `${os.id} (${os.cliente}) — ${valorStr}`);
+      }
+      renderizarQuadroOS();
+      window.open(urlCont, '_blank', 'noopener');
     }
 
     function formatarDataHoraISO(isoStr, horaFallback) {
