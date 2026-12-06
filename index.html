@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=31" />
+  <link rel="stylesheet" href="css/style.css?v=32" />
 </head>
 <body>
 
@@ -2196,10 +2196,14 @@
           </div>
           <div class="laudo-field">
             <label for="crm-tipo-pessoa">Tipo de Contato *</label>
-            <select id="crm-tipo-pessoa" required>
+            <select id="crm-tipo-pessoa" onchange="atualizarCampoDocCRM()" required>
               <option value="PF">Pessoa Física (Residencial)</option>
               <option value="PJ">Pessoa Jurídica (Comercial / Empresa)</option>
             </select>
+          </div>
+          <div class="laudo-field" id="crm-doc-field-wrap">
+            <label for="crm-cpf-cnpj" id="crm-doc-label">CPF (Pessoa Física)</label>
+            <input type="text" id="crm-cpf-cnpj" placeholder="000.000.000-00" maxlength="14" oninput="mascararDocCRM(this)" />
           </div>
           <div class="laudo-field">
             <label for="crm-telefone">WhatsApp / Telefone *</label>
@@ -2209,8 +2213,6 @@
             <label for="crm-email">E-mail</label>
             <input type="email" id="crm-email" placeholder="cliente@email.com" />
           </div>
-        </div>
-        <div class="laudo-grid cols-1" style="margin-top:12px;">
           <div class="laudo-field">
             <label for="crm-endereco">Endereço / Bairro / Cidade</label>
             <input type="text" id="crm-endereco" placeholder="Ex: Av. Paulista, 1500 - Bela Vista, São Paulo - SP" />
@@ -3428,6 +3430,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=31"></script>
+  <script src="js/app.js?v=32"></script>
 </body>
 </html>

@@ -3920,7 +3920,7 @@
                   <div class="crm-avatar ${c.tipoPessoa === 'PJ' ? 'pj' : ''}">${ini}</div>
                   <div>
                     <div style="font-weight:800;color:#0b1324;">${c.nome}</div>
-                    <div style="font-size:0.7rem;color:#94a3b8;">${c.tipoPessoa || 'PF'} • ${c.id}</div>
+                    <div style="font-size:0.7rem;color:#94a3b8;">${c.tipoPessoa || 'PF'}${c.cpfCnpj ? ` • ${c.tipoPessoa === 'PJ' ? 'CNPJ' : 'CPF'}: ${escHtml(c.cpfCnpj)}` : ` • ${c.id}`}</div>
                   </div>
                 </div>
               </td>
@@ -4231,6 +4231,42 @@
       }
     }
 
+    function atualizarCampoDocCRM() {
+      const tipo = document.getElementById('crm-tipo-pessoa')?.value || 'PF';
+      const lbl  = document.getElementById('crm-doc-label');
+      const inp  = document.getElementById('crm-cpf-cnpj');
+      if (!inp) return;
+      if (tipo === 'PJ') {
+        if (lbl) lbl.textContent = 'CNPJ (Pessoa Jurídica)';
+        inp.placeholder = '00.000.000/0000-00';
+        inp.maxLength = 18;
+      } else {
+        if (lbl) lbl.textContent = 'CPF (Pessoa Física)';
+        inp.placeholder = '000.000.000-00';
+        inp.maxLength = 14;
+      }
+      mascararDocCRM(inp);
+    }
+
+    function mascararDocCRM(inputEl) {
+      if (!inputEl) return;
+      const tipo = document.getElementById('crm-tipo-pessoa')?.value || 'PF';
+      let d = String(inputEl.value || '').replace(/\D/g, '');
+      if (tipo === 'PJ') {
+        d = d.slice(0, 14);
+        d = d.replace(/^(\d{2})(\d)/, '$1.$2');
+        d = d.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+        d = d.replace(/\.(\d{3})(\d)/, '.$1/$2');
+        d = d.replace(/(\d{4})(\d)/, '$1-$2');
+      } else {
+        d = d.slice(0, 11);
+        d = d.replace(/(\d{3})(\d)/, '$1.$2');
+        d = d.replace(/(\d{3})(\d)/, '$1.$2');
+        d = d.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      }
+      inputEl.value = d;
+    }
+
     function abrirModalFormCRM(clienteId) {
       const form = document.getElementById('form-crm');
       if (!form) return;
@@ -4244,6 +4280,8 @@
           document.getElementById('modal-crm-titulo').textContent = 'Editar Contato no CRM';
           document.getElementById('crm-nome').value = c.nome || '';
           document.getElementById('crm-tipo-pessoa').value = c.tipoPessoa || 'PF';
+          const docEl = document.getElementById('crm-cpf-cnpj');
+          if (docEl) docEl.value = c.cpfCnpj || c.cpf || '';
           document.getElementById('crm-telefone').value = c.telefone || '';
           document.getElementById('crm-email').value = c.email || '';
           document.getElementById('crm-endereco').value = c.endereco || '';
@@ -4257,11 +4295,15 @@
       } else {
         document.getElementById('crm-id').value = '';
         document.getElementById('modal-crm-titulo').textContent = 'Cadastrar Novo Lead / Cliente';
+        document.getElementById('crm-tipo-pessoa').value = 'PF';
+        const docEl = document.getElementById('crm-cpf-cnpj');
+        if (docEl) docEl.value = '';
         document.getElementById('crm-status-funil').value = 'lead';
         document.getElementById('crm-pub-ciclo').value = '30';
         document.getElementById('crm-pub-data').value = somarDiasISO(obterHojeISO(), 30);
       }
 
+      atualizarCampoDocCRM();
       abrirModal('modal-form-crm');
       setTimeout(() => {
         const f = document.getElementById('crm-nome');
@@ -4296,6 +4338,7 @@
         if (idx !== -1) {
           lista[idx].nome = nome;
           lista[idx].tipoPessoa = document.getElementById('crm-tipo-pessoa').value;
+          lista[idx].cpfCnpj = document.getElementById('crm-cpf-cnpj')?.value.trim() || '';
           lista[idx].telefone = telefone;
           lista[idx].email = document.getElementById('crm-email').value.trim();
           lista[idx].endereco = document.getElementById('crm-endereco').value.trim();
@@ -4311,6 +4354,7 @@
           id: 'CRM-' + Date.now(),
           nome: nome,
           tipoPessoa: document.getElementById('crm-tipo-pessoa').value,
+          cpfCnpj: document.getElementById('crm-cpf-cnpj')?.value.trim() || '',
           telefone: telefone,
           email: document.getElementById('crm-email').value.trim(),
           endereco: document.getElementById('crm-endereco').value.trim(),
