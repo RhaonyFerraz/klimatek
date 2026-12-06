@@ -1145,8 +1145,20 @@
               <div class="os-action-btns">
                 ${isGerente && os.emitirNF ? `
                   <button type="button" class="btn-os-mini" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#ffffff;border:1px solid #5b21b6;" onclick="enviarDadosNFContador('${os.id}')" title="Enviar dados do cliente e serviço no WhatsApp do Contador (${KLIMATEK_WA_CONTADOR}) para emitir Nota Fiscal">
-                    🧾 ${os.nfEnviadaContadorEm ? 'NF Enviada ✓ (Reenviar)' : 'Enviar NF p/ Contador'}
+                    🧾 ${os.nfEnviadaContadorEm ? 'NF Enviada ✓' : 'Enviar NF p/ Contador'}
                   </button>
+                  ${os.nfArquivoNome ? `
+                    <button type="button" class="btn-os-mini" style="background:#dcfce7;border:1px solid #16a34a;color:#15803d;" onclick="abrirArquivoNFOS('${os.id}')" title="Abrir / Baixar Nota Fiscal anexada: ${escHtml(os.nfArquivoNome)} (${escHtml(os.nfArquivoEm || '')})">
+                      📄 Ver NF (${escHtml(os.nfArquivoNome.length > 14 ? os.nfArquivoNome.slice(0, 14) + '…' : os.nfArquivoNome)})
+                    </button>
+                    <button type="button" class="btn-os-mini" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;" onclick="acionarUploadNFOS('${os.id}')" title="Substituir arquivo da Nota Fiscal">
+                      🔄 Trocar NF
+                    </button>
+                  ` : `
+                    <button type="button" class="btn-os-mini" style="background:#ede9fe;border:1px solid #8b5cf6;color:#6d28d9;" onclick="acionarUploadNFOS('${os.id}')" title="Anexar arquivo PDF, XML ou imagem da Nota Fiscal enviada pelo contador">
+                      📎 Anexar NF
+                    </button>
+                  `}
                 ` : ''}
                 ${isGerente ? `
                   <button class="btn-os-mini btn-pag-ok${pagConfirmado ? ' confirmado' : ''}" onclick="alternarPagamentoOkOS('${os.id}')" title="Confirmar que o pagamento desta O.S. está OK">
@@ -3121,6 +3133,125 @@
       }
       renderizarQuadroOS();
       window.open(urlCont, '_blank', 'noopener');
+    }
+
+    function acionarUploadNFOS(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      let inp = document.getElementById('input-upload-nf-os-hidden');
+      if (!inp) {
+        inp = document.createElement('input');
+        inp.type = 'file';
+        inp.id = 'input-upload-nf-os-hidden';
+        inp.accept = '.pdf,.xml,image/*';
+        inp.style.display = 'none';
+        document.body.appendChild(inp);
+      }
+      inp.value = '';
+      inp.onchange = async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+          alert('O arquivo da Nota Fiscal é muito grande (máximo 5 MB).');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const dataUrl = String(reader.result || '');
+          const agoraStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+          const chaveId = String(osId).replace(/[^a-zA-Z0-9_-]/g, '_');
+          const pacoteNF = {
+            osId,
+            nome: file.name,
+            tipo: file.type || 'application/pdf',
+            tamanho: file.size,
+            salvoEm: agoraStr,
+            dataUrl
+          };
+
+          // Salva na nuvem Firebase em nó dedicado (não pesa klimatek_os_db)
+          let salvouNuvem = false;
+          try {
+            const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+            if (cfg) {
+              const res = await fetch(montarUrlEndpointNuvem(cfg, `nf_arquivos/${chaveId}`), {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pacoteNF)
+              });
+              salvouNuvem = res.ok;
+            }
+          } catch (e) {}
+
+          // Também salva cópia local se couber no localStorage
+          try { localStorage.setItem(`klimatek_nf_${chaveId}`, JSON.stringify(pacoteNF)); } catch (e) {}
+
+          const lista = obterListaOS();
+          const os = lista.find(o => o.id === osId);
+          if (os) {
+            os.nfArquivoNome = file.name;
+            os.nfArquivoTipo = file.type || 'application/pdf';
+            os.nfArquivoEm = agoraStr;
+            os.nfArquivoNuvem = salvouNuvem;
+            salvarListaOS(lista);
+            renderizarQuadroOS();
+          }
+          if (typeof registrarAuditoria === 'function') {
+            registrarAuditoria('NF_ANEXADA_OS', `${osId} — ${file.name}`);
+          }
+          alert(`✅ Nota Fiscal "${file.name}" anexada na O.S. ${osId} com sucesso!${salvouNuvem ? '\n☁️ Sincronizada na nuvem!' : ''}`);
+        };
+        reader.readAsDataURL(file);
+      };
+      inp.click();
+    }
+
+    async function abrirArquivoNFOS(osId) {
+      const chaveId = String(osId).replace(/[^a-zA-Z0-9_-]/g, '_');
+      let pacote = null;
+      try {
+        pacote = JSON.parse(localStorage.getItem(`klimatek_nf_${chaveId}`) || 'null');
+      } catch (e) {}
+
+      if (!pacote || !pacote.dataUrl) {
+        try {
+          const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+          if (cfg) {
+            const res = await fetch(montarUrlEndpointNuvem(cfg, `nf_arquivos/${chaveId}`));
+            if (res.ok) pacote = await res.json();
+          }
+        } catch (e) {}
+      }
+
+      if (!pacote || !pacote.dataUrl) {
+        alert('Arquivo da Nota Fiscal não encontrado. Clique em "🔄 Trocar NF" para anexar novamente.');
+        return;
+      }
+
+      // Abre em nova aba ou baixa o arquivo (PDF/XML/Imagem)
+      try {
+        const resBlob = await fetch(pacote.dataUrl);
+        const blob = await resBlob.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        if ((pacote.tipo || '').includes('pdf') || (pacote.tipo || '').startsWith('image/')) {
+          a.target = '_blank';
+          a.rel = 'noopener';
+        } else {
+          a.download = pacote.nome || `NF-${osId}.xml`;
+        }
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      } catch (e) {
+        const a = document.createElement('a');
+        a.href = pacote.dataUrl;
+        a.download = pacote.nome || `NF-${osId}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
     }
 
     function formatarDataHoraISO(isoStr, horaFallback) {
