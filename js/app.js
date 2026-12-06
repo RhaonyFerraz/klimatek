@@ -3775,6 +3775,7 @@
         linkElNova.href = urlConsulta;
         linkElNova.textContent = urlConsulta;
       }
+      if (typeof inicializarEnvioLaudoModal === 'function') inicializarEnvioLaudoModal();
 
       document.getElementById('form-nova-os').reset();
       fecharModal('modal-portal');
@@ -7524,10 +7525,77 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         linkEl.href = urlConsulta;
         linkEl.textContent = urlConsulta;
       }
+      inicializarEnvioLaudoModal();
 
       // Fechar modal do formulário e abrir o de sucesso com QR Code
       fecharModal('modal-portal');
       setTimeout(() => abrirModal('modal-sucesso-laudo'), 150);
+    }
+
+    function inicializarEnvioLaudoModal() {
+      if (!laudoAtual) return;
+      const cliCRM = obterListaCRM().find(c => c.nome && laudoAtual.cliente && c.nome.trim().toLowerCase() === laudoAtual.cliente.trim().toLowerCase());
+      const emailInit = (laudoAtual.email && laudoAtual.email !== '—' ? laudoAtual.email : '') || (cliCRM && cliCRM.email) || '';
+      const emInp = document.getElementById('res-laudo-email-inp');
+      if (emInp) emInp.value = emailInit;
+      const chkWa = document.getElementById('res-laudo-chk-wa');
+      const chkEm = document.getElementById('res-laudo-chk-email');
+      if (chkWa) chkWa.checked = true;
+      if (chkEm) chkEm.checked = true;
+      atualizarBotoesEnvioLaudoModal();
+    }
+
+    function atualizarBotoesEnvioLaudoModal() {
+      if (!laudoAtual) return;
+      const L = laudoAtual;
+      const usarWa    = !!document.getElementById('res-laudo-chk-wa')?.checked;
+      const usarEmail = !!document.getElementById('res-laudo-chk-email')?.checked;
+      const emailVal  = (document.getElementById('res-laudo-email-inp')?.value || '').trim();
+      const emailBox  = document.getElementById('res-laudo-email-box');
+      if (emailBox) emailBox.style.display = usarEmail ? 'block' : 'none';
+
+      const msgTexto =
+        `Olá ${L.cliente}! ❄️\n\n` +
+        `Aqui é a KLIMATEK Climatização.\n\n` +
+        `Seu serviço de ${L.tipoServ || 'Climatização'} no equipamento ${L.marca || 'Ar-Condicionado'} foi registrado com sucesso pelo técnico ${L.tecnico || 'KLIMATEK'}!\n\n` +
+        `📋 Laudo & Termo de Garantia:\n` +
+        `• Código: ${L.numLaudo}\n` +
+        `• Garantia válida até: ${L.dataFimFmt || 'Conforme laudo'} (${L.garantiaDias || 90} dias)\n\n` +
+        `🔗 Acesse seu laudo digital completo, fotos Antes x Depois e garantia pelo link:\n` +
+        `${L.urlConsulta}\n\n` +
+        `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\n📲 Canal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
+
+      const assunto = `Laudo Técnico & Garantia KLIMATEK (${L.numLaudo}) — ${L.cliente}`;
+      const waUrl = montarUrlWhatsAppPadrao(L.telefone, msgTexto);
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailVal)}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msgTexto)}`;
+      const mailtoUrl = `mailto:${encodeURIComponent(emailVal)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msgTexto)}`;
+
+      const isGer = usuarioPodeEnviarWhatsAppCliente();
+      let html = '';
+      if (!usarWa && !usarEmail) {
+        html = `<div style="padding:8px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:0.76rem;font-weight:700;text-align:center;">Marque WhatsApp, E-mail ou ambos acima para liberar o envio.</div>`;
+      } else {
+        if (usarWa) {
+          html += `
+            <a href="${waUrl}" target="_blank" rel="noopener" class="btn-action-qr btn-action-wa" style="width:100%;text-decoration:none;justify-content:center;padding:11px;font-size:0.86rem;">
+              💬 ${isGer ? `Enviar Laudo no WhatsApp de ${escHtml(L.cliente)}` : `Enviar Laudo p/ Central KLIMATEK (${KLIMATEK_WA_FORMATADO})`}
+            </a>
+          `;
+        }
+        if (usarEmail) {
+          html += `
+            <a href="${gmailUrl}" target="_blank" rel="noopener" class="btn-emitir" style="display:flex;justify-content:center;width:100%;background:linear-gradient(135deg,#0284c7,#2563eb);text-decoration:none;padding:10px;font-size:0.84rem;">
+              ✉️ Enviar Laudo via Gmail${emailVal ? ` para ${escHtml(emailVal)}` : ''}
+            </a>
+            <a href="${mailtoUrl}" class="crm-action-btn" style="display:flex;justify-content:center;width:100%;padding:8px;text-decoration:none;font-weight:700;font-size:0.78rem;">
+              📧 Abrir App de E-mail do Dispositivo (Outlook / Mail)
+            </a>
+          `;
+        }
+      }
+
+      const acoes = document.getElementById('res-laudo-envio-acoes');
+      if (acoes) acoes.innerHTML = html;
     }
 
     async function publicarLaudoPublicoNuvem(laudo) {
