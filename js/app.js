@@ -7489,6 +7489,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         checklist:  Array.from(document.querySelectorAll('.laudo-chk:checked')).map(c => c.value),
         fotos:      [fotosLaudoTemp[1], fotosLaudoTemp[2], fotosLaudoTemp[3], fotosLaudoTemp[4]].filter(Boolean),
         assinaturaCliente: obterDataUrlAssinatura(),
+        senhaAcesso: gerarSenhaLaudo4Digitos(),
+        acessoPublico: false,
         status:     'finalizado'
       };
 
@@ -7525,11 +7527,98 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         linkEl.href = urlConsulta;
         linkEl.textContent = urlConsulta;
       }
+      const pinValEl = document.getElementById('res-laudo-pin-val');
+      if (pinValEl) pinValEl.textContent = laudoAtual.senhaAcesso || '----';
       inicializarEnvioLaudoModal();
 
       // Fechar modal do formulário e abrir o de sucesso com QR Code
       fecharModal('modal-portal');
       setTimeout(() => abrirModal('modal-sucesso-laudo'), 150);
+    }
+
+    function gerarSenhaLaudo4Digitos() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    let laudoPendenteDesbloqueio = null;
+
+    function abrirLaudoComVerificacaoPrivacidade(laudo) {
+      if (!laudo) return;
+      const temEquipeLogada = !!(typeof tecnicoLogado !== 'undefined' && tecnicoLogado);
+      const estaBloqueado = laudo.acessoPublico === false && !!laudo.senhaAcesso;
+      if (!estaBloqueado || temEquipeLogada) {
+        renderizarCertificadoDigital(laudo);
+        return;
+      }
+      laudoPendenteDesbloqueio = laudo;
+      const sub = document.getElementById('cadeado-laudo-sub');
+      if (sub) {
+        sub.textContent = `Para sua segurança, o laudo ${laudo.numLaudo || ''} (${laudo.cliente || ''}) está bloqueado para terceiros. Digite a senha de 4 dígitos enviada pela KLIMATEK no seu WhatsApp ou E-mail:`;
+      }
+      const pinInp = document.getElementById('cadeado-laudo-pin');
+      const errEl  = document.getElementById('cadeado-laudo-erro');
+      if (pinInp) pinInp.value = '';
+      if (errEl) errEl.style.display = 'none';
+      abrirModal('modal-cadeado-laudo');
+      setTimeout(() => { if (pinInp) pinInp.focus(); }, 180);
+    }
+
+    function desbloquearLaudoComSenha(e) {
+      if (e) e.preventDefault();
+      if (!laudoPendenteDesbloqueio) return;
+      const digitada = (document.getElementById('cadeado-laudo-pin')?.value || '').trim();
+      const correta  = String(laudoPendenteDesbloqueio.senhaAcesso || '').trim();
+      const errEl    = document.getElementById('cadeado-laudo-erro');
+      if (digitada !== correta) {
+        if (errEl) errEl.style.display = 'block';
+        return;
+      }
+      if (errEl) errEl.style.display = 'none';
+      const alvo = laudoPendenteDesbloqueio;
+      laudoPendenteDesbloqueio = null;
+      fecharModal('modal-cadeado-laudo');
+      renderizarCertificadoDigital(alvo);
+    }
+
+    function renderizarBarraPrivacidadeLaudo(laudo) {
+      const box = document.getElementById('view-privacidade-bar');
+      if (!box) return;
+      if (!laudo || !laudo.senhaAcesso) {
+        box.innerHTML = '';
+        return;
+      }
+      const liberado = laudo.acessoPublico === true;
+      box.innerHTML = liberado ? `
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1.5px solid #86efac;">
+          <div style="font-size:0.78rem;color:#15803d;font-weight:700;">
+            🔓 <strong>Acesso Liberado:</strong> Qualquer pessoa com o link ou QR Code pode visualizar este laudo.
+          </div>
+          <button type="button" class="crm-action-btn" style="padding:6px 12px;font-size:0.74rem;font-weight:800;background:#fffbeb;border-color:#f59e0b;color:#92400e;" onclick="alternarPrivacidadeLaudoCliente(false, this)">
+            🔒 Bloquear p/ Terceiros (Senha ${escHtml(laudo.senhaAcesso)})
+          </button>
+        </div>
+      ` : `
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1.5px solid #fcd34d;">
+          <div style="font-size:0.78rem;color:#92400e;font-weight:700;">
+            🔒 <strong>Laudo Bloqueado para Terceiros:</strong> Apenas quem tiver a senha <strong>${escHtml(laudo.senhaAcesso)}</strong> consegue abrir pelo link ou QR Code.
+          </div>
+          <button type="button" class="btn-emitir" style="padding:6px 12px;font-size:0.74rem;background:linear-gradient(135deg,#16a34a,#15803d);" onclick="alternarPrivacidadeLaudoCliente(true, this)">
+            🔓 Liberar Acesso (Sem Senha)
+          </button>
+        </div>
+      `;
+    }
+
+    async function alternarPrivacidadeLaudoCliente(liberar, btnEl) {
+      if (!laudoAtual) return;
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = '⏳ Salvando...';
+      }
+      laudoAtual.acessoPublico = !!liberar;
+      salvarLaudoNoBanco(laudoAtual);
+      await publicarLaudoPublicoNuvem(laudoAtual);
+      renderizarBarraPrivacidadeLaudo(laudoAtual);
     }
 
     function inicializarEnvioLaudoModal() {
@@ -7554,16 +7643,25 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const emailBox  = document.getElementById('res-laudo-email-box');
       if (emailBox) emailBox.style.display = usarEmail ? 'block' : 'none';
 
+      const pinStr = L.senhaAcesso || '';
+      const blocoPrivacidade = pinStr
+        ? `\n*PRIVACIDADE E SEGURANÇA:*\n` +
+          `O seu laudo está *BLOQUEADO para terceiros* no acesso via link ou QR Code da máquina.\n` +
+          `- Sua senha exclusiva de acesso: *${pinStr}*\n` +
+          `- Para desbloquear e deixar liberado sem senha, acesse o link abaixo, digite a senha *${pinStr}* e clique em *"Liberar Acesso"*. Caso prefira mantê-lo bloqueado, você continuará acessando apenas com a senha *${pinStr}*.\n`
+        : '';
+
       const msgTexto =
-        `Olá ${L.cliente}! ❄️\n\n` +
+        `Olá ${L.cliente}!\n\n` +
         `Aqui é a KLIMATEK Climatização.\n\n` +
-        `Seu serviço de ${L.tipoServ || 'Climatização'} no equipamento ${L.marca || 'Ar-Condicionado'} foi registrado com sucesso pelo técnico ${L.tecnico || 'KLIMATEK'}!\n\n` +
-        `📋 Laudo & Termo de Garantia:\n` +
-        `• Código: ${L.numLaudo}\n` +
-        `• Garantia válida até: ${L.dataFimFmt || 'Conforme laudo'} (${L.garantiaDias || 90} dias)\n\n` +
-        `🔗 Acesse seu laudo digital completo, fotos Antes x Depois e garantia pelo link:\n` +
+        `Seu serviço de ${L.tipoServ || 'Climatização'} no equipamento ${L.marca || 'Ar-Condicionado'} foi concluído com sucesso pelo técnico ${L.tecnico || 'KLIMATEK'}!\n\n` +
+        `*Laudo & Termo de Garantia:*\n` +
+        `- Código: ${L.numLaudo}\n` +
+        `- Garantia válida até: ${L.dataFimFmt || 'Conforme laudo'} (${L.garantiaDias || 90} dias)\n` +
+        `${blocoPrivacidade}\n` +
+        `*Acesse seu laudo digital completo (fotos Antes x Depois e garantia):*\n` +
         `${L.urlConsulta}\n\n` +
-        `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\n📲 Canal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
+        `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\nCanal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
 
       const assunto = `Laudo Técnico & Garantia KLIMATEK (${L.numLaudo}) — ${L.cliente}`;
       const waUrl = montarUrlWhatsAppPadrao(L.telefone, msgTexto);
@@ -9127,6 +9225,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const urlBaseCert = isLocCert ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
       laudoAtual.urlConsulta = `${urlBaseCert}?laudo=${encodeURIComponent(laudo.numLaudo || laudo.id || '')}`;
       laudoAtual.qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(laudoAtual.urlConsulta)}`;
+      if (typeof renderizarBarraPrivacidadeLaudo === 'function') renderizarBarraPrivacidadeLaudo(laudoAtual);
 
       // Status da garantia e atendimento
       const badge = document.getElementById('view-cert-badge');
@@ -9838,12 +9937,15 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       }
 
       if (codLaudo) {
-        let laudo = buscarLaudoBanco(codLaudo);
-        if (!laudo && typeof buscarLaudoPublicoNuvem === 'function') {
+        let laudo = null;
+        if (typeof buscarLaudoPublicoNuvem === 'function') {
           laudo = await buscarLaudoPublicoNuvem(codLaudo);
         }
+        if (!laudo) {
+          laudo = buscarLaudoBanco(codLaudo);
+        }
         if (laudo) {
-          setTimeout(() => renderizarCertificadoDigital(laudo), 250);
+          setTimeout(() => abrirLaudoComVerificacaoPrivacidade(laudo), 250);
           return;
         }
       }

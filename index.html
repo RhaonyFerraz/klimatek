@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=42" />
+  <link rel="stylesheet" href="css/style.css?v=43" />
 </head>
 <body>
 
@@ -2108,6 +2108,9 @@
             📋 Copiar Link
           </button>
         </div>
+        <div id="res-laudo-pin-pill" style="margin-top:8px;padding:7px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;font-size:0.76rem;font-weight:700;color:#92400e;">
+          🔒 Protegido para terceiros • Senha exclusiva do cliente: <strong id="res-laudo-pin-val">----</strong>
+        </div>
       </div>
 
       <div class="qr-actions-grid">
@@ -2797,6 +2800,30 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL CADEADO DE PRIVACIDADE DO LAUDO (SENHA 4 DÍGITOS) ==================== -->
+  <div class="modal-overlay" id="modal-cadeado-laudo" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:420px;text-align:center;">
+      <button class="modal-close" onclick="fecharModal('modal-cadeado-laudo')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek" class="modal-logo-img" /></div>
+      <div style="font-size:2.4rem;margin:6px 0;">🔒</div>
+      <div class="modal-tag" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;">Proteção de Privacidade</div>
+      <h2 class="modal-title" style="font-size:1.15rem;margin-top:6px;">Laudo Protegido por Senha</h2>
+      <p id="cadeado-laudo-sub" style="font-size:0.82rem;color:var(--text-muted);margin:6px 0 14px;">
+        Para sua segurança, este laudo está bloqueado para terceiros. Digite a senha de 4 dígitos enviada pela KLIMATEK no seu WhatsApp ou E-mail:
+      </p>
+      <form onsubmit="desbloquearLaudoComSenha(event)" style="display:flex;flex-direction:column;gap:10px;">
+        <input type="password" id="cadeado-laudo-pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Digite a senha (4 dígitos)" required style="text-align:center;font-size:1.4rem;letter-spacing:0.4em;font-weight:800;padding:12px;border-radius:10px;border:2px solid #0284c7;background:#f8fafc;color:#0b1324;" />
+        <div id="cadeado-laudo-erro" style="display:none;color:#dc2626;font-size:0.78rem;font-weight:700;">❌ Senha incorreta. Verifique a senha enviada no seu WhatsApp ou E-mail.</div>
+        <button type="submit" class="btn-emitir" style="width:100%;justify-content:center;padding:12px;font-size:0.92rem;">
+          🔓 Desbloquear Laudo
+        </button>
+      </form>
+      <p style="font-size:0.72rem;color:#64748b;margin-top:12px;">
+        Após desbloquear, você poderá escolher manter o laudo bloqueado ou liberar o acesso público sem senha.
+      </p>
+    </div>
+  </div>
+
   <!-- ==================== MODAL VER LAUDO / CERTIFICADO DIGITAL DO CLIENTE ==================== -->
   <div class="modal-overlay" id="modal-ver-laudo" role="dialog" aria-modal="true">
     <div class="modal-box wide">
@@ -2812,6 +2839,8 @@
       <div style="text-align:center;">
         <div class="cert-badge active" id="view-cert-badge">✓ Garantia Ativa • Restam 180 dias</div>
       </div>
+
+      <div id="view-privacidade-bar" style="margin:12px 0;"></div>
 
       <div class="cert-card-info">
         <h4>📋 Identificação do Documento</h4>
@@ -3489,6 +3518,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=42"></script>
+  <script src="js/app.js?v=43"></script>
 </body>
 </html>
