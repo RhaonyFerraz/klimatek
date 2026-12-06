@@ -179,6 +179,99 @@ export default {
       }
     }
 
+    // ==================== ASSISTENTE IA DO PORTAL DO CLIENTE (ISOLADO POR CLIENTE) ====================
+    if (url.pathname === '/api/ai/status' && request.method === 'GET') {
+      const k = String((env && env.AI_API_KEY) || '');
+      const provider = k.startsWith('AIza') ? 'gemini' : (k.startsWith('sk-') ? 'openai' : (k ? 'custom' : 'none'));
+      return Response.json({ configured: Boolean(k), provider }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+
+    if (url.pathname === '/api/ai/cliente' && request.method === 'POST') {
+      const apiKey = String((env && env.AI_API_KEY) || '').trim();
+      if (!apiKey) {
+        return Response.json({ ok: false, notConfigured: true, error: 'AI_API_KEY não configurada.' }, { status: 503 });
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 });
+      }
+
+      const pergunta = String(body.pergunta || '').trim().slice(0, 1000);
+      const contextoCliente = body.contextoCliente || {};
+      const historico = Array.isArray(body.historico) ? body.historico.slice(-6) : [];
+      if (!pergunta) {
+        return Response.json({ ok: false, error: 'Pergunta vazia.' }, { status: 400 });
+      }
+
+      const systemPrompt =
+        `Você é o Assistente Virtual Oficial da KLIMATEK Climatização & Sistemas HVAC (WhatsApp oficial: +55 11 99869-5746, site: https://klimatek.com.br).\n` +
+        `REGRAS RIGOROSAS DE PRIVACIDADE (LGPD):\n` +
+        `1. Você está atendendo EXCLUSIVAMENTE o cliente autenticado cujos dados estão no JSON abaixo.\n` +
+        `2. Informe APENAS dados pertencentes a ESTE cliente. Nunca invente dados e NUNCA revele nem especule informações sobre outros clientes ou dados internos da empresa.\n` +
+        `3. Se o usuário perguntar sobre outro cliente, recuse educadamente explicando que por privacidade (LGPD) você só tem acesso aos dados da conta logada.\n` +
+        `4. Responda em português do Brasil, de forma clara, simpática, direta e organizada (use listas curtas quando listar laudos, garantias, O.S., NFs ou orçamentos).\n` +
+        `5. Sempre que citar um documento que tenha link (Laudo, NF ou Proposta), informe o código/status com clareza e lembre que ele pode clicar nas abas do Portal.\n\n` +
+        `DADOS EXCLUSIVOS DESTE CLIENTE:\n${JSON.stringify(contextoCliente)}`;
+
+      try {
+        // Auto-detecta Google Gemini (chave começa com AIza)
+        if (apiKey.startsWith('AIza')) {
+          const contents = [];
+          historico.forEach(h => {
+            if (h && h.texto) {
+              contents.push({
+                role: h.role === 'bot' ? 'model' : 'user',
+                parts: [{ text: String(h.texto).slice(0, 800) }]
+              });
+            }
+          });
+          contents.push({ role: 'user', parts: [{ text: pergunta }] });
+
+          const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: { temperature: 0.35, maxOutputTokens: 700 }
+            })
+          });
+          const gData = await gRes.json();
+          const respTxt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (!gRes.ok || !respTxt) {
+            return Response.json({ ok: false, error: gData?.error?.message || 'Erro na API Gemini.' }, { status: 502 });
+          }
+          return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'gemini' });
+        }
+
+        // Auto-detecta OpenAI (chave começa com sk-)
+        const messages = [{ role: 'system', content: systemPrompt }];
+        historico.forEach(h => {
+          if (h && h.texto) {
+            messages.push({ role: h.role === 'bot' ? 'assistant' : 'user', content: String(h.texto).slice(0, 800) });
+          }
+        });
+        messages.push({ role: 'user', content: pergunta });
+
+        const oRes = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+          body: JSON.stringify({ model: 'gpt-4o-mini', messages, temperature: 0.35, max_tokens: 700 })
+        });
+        const oData = await oRes.json();
+        const respTxt = oData?.choices?.[0]?.message?.content || '';
+        if (!oRes.ok || !respTxt) {
+          return Response.json({ ok: false, error: oData?.error?.message || 'Erro na API OpenAI.' }, { status: 502 });
+        }
+        return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'openai' });
+      } catch (err) {
+        return Response.json({ ok: false, error: 'Falha de comunicação com a IA.' }, { status: 502 });
+      }
+    }
+
     // Serve static assets for all other routes
     return env.ASSETS.fetch(request);
   }

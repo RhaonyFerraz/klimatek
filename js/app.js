@@ -9311,7 +9311,201 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       renderizarLaudosPortalCliente();
       renderizarLinhaDoTempoPortalCliente();
       renderizarDocsPortalCliente();
+      if (typeof resetarChatBotCliente === 'function') resetarChatBotCliente();
       abrirModal('modal-portal-cliente');
+    }
+
+    /* ==================== ASSISTENTE IA DO PORTAL DO CLIENTE (ISOLADO POR CLIENTE) ==================== */
+    let pcliBotHistorico = [];
+
+    function resetarChatBotCliente() {
+      pcliBotHistorico = [];
+      const win = document.getElementById('pcli-bot-window');
+      if (win) win.classList.remove('open');
+      const msgs = document.getElementById('pcli-bot-msgs');
+      const sub  = document.getElementById('pcli-bot-sub');
+      const nomeCli = (portalClienteAtual && portalClienteAtual.nome) ? portalClienteAtual.nome : 'Cliente';
+      if (sub) sub.textContent = `Privado • Apenas dados de ${nomeCli}`;
+      if (msgs) {
+        msgs.innerHTML = '';
+        adicionarBolhaBotCliente('bot', `Olá, ${nomeCli}! 👋\nSou o Assistente IA da KLIMATEK. Tenho acesso exclusivo aos seus laudos, garantias, ordens de serviço, orçamentos e notas fiscais.\n\nComo posso te ajudar hoje?`);
+      }
+    }
+
+    function alternarChatBotCliente(forcar) {
+      const win = document.getElementById('pcli-bot-window');
+      if (!win) return;
+      const abrir = (typeof forcar === 'boolean') ? forcar : !win.classList.contains('open');
+      win.classList.toggle('open', abrir);
+      if (abrir) {
+        const msgs = document.getElementById('pcli-bot-msgs');
+        if (msgs && msgs.children.length === 0) resetarChatBotCliente();
+        setTimeout(() => document.getElementById('pcli-bot-input')?.focus(), 120);
+      }
+    }
+
+    function adicionarBolhaBotCliente(role, texto) {
+      const msgs = document.getElementById('pcli-bot-msgs');
+      if (!msgs) return null;
+      const div = document.createElement('div');
+      div.className = 'pcli-bot-msg ' + (role === 'user' ? 'user' : 'bot');
+      div.textContent = texto;
+      msgs.appendChild(div);
+      msgs.scrollTop = msgs.scrollHeight;
+      return div;
+    }
+
+    function montarContextoSeguroClienteBot() {
+      if (!portalClienteAtual) return {};
+      const c = portalClienteAtual;
+      const nomeNorm = String(c.nome || '').trim().toLowerCase();
+      const emailNorm = String(c.email || '').trim().toLowerCase();
+      const telNorm = String(c.telefone || '').replace(/\D/g, '');
+      const pertence = (obj) => {
+        if (!obj) return false;
+        const n = String(obj.cliente || obj.nome || '').trim().toLowerCase();
+        const em = String(obj.email || '').trim().toLowerCase();
+        const t = String(obj.telefone || '').replace(/\D/g, '');
+        if (emailNorm && em && em === emailNorm) return true;
+        if (telNorm.length >= 8 && t.length >= 8 && t.slice(-8) === telNorm.slice(-8)) return true;
+        if (nomeNorm && n && n === nomeNorm) return true;
+        return false;
+      };
+
+      const laudos = (portalClienteLaudos || []).map(l => ({
+        codigo: l.numLaudo || l.os || '',
+        servico: l.tipoServ || '',
+        equipamento: `${l.marca || ''} ${l.btu || ''}`.trim(),
+        tecnico: l.tecnico || '',
+        dataServico: l.dataServFmt || l.dataServStr || '',
+        garantiaAte: l.dataFimFmt || '',
+        statusGarantia: l._estado || l.status || '',
+        diasRestantes: l._dias || 0
+      }));
+
+      const ordens = obterListaOS().filter(pertence).map(o => ({
+        id: o.id,
+        servico: o.tipoServ || '',
+        status: o.status || '',
+        dataAgendada: o.dataAgendada ? formatarDataBR(o.dataAgendada) : '',
+        tecnico: o.tecnicoNome || 'A definir',
+        inicioTrajeto: o.inicioAtendimentoEm || '',
+        chegada: o.checkinHora || '',
+        termino: o.checkoutHora || '',
+        temNotaFiscal: Boolean(o.nfArquivoNome),
+        notaFiscalArquivo: o.nfArquivoNome || ''
+      }));
+
+      const orcamentos = obterListaOrcamentos().filter(pertence).map(o => ({
+        id: o.id,
+        status: o.status || 'pendente',
+        total: formatarMoedaBR(o.total || 0),
+        emissao: o.dataEmissao ? formatarDataBR(o.dataEmissao) : '',
+        pagamento: o.pagamento || '',
+        garantia: o.garantia || ''
+      }));
+
+      return {
+        cliente: {
+          nome: c.nome || '',
+          email: c.email || '',
+          telefone: c.telefone || '',
+          endereco: c.endereco || ''
+        },
+        resumo: {
+          totalLaudos: laudos.length,
+          garantiasAtivas: laudos.filter(l => l.statusGarantia === 'ativa').length,
+          totalOrdensServico: ordens.length,
+          totalNotasFiscais: ordens.filter(o => o.temNotaFiscal).length,
+          totalOrcamentos: orcamentos.length
+        },
+        laudos,
+        ordensServico: ordens,
+        orcamentos
+      };
+    }
+
+    function responderBotLocalFallback(pergunta, ctx) {
+      const p = String(pergunta || '').toLowerCase();
+      const cli = ctx.cliente?.nome || 'Cliente';
+      const laudos = ctx.laudos || [];
+      const osList = ctx.ordensServico || [];
+      const orcs   = ctx.orcamentos || [];
+
+      if (p.includes('garantia') || p.includes('laudo')) {
+        const ativas = laudos.filter(l => l.statusGarantia === 'ativa');
+        if (ativas.length === 0) {
+          return `${cli}, no momento você possui ${laudos.length} registro(s) de laudo e nenhuma garantia ativa listada. Você pode conferir todos os detalhes na aba "Meus Laudos & Garantias".`;
+        }
+        const linhas = ativas.map(l => `• ${l.codigo} (${l.equipamento || l.servico}) — válida até ${l.garantiaAte}`).join('\n');
+        return `${cli}, você tem ${ativas.length} garantia(s) ativa(s):\n\n${linhas}\n\nPara baixar o PDF ou ver as fotos Antes × Depois, clique no laudo desejado na aba "Meus Laudos & Garantias".`;
+      }
+
+      if (p.includes('nota') || p.includes('nf') || p.includes('orçamento') || p.includes('orcamento') || p.includes('proposta')) {
+        const nfs = osList.filter(o => o.temNotaFiscal);
+        const linhasNf = nfs.length ? nfs.map(o => `• NF da O.S. ${o.id} (${o.notaFiscalArquivo})`).join('\n') : '• Nenhuma Nota Fiscal anexada ainda.';
+        const linhasOrc = orcs.length ? orcs.slice(0, 5).map(o => `• ${o.id} — ${o.total} (${o.status})`).join('\n') : '• Nenhum orçamento encontrado.';
+        return `Resumo de documentos de ${cli}:\n\n🧾 Notas Fiscais:\n${linhasNf}\n\n📋 Orçamentos:\n${linhasOrc}\n\nAcesse todos para download na aba "Notas Fiscais & Orçamentos"!`;
+      }
+
+      if (p.includes('atendimento') || p.includes('serviço') || p.includes('servico') || p.includes('os') || p.includes('tecnico') || p.includes('técnico')) {
+        if (osList.length === 0) return `${cli}, não encontrei Ordens de Serviço registradas ainda.`;
+        const linhas = osList.slice(0, 5).map(o => `• ${o.id} (${o.servico}) — Status: ${o.status} • Data: ${o.dataAgendada || 'A confirmar'} • Técnico: ${o.tecnico}`).join('\n');
+        return `Seus últimos atendimentos (${osList.length} no total):\n\n${linhas}\n\nVeja o histórico cronológico completo na aba "Minha Linha do Tempo".`;
+      }
+
+      return `Olá ${cli}! Na sua conta KLIMATEK constam:\n• ${ctx.resumo?.totalLaudos || 0} laudo(s) (${ctx.resumo?.garantiasAtivas || 0} garantia(s) ativa(s))\n• ${ctx.resumo?.totalOrdensServico || 0} ordem(ns) de serviço\n• ${ctx.resumo?.totalNotasFiscais || 0} nota(s) fiscal(is) e ${ctx.resumo?.totalOrcamentos || 0} orçamento(s)\n\nPergunte sobre suas garantias, atendimentos, notas fiscais ou orçamentos — ou chame nossa equipe no WhatsApp oficial (+55 11 99869-5746)!`;
+    }
+
+    function enviarMensagemBotClienteForm(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById('pcli-bot-input');
+      if (!inp) return;
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      enviarMensagemBotCliente(txt);
+    }
+
+    async function enviarMensagemBotCliente(texto) {
+      const pergunta = String(texto || '').trim();
+      if (!pergunta || !portalClienteAtual) return;
+
+      adicionarBolhaBotCliente('user', pergunta);
+      const loadingEl = adicionarBolhaBotCliente('bot', '⏳ Consultando seus dados...');
+      const btn = document.getElementById('pcli-bot-send');
+      if (btn) btn.disabled = true;
+
+      const ctx = montarContextoSeguroClienteBot();
+      let respostaFinal = '';
+
+      try {
+        const res = await fetch('/api/ai/cliente', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pergunta,
+            contextoCliente: ctx,
+            historico: pcliBotHistorico.slice(-6)
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data && data.ok && data.resposta) {
+          respostaFinal = data.resposta;
+        } else {
+          respostaFinal = responderBotLocalFallback(pergunta, ctx);
+        }
+      } catch (e) {
+        respostaFinal = responderBotLocalFallback(pergunta, ctx);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+
+      if (loadingEl) loadingEl.textContent = respostaFinal;
+      pcliBotHistorico.push({ role: 'user', texto: pergunta });
+      pcliBotHistorico.push({ role: 'bot', texto: respostaFinal });
+      const msgs = document.getElementById('pcli-bot-msgs');
+      if (msgs) msgs.scrollTop = msgs.scrollHeight;
     }
 
     function trocarAbaInternaPortalCliente(aba) {

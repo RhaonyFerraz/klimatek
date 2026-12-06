@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=47" />
+  <link rel="stylesheet" href="css/style.css?v=48" />
 </head>
 <body>
 
@@ -2871,6 +2871,31 @@
           </div>
         </div>
       </div>
+
+      <!-- BOT ASSISTENTE IA EXCLUSIVO DO CLIENTE LOGADO -->
+      <button type="button" id="pcli-bot-fab" class="pcli-bot-fab" onclick="alternarChatBotCliente()" title="Tirar dúvidas sobre seus laudos, garantias e atendimentos">
+        🤖 Assistente IA
+      </button>
+
+      <div id="pcli-bot-window" class="pcli-bot-window" aria-label="Assistente IA KLIMATEK">
+        <div class="pcli-bot-head">
+          <div>
+            <div style="font-family:var(--font-heading);font-size:0.82rem;font-weight:800;">🤖 Assistente IA KLIMATEK</div>
+            <div id="pcli-bot-sub" style="font-size:0.68rem;color:#bae6fd;">Atendimento privado e exclusivo da sua conta</div>
+          </div>
+          <button type="button" onclick="alternarChatBotCliente(false)" style="background:rgba(255,255,255,0.12);border:none;color:#fff;width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:0.9rem;">✕</button>
+        </div>
+        <div id="pcli-bot-msgs" class="pcli-bot-msgs"></div>
+        <div class="pcli-bot-chips">
+          <button type="button" class="pcli-bot-chip" onclick="enviarMensagemBotCliente('Quais garantias eu tenho ativas?')">🛡️ Garantias ativas</button>
+          <button type="button" class="pcli-bot-chip" onclick="enviarMensagemBotCliente('Como estão meus atendimentos?')">🔧 Meus atendimentos</button>
+          <button type="button" class="pcli-bot-chip" onclick="enviarMensagemBotCliente('Tenho Nota Fiscal ou orçamento pendente?')">🧾 NFs e Orçamentos</button>
+        </div>
+        <form class="pcli-bot-form" onsubmit="enviarMensagemBotClienteForm(event)">
+          <input type="text" id="pcli-bot-input" placeholder="Pergunte sobre seus laudos ou garantias..." autocomplete="off" />
+          <button type="submit" id="pcli-bot-send">Enviar</button>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -3598,6 +3623,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=47"></script>
+  <script src="js/app.js?v=48"></script>
 </body>
 </html>
