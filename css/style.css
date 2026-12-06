@@ -6047,6 +6047,7 @@
     .portal-menu-hamburger,
     .portal-mobile-aba-titulo,
     .portal-drawer-mobile-head,
+    .portal-drawer-mobile-foot,
     .portal-drawer-backdrop {
       display: none;
     }
@@ -6054,72 +6055,147 @@
     @media (max-width: 960px) {
       #modal-portal .modal-box.wide {
         grid-template-columns: 1fr !important;
-        grid-template-rows: 56px 1fr !important;
+        grid-template-rows: 58px 1fr !important;
       }
       #modal-portal .portal-header {
         grid-column: 1;
         grid-row: 1;
         flex-direction: row !important;
+        flex-wrap: nowrap !important;
         align-items: center !important;
         justify-content: space-between !important;
-        padding: 0 50px 0 12px !important;
-        height: 56px !important;
-        min-height: 56px !important;
+        padding: 0 50px 0 10px !important;
+        height: 58px !important;
+        min-height: 58px !important;
         gap: 8px !important;
+        overflow: hidden !important;
       }
       #modal-portal .portal-header-info {
         display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
         align-items: center !important;
-        gap: 10px !important;
-        min-width: 0;
-        flex: 1;
+        gap: 8px !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+        overflow: hidden !important;
       }
       #modal-portal .portal-desktop-only {
         display: none !important;
       }
       .portal-menu-hamburger {
         display: inline-flex !important;
-        align-items: center;
-        gap: 6px;
-        padding: 7px 12px;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 5px;
+        height: 36px;
+        padding: 0 11px;
         border-radius: 9px;
-        border: 1px solid rgba(56, 189, 248, 0.4);
-        background: rgba(14, 165, 233, 0.16);
-        color: #ffffff;
-        font-size: 0.82rem;
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        background: rgba(14, 165, 233, 0.18);
+        color: #ffffff !important;
+        font-size: 0.8rem;
         font-weight: 800;
+        line-height: 1;
+        white-space: nowrap !important;
         cursor: pointer;
-        flex-shrink: 0;
+        flex-shrink: 0 !important;
       }
-      .portal-mobile-aba-titulo {
-        display: inline-block !important;
+      .portal-menu-hamburger span {
+        color: #ffffff !important;
+      }
+      #modal-portal .portal-mobile-aba-titulo {
+        display: block !important;
         font-family: var(--font-heading);
-        font-size: 0.82rem;
+        font-size: 0.86rem;
         font-weight: 800;
-        color: #ffffff;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        color: #ffffff !important;
+        line-height: 1.2;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
       }
       #modal-portal .portal-header-actions-wrap {
+        display: flex !important;
+        flex-direction: row !important;
         flex-wrap: nowrap !important;
+        align-items: center !important;
         gap: 6px !important;
-        flex-shrink: 0;
+        flex-shrink: 0 !important;
       }
       #modal-portal .cloud-pill {
-        padding: 5px 8px !important;
+        padding: 5px 9px !important;
         font-size: 0.68rem !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
       }
       #modal-portal .btn-logout {
-        padding: 5px 9px !important;
-        font-size: 0.72rem !important;
+        height: 34px !important;
+        padding: 0 10px !important;
+        font-size: 0.74rem !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        white-space: nowrap !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border-radius: 8px !important;
+        flex-shrink: 0 !important;
       }
       #modal-portal .modal-close {
-        top: 10px !important;
+        top: 12px !important;
         right: 10px !important;
         width: 34px !important;
         height: 34px !important;
       }
+      .portal-drawer-mobile-foot {
+        display: flex !important;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .portal-drawer-foot-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.05);
+        color: #cbd5e1;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: left;
+      }
+      .portal-drawer-foot-btn:hover {
+        background: rgba(56, 189, 248, 0.15);
+        color: #ffffff;
+      }
+    }
+
+    @media (max-width: 640px) {
+      #modal-portal .cloud-pill {
+        display: none !important;
+      }
+      #modal-portal .portal-header {
+        padding: 0 48px 0 10px !important;
+      }
+      .portal-menu-hamburger {
+        padding: 0 9px !important;
+        font-size: 0.78rem !important;
+      }
+      #modal-portal .portal-mobile-aba-titulo {
+        font-size: 0.84rem !important;
+      }
+    }
+
+    @media (max-width: 960px) {
 
       /* Gaveta Lateral Empresarial (Off-Canvas Drawer) */
       .portal-drawer-backdrop.open {
