@@ -1006,7 +1006,7 @@
               <div class="field-client-block">
                 <div class="field-client-name">👤 ${escHtml(os.cliente)}</div>
                 <div class="field-addr">📍 ${escHtml(os.endereco || 'Endereço a confirmar')}</div>
-                <div class="field-equip">❄️ <strong>${escHtml(os.marca || 'Ar-Condicionado')}</strong> ${os.btu ? '• ' + escHtml(os.btu) : ''} — <span style="color:#0284c7;font-weight:700;">${escHtml(os.tipoServ)}</span></div>
+                ${(os.marca && os.marca !== 'Conforme Orçamento') ? `<div class="field-equip">❄️ <strong>${escHtml(os.marca)}</strong> ${os.btu ? '• ' + escHtml(os.btu) : ''} — <span style="color:#0284c7;font-weight:700;">${escHtml(os.tipoServ)}</span></div>` : `<div class="field-equip"><span style="color:#0284c7;font-weight:700;">❄️ ${escHtml(os.tipoServ)}</span></div>`}
                 <div class="field-desc">${escHtml(os.desc || '')}</div>
                 ${blocoObsOrc}
                 ${renderizarBadgePontoCampo(os)}
@@ -1110,9 +1110,10 @@
               <div class="os-info-block">
                 <div class="os-info-line">👤 <strong>${os.cliente}</strong>${isGerente && os.telefone ? ` • ${escHtml(os.telefone)}` : ''}</div>
                 <div class="os-info-line" style="font-size:0.8rem;color:var(--text-muted);">📍 ${os.endereco}</div>
+                ${(os.marca && os.marca !== 'Conforme Orçamento') ? `
                 <div class="os-info-line" style="margin-top:4px;">
-                  ❄️ <strong>${os.marca || 'Ar Condicionado'}</strong> ${os.btu ? '• ' + os.btu : ''} ${os.tipoEq ? '(' + os.tipoEq + ')' : ''}
-                </div>
+                  ❄️ <strong>${escHtml(os.marca)}</strong> ${os.btu ? '• ' + escHtml(os.btu) : ''} ${(os.tipoEq && os.tipoEq !== 'Climatização / HVAC') ? '(' + escHtml(os.tipoEq) + ')' : ''}
+                </div>` : ''}
               </div>
 
               <div class="os-info-block" style="background:rgba(15,23,42,0.04);padding:8px 12px;border-radius:6px;border:1px solid rgba(15,23,42,0.04);">
@@ -9741,10 +9742,10 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         telefone: orcAprovacaoAtual.telefone || '',
         email: orcAprovacaoAtual.email || '—',
         endereco: orcAprovacaoAtual.endereco || 'A confirmar',
-        marca: 'Conforme Orçamento',
+        marca: '',
         modelo: orcAprovacaoAtual.id,
         btu: '',
-        tipoEq: 'Climatização / HVAC',
+        tipoEq: '',
         tipoServ: 'Serviço Aprovado (' + orcAprovacaoAtual.id + ')',
         desc: `[APROVADO DIGITALMENTE EM ${agoraStr}] ${itensTxt}${prefObs ? ' • Obs Cliente: ' + prefObs : ''}`,
         obsOrcamento: String(orcAprovacaoAtual.obs || '').trim(),
