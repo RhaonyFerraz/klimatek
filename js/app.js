@@ -437,13 +437,8 @@
     let filtroStatusOSAtual = 'todos';
     let modoCampoOSAtivo = false;
 
-    function alternarModoCampoOS(forcar) {
-      modoCampoOSAtivo = (typeof forcar === 'boolean') ? forcar : !modoCampoOSAtivo;
-      const btn = document.getElementById('btn-toggle-modo-campo');
-      if (btn) {
-        btn.classList.toggle('active', modoCampoOSAtivo);
-        btn.textContent = modoCampoOSAtivo ? '📱 Modo Campo: ON' : '📱 Modo Campo';
-      }
+    function alternarModoCampoOS() {
+      modoCampoOSAtivo = false;
       renderizarQuadroOS();
     }
 
@@ -792,18 +787,11 @@
       if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission().catch(() => {});
       }
+      modoCampoOSAtivo = false;
       if (isGerente) {
-        modoCampoOSAtivo = false;
         setTimeout(() => { if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente(); }, 400);
       } else {
-        // Técnicos em celular já entram automaticamente no Modo Campo 1-Mão!
-        modoCampoOSAtivo = (window.innerWidth <= 900);
         setTimeout(() => { if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(true); }, 300);
-      }
-      const btnCampoInit = document.getElementById('btn-toggle-modo-campo');
-      if (btnCampoInit) {
-        btnCampoInit.classList.toggle('active', modoCampoOSAtivo);
-        btnCampoInit.textContent = modoCampoOSAtivo ? '📱 Modo Campo: ON' : '📱 Modo Campo';
       }
 
       fecharModal('modal-login');
