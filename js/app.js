@@ -3469,6 +3469,9 @@
       `;
 
       if (body) {
+        const isGerHist = !!(tecnicoLogado && tecnicoLogado.cargo === 'gerente');
+        const infoAtual = String(os.infoAdicionaisGerente || '').trim();
+        const infoData  = os.infoAdicionaisEm ? ` (atualizado em ${escHtml(os.infoAdicionaisEm)})` : '';
         body.innerHTML = `
           <div style="display:flex;flex-direction:column;gap:9px;">
             ${linhaItem('📋', 'O.S. Criada / Registrada', os.dataCriacao || (os.dataAgendada ? formatarDataBR(os.dataAgendada) : '—'), Boolean(os.dataCriacao || os.dataAgendada))}
@@ -3476,10 +3479,65 @@
             ${linhaItem('📍', 'Entrada / Chegada no Serviço (Check-in)', chegadaTxt, Boolean(chegadaTxt), gpsChegadaLink)}
             ${linhaItem('🏁', 'Término / Saída do Serviço', terminoTxt + (os.duracaoCampo ? ` • Duração: ${os.duracaoCampo}` : ''), Boolean(terminoTxt), gpsSaidaLink)}
           </div>
+
+          <div style="margin-top:12px;border-top:1px solid #e2e8f0;padding-top:12px;">
+            <button type="button" class="crm-action-btn" style="width:100%;justify-content:space-between;padding:9px 12px;font-weight:800;background:#fffbeb;border-color:#fcd34d;color:#92400e;" onclick="alternarInfoAdicionaisHistoricoOS()">
+              <span>📝 Informações Adicionais${infoAtual ? ' (Preenchido ✓)' : ''}</span>
+              <span id="hist-info-seta">▼</span>
+            </button>
+            <div id="hist-info-box" style="display:${infoAtual ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:10px;border:1px solid #fde68a;background:#fffbeb;">
+              ${isGerHist ? `
+                <label for="hist-info-textarea" style="display:block;font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#92400e;margin-bottom:5px;">Anotações da Gerência${infoData}</label>
+                <textarea id="hist-info-textarea" rows="4" placeholder="Escreva aqui informações adicionais, observações internas, combinações com o cliente ou detalhes técnicos..." style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #fcd34d;background:#ffffff;font-size:0.82rem;color:#0f172a;resize:vertical;">${escHtml(infoAtual)}</textarea>
+                <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+                  <button type="button" class="btn-emitir" style="padding:8px 14px;font-size:0.8rem;" onclick="salvarInfoAdicionaisOS('${escHtml(os.id)}', this)">
+                    💾 Salvar Informações
+                  </button>
+                </div>
+              ` : `
+                <div style="font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#92400e;margin-bottom:4px;">Anotações da Gerência${infoData}</div>
+                <div style="font-size:0.84rem;color:#1e293b;white-space:pre-wrap;line-height:1.45;">${infoAtual ? escHtml(infoAtual) : 'Nenhuma informação adicional registrada pela gerência.'}</div>
+              `}
+            </div>
+          </div>
         `;
+        const seta = document.getElementById('hist-info-seta');
+        if (seta && infoAtual) seta.textContent = '▲';
       }
 
       abrirModal('modal-historico-os');
+    }
+
+    function alternarInfoAdicionaisHistoricoOS() {
+      const box = document.getElementById('hist-info-box');
+      const seta = document.getElementById('hist-info-seta');
+      if (!box) return;
+      const aberto = box.style.display !== 'none';
+      box.style.display = aberto ? 'none' : 'block';
+      if (seta) seta.textContent = aberto ? '▼' : '▲';
+      if (!aberto) {
+        const ta = document.getElementById('hist-info-textarea');
+        if (ta) setTimeout(() => ta.focus(), 60);
+      }
+    }
+
+    function salvarInfoAdicionaisOS(osId, btnEl) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const texto = (document.getElementById('hist-info-textarea')?.value || '').trim();
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+      os.infoAdicionaisGerente = texto;
+      os.infoAdicionaisEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      salvarListaOS(lista);
+      if (typeof registrarAuditoria === 'function') {
+        registrarAuditoria('OS_INFO_ADICIONAIS', `${osId} (${os.cliente})`);
+      }
+      if (btnEl) {
+        const orig = btnEl.textContent;
+        btnEl.textContent = '✅ Salvo na Nuvem!';
+        setTimeout(() => { btnEl.textContent = orig; }, 1800);
+      }
     }
 
     /* ================= AVISO DE TÉCNICO A CAMINHO NO WHATSAPP (EXCLUSIVO GERENTE + VEÍCULO) ================= */
