@@ -1241,11 +1241,15 @@
                   </button>
                 ` : ''}
 
-                ${!isGerente && os.checkinHora && !os.checkoutHora ? `
-                  <button class="btn-os-mini btn-checkout-campo" onclick="registrarCheckoutOS('${os.id}')" title="Registrar horário exato de saída do local do cliente">
-                    🏁 Saí do Serviço
+                ${!isGerente && os.checkinHora && os.status !== 'finalizado' ? (os.foraDoServico ? `
+                  <button class="btn-os-mini" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#ffffff;border:none;font-weight:800;" onclick="alternarSaidaRetornoServico('${os.id}')" title="Registrar retorno ao serviço com horário e localização GPS">
+                    🔄 Voltei para o Serviço
                   </button>
-                ` : ''}
+                ` : `
+                  <button class="btn-os-mini" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#ffffff;border:none;font-weight:800;" onclick="alternarSaidaRetornoServico('${os.id}')" title="Registrar saída temporária ou término com horário e GPS (almoço, lanche, comprar peça/ferramenta)">
+                    🚪 Saí do Serviço
+                  </button>
+                `) : ''}
 
                 ${os.status === 'aberto' ? `
                   <button class="btn-os-mini btn-os-concluir" onclick="alterarStatusOS('${os.id}', 'andamento')">
@@ -3070,24 +3074,149 @@
 
       if (os.checkoutGps && os.checkoutGps.mapaUrl) {
         const acc = os.checkoutGps.precisao ? ` (±${os.checkoutGps.precisao}m)` : '';
-        partes.push(`<a href="${os.checkoutGps.mapaUrl}" target="_blank" rel="noopener" class="gps-map-pill out" title="Abrir localização exata da saída no Google Maps (${os.checkoutGps.lat}, ${os.checkoutGps.lng})">🏁 GPS Saída${acc}</a>`);
+        partes.push(`<a href="${os.checkoutGps.mapaUrl}" target="_blank" rel="noopener" class="gps-map-pill out" title="Abrir localização exata da saída no Google Maps (${os.checkoutGps.lat}, ${os.checkoutGps.lng})">🚪 GPS Saída${acc}</a>`);
       } else if (os.checkoutGpsStatus === 'capturando') {
         partes.push(`<span class="gps-map-pill wait">📡 Capturando GPS Saída...</span>`);
       } else if (os.checkoutHora) {
         partes.push(`<button type="button" class="gps-map-pill off" style="cursor:pointer;" onclick="capturarGPSParaOS('${os.id}','checkout')" title="Clique para capturar novamente o GPS da saída">🔄 Capturar GPS Saída</button>`);
+      }
+
+      if (os.retornoGps && os.retornoGps.mapaUrl) {
+        const acc = os.retornoGps.precisao ? ` (±${os.retornoGps.precisao}m)` : '';
+        partes.push(`<a href="${os.retornoGps.mapaUrl}" target="_blank" rel="noopener" class="gps-map-pill in" title="Abrir localização exata do retorno no Google Maps (${os.retornoGps.lat}, ${os.retornoGps.lng})">🔄 GPS Retorno${acc}</a>`);
+      } else if (os.retornoGpsStatus === 'capturando') {
+        partes.push(`<span class="gps-map-pill wait">📡 Capturando GPS Retorno...</span>`);
       }
       return partes.join('');
     }
 
     function renderizarBadgePontoCampo(os) {
       const gpsHtml = renderizarLinksGPS(os);
-      if (os.checkinHora && !os.checkoutHora) {
-        return `<div class="ponto-campo-bar ativo"><span class="ponto-dot"></span> <strong>No serviço agora</strong> • Chegou às <strong>${escHtml(os.checkinHora)}</strong> ${gpsHtml}</div>`;
+      const totalMovs = Array.isArray(os.registrosPonto) ? os.registrosPonto.length : 0;
+      const movInfo = totalMovs > 0 ? ` • ${totalMovs} reg. ponto` : '';
+      if (os.checkinHora && os.foraDoServico && os.status !== 'finalizado') {
+        return `<div class="ponto-campo-bar" style="background:#fffbeb;border:1.5px solid #f59e0b;color:#92400e;">⏸️ <strong>Fora do serviço</strong> (saiu às <strong>${escHtml(os.ultimaSaidaHora || os.checkoutHora || '')}</strong> • chegou às ${escHtml(os.checkinHora)}${movInfo}) ${gpsHtml}</div>`;
+      }
+      if (os.checkinHora && !os.foraDoServico && os.status !== 'finalizado') {
+        const voltaTxt = os.ultimoRetornoHora ? ` • <strong>Voltou às ${escHtml(os.ultimoRetornoHora)}</strong>` : '';
+        return `<div class="ponto-campo-bar ativo"><span class="ponto-dot"></span> <strong>No serviço agora</strong> • Chegou às <strong>${escHtml(os.checkinHora)}</strong>${voltaTxt}${movInfo} ${gpsHtml}</div>`;
       }
       if (os.checkinHora && os.checkoutHora) {
-        return `<div class="ponto-campo-bar concluido">⏱️ <strong>Chegou:</strong> ${escHtml(os.checkinHora)} &nbsp;•&nbsp; <strong>Saiu:</strong> ${escHtml(os.checkoutHora)}${os.duracaoCampo ? ` &nbsp;•&nbsp; <strong>Duração:</strong> ${escHtml(os.duracaoCampo)}` : ''} ${gpsHtml}</div>`;
+        return `<div class="ponto-campo-bar concluido">⏱️ <strong>Chegou:</strong> ${escHtml(os.checkinHora)} &nbsp;•&nbsp; <strong>Últ. Saída:</strong> ${escHtml(os.checkoutHora)}${os.duracaoCampo ? ` &nbsp;•&nbsp; <strong>Duração:</strong> ${escHtml(os.duracaoCampo)}` : ''}${movInfo} ${gpsHtml}</div>`;
       }
       return '';
+    }
+
+    function capturarGPSParaRegistroPonto(osId, regId, tipoCampo) {
+      const campoGps = tipoCampo === 'retorno' ? 'retornoGps' : 'checkoutGps';
+      const campoSt  = tipoCampo === 'retorno' ? 'retornoGpsStatus' : 'checkoutGpsStatus';
+
+      const salvarNoRegistro = (dadosGps, statusStr) => {
+        const lista = obterListaOS();
+        const alvo = lista.find(o => o.id === osId);
+        if (!alvo) return;
+        alvo[campoGps] = dadosGps;
+        alvo[campoSt]  = statusStr;
+        if (Array.isArray(alvo.registrosPonto)) {
+          const item = alvo.registrosPonto.find(r => r.id === regId);
+          if (item) {
+            item.gps = dadosGps;
+            item.gpsStatus = statusStr;
+          }
+        }
+        salvarListaOS(lista);
+        renderizarQuadroOS();
+        if (typeof renderizarEscalacaoTecnicos === 'function' && document.getElementById('tab-content-escalacao')?.classList.contains('active')) {
+          renderizarEscalacaoTecnicos();
+        }
+      };
+
+      if (!('geolocation' in navigator)) {
+        salvarNoRegistro(null, 'indisponivel');
+        return;
+      }
+
+      const onPos = (pos) => {
+        const lat = Number(pos.coords.latitude).toFixed(6);
+        const lng = Number(pos.coords.longitude).toFixed(6);
+        const precisao = Math.round(pos.coords.accuracy || 0);
+        salvarNoRegistro({
+          lat, lng, precisao,
+          mapaUrl: `https://www.google.com/maps?q=${lat},${lng}`,
+          hora: formatarHoraAtualBR()
+        }, 'ok');
+      };
+
+      salvarNoRegistro(null, 'capturando');
+      navigator.geolocation.getCurrentPosition(
+        onPos,
+        (err) => {
+          if (err && err.code === 1) { salvarNoRegistro(null, 'negado'); return; }
+          navigator.geolocation.getCurrentPosition(
+            onPos,
+            (err2) => { salvarNoRegistro(null, (err2 && err2.code === 1) ? 'negado' : 'indisponivel'); },
+            { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+          );
+        },
+        { enableHighAccuracy: true, timeout: 18000, maximumAge: 30000 }
+      );
+    }
+
+    function alternarSaidaRetornoServico(osId) {
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+      const hora = formatarHoraAtualBR();
+      const agoraISO = new Date().toISOString();
+      const dataHoraBR = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const nomeTec = (tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : (os.tecnicoNome || 'Técnico');
+      if (!Array.isArray(os.registrosPonto)) os.registrosPonto = [];
+
+      const regId = 'PT-' + Date.now();
+      if (!os.foraDoServico) {
+        // Técnico está saindo do serviço (almoço, lanche, comprar peça/ferramenta, etc.)
+        os.foraDoServico = true;
+        os.ultimaSaidaHora = hora;
+        os.checkoutHora = hora;
+        os.checkoutISO = agoraISO;
+        os.duracaoCampo = calcularDuracaoCampo(os.checkinISO, agoraISO);
+        os.registrosPonto.push({
+          id: regId,
+          tipo: 'saida',
+          hora,
+          dataHora: dataHoraBR,
+          iso: agoraISO,
+          tecnico: nomeTec,
+          gps: null,
+          gpsStatus: 'capturando'
+        });
+        salvarListaOS(lista);
+        renderizarQuadroOS();
+        if (typeof renderizarEscalacaoTecnicos === 'function') renderizarEscalacaoTecnicos();
+        if (typeof renderizarAgendaTecnicos === 'function') renderizarAgendaTecnicos();
+        capturarGPSParaRegistroPonto(osId, regId, 'checkout');
+      } else {
+        // Técnico voltou para o serviço!
+        os.foraDoServico = false;
+        os.ultimoRetornoHora = hora;
+        os.retornoHora = hora;
+        os.retornoISO = agoraISO;
+        os.registrosPonto.push({
+          id: regId,
+          tipo: 'retorno',
+          hora,
+          dataHora: dataHoraBR,
+          iso: agoraISO,
+          tecnico: nomeTec,
+          gps: null,
+          gpsStatus: 'capturando'
+        });
+        salvarListaOS(lista);
+        renderizarQuadroOS();
+        if (typeof renderizarEscalacaoTecnicos === 'function') renderizarEscalacaoTecnicos();
+        if (typeof renderizarAgendaTecnicos === 'function') renderizarAgendaTecnicos();
+        capturarGPSParaRegistroPonto(osId, regId, 'retorno');
+      }
     }
 
     function registrarCheckinOS(osId) {
@@ -3597,12 +3726,28 @@
         const isGerHist = !!(tecnicoLogado && tecnicoLogado.cargo === 'gerente');
         const infoAtual = String(os.infoAdicionaisGerente || '').trim();
         const infoData  = os.infoAdicionaisEm ? ` (atualizado em ${escHtml(os.infoAdicionaisEm)})` : '';
+        const movsPontoHtml = (Array.isArray(os.registrosPonto) && os.registrosPonto.length > 0)
+          ? os.registrosPonto.map(r => {
+              const isVolta = r.tipo === 'retorno';
+              const gpsLk = (r.gps && r.gps.lat && r.gps.lng)
+                ? `<a href="https://www.google.com/maps?q=${r.gps.lat},${r.gps.lng}" target="_blank" rel="noopener" style="margin-left:8px;font-size:0.72rem;font-weight:700;color:#0284c7;text-decoration:none;">📍 Ver GPS${r.gps.precisao ? ` (±${r.gps.precisao}m)` : ''}</a>`
+                : (r.gpsStatus === 'capturando' ? `<span style="margin-left:8px;font-size:0.7rem;color:#64748b;">📡 Capturando GPS...</span>` : '');
+              return linhaItem(
+                isVolta ? '🔄' : '🚪',
+                isVolta ? 'Retorno ao Serviço' : 'Saída do Serviço (Pausa / Deslocamento)',
+                `${r.dataHora || r.hora || ''}${r.tecnico ? ` • por ${r.tecnico}` : ''}`,
+                true,
+                gpsLk
+              );
+            }).join('')
+          : linhaItem('🏁', 'Término / Saída do Serviço', terminoTxt + (os.duracaoCampo ? ` • Duração: ${os.duracaoCampo}` : ''), Boolean(terminoTxt), gpsSaidaLink);
+
         body.innerHTML = `
           <div style="display:flex;flex-direction:column;gap:9px;">
             ${linhaItem('📋', 'O.S. Criada / Registrada', os.dataCriacao || (os.dataAgendada ? formatarDataBR(os.dataAgendada) : '—'), Boolean(os.dataCriacao || os.dataAgendada))}
             ${linhaItem('▶', 'Início do Trajeto (Deslocamento)', inicioTxt + (os.inicioAtendimentoPor ? ` • por ${os.inicioAtendimentoPor}` : ''), Boolean(inicioTxt), gpsInicioLink)}
             ${linhaItem('📍', 'Entrada / Chegada no Serviço (Check-in)', chegadaTxt, Boolean(chegadaTxt), gpsChegadaLink)}
-            ${linhaItem('🏁', 'Término / Saída do Serviço', terminoTxt + (os.duracaoCampo ? ` • Duração: ${os.duracaoCampo}` : ''), Boolean(terminoTxt), gpsSaidaLink)}
+            ${movsPontoHtml}
           </div>
 
           <div style="margin-top:12px;border-top:1px solid #e2e8f0;padding-top:12px;">
