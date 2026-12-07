@@ -1191,4 +1191,129 @@
       cursor: pointer;
     }
     .ger-toast-btn:hover { background: rgba(255, 255, 255, 0.26); }
+
+    /* ==================== GRÁFICOS & BI FINANCEIRO EXECUTIVO ==================== */
+    .fin-bi-insights-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .fin-bi-kpi {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 11px 13px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    .fin-bi-kpi-lbl {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+    }
+    .fin-bi-kpi-val {
+      font-family: var(--font-heading);
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin-top: 3px;
+    }
+    .fin-bi-kpi-sub {
+      font-size: 0.72rem;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .fin-bi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .fin-bi-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+    .fin-bi-span-2 { grid-column: 1 / -1; }
+    .fin-bi-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+      color: #0f172a;
+    }
+    .fin-bi-legend-inline {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #475569;
+    }
+    .fin-bi-legend-inline i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .fin-bi-donut-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .fin-bi-donut-leg {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 175px;
+      flex: 1;
+    }
+    .fin-bi-leg-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .fin-bi-bar-row {
+      margin-bottom: 10px;
+    }
+    .fin-bi-bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 4px;
+    }
+    .fin-bi-bar-track {
+      height: 11px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .fin-bi-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (max-width: 820px) {
+      .fin-bi-insights-grid { grid-template-columns: repeat(2, 1fr); }
+      .fin-bi-grid { grid-template-columns: 1fr; }
+      .fin-bi-span-2 { grid-column: auto; }
+    }
   

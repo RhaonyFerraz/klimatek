@@ -122,11 +122,14 @@
     }
 
     function trocarSubAbaFinanceiro(sub, btnEl) {
-      document.querySelectorAll('.fin-subtab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.fin-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('#tab-content-financeiro .fin-subtab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#tab-content-financeiro .fin-panel').forEach(p => p.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
       const panel = document.getElementById('fin-panel-' + sub);
       if (panel) panel.classList.add('active');
+      if (sub === 'graficos' && typeof renderizarGraficosFinanceiros === 'function') {
+        renderizarGraficosFinanceiros();
+      }
     }
 
     function filtrarOrcamentos(status, btnEl) {
@@ -1265,4 +1268,231 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (typeof registrarAuditoria === 'function') {
         registrarAuditoria('FECHAMENTO_MENSAL_PDF', `Relatório gerado: ${tituloMes}`);
       }
+    }
+
+    /* ================= GRÁFICOS & INTELIGÊNCIA FINANCEIRA (BI EXECUTIVO SVG) ================= */
+    let finBiMesesPeriodo = 6;
+
+    function mudarPeriodoGraficosFin(meses, btnEl) {
+      finBiMesesPeriodo = meses;
+      document.querySelectorAll('#fin-panel-graficos .os-filter-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderizarGraficosFinanceiros();
+    }
+
+    function renderizarGraficosFinanceiros() {
+      const boxIns   = document.getElementById('fin-bi-insights');
+      const boxEvol  = document.getElementById('fin-chart-evolucao');
+      const boxForm  = document.getElementById('fin-chart-formas');
+      const boxFunil = document.getElementById('fin-chart-funil');
+      const boxTop   = document.getElementById('fin-chart-top-clientes');
+      if (!boxIns || !boxEvol || !boxForm || !boxFunil || !boxTop) return;
+
+      const fin = obterListaFinanceiro();
+      const orcs = obterListaOrcamentos();
+      const mesesNomes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+      // 1. Insights Inteligentes
+      const recPagas = fin.filter(f => f.tipo === 'receita' && f.status === 'pago');
+      const totalRec = recPagas.reduce((s, f) => s + Number(f.valor || 0), 0);
+      const totalPend = fin.filter(f => f.tipo === 'receita' && f.status !== 'pago').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const totalDesp = fin.filter(f => f.tipo === 'despesa').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const lucroTot = totalRec - totalDesp;
+      const margemPct = totalRec > 0 ? ((lucroTot / totalRec) * 100).toFixed(1) : '0.0';
+      const ticketMedio = recPagas.length > 0 ? (totalRec / recPagas.length) : 0;
+
+      const orcAprov = orcs.filter(o => o.status === 'aprovado');
+      const taxaConv = orcs.length > 0 ? ((orcAprov.length / orcs.length) * 100).toFixed(1) : '0.0';
+
+      // Crescimento Mês Atual x Anterior
+      const hoje = new Date();
+      const prefAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+      const dtAnt = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
+      const prefAnt = `${dtAnt.getFullYear()}-${String(dtAnt.getMonth() + 1).padStart(2, '0')}`;
+      const recAtual = recPagas.filter(f => String(f.data || '').startsWith(prefAtual)).reduce((s, f) => s + Number(f.valor || 0), 0);
+      const recAnt   = recPagas.filter(f => String(f.data || '').startsWith(prefAnt)).reduce((s, f) => s + Number(f.valor || 0), 0);
+      let crescTxt = 'Primeiro mês ativo';
+      let crescCor = '#0369a1';
+      if (recAnt > 0) {
+        const diffPct = (((recAtual - recAnt) / recAnt) * 100).toFixed(1);
+        crescTxt = `${Number(diffPct) >= 0 ? '▲ +' : '▼ '}${diffPct}% vs mês ant.`;
+        crescCor = Number(diffPct) >= 0 ? '#15803d' : '#b91c1c';
+      }
+
+      boxIns.innerHTML = `
+        <div class="fin-bi-kpi" style="border-top:3px solid #16a34a;">
+          <div class="fin-bi-kpi-lbl">Margem Líquida Real</div>
+          <div class="fin-bi-kpi-val" style="color:${Number(margemPct) >= 0 ? '#15803d' : '#b91c1c'};">${margemPct}%</div>
+          <div class="fin-bi-kpi-sub">Lucro: ${formatarMoedaBR(lucroTot)}</div>
+        </div>
+        <div class="fin-bi-kpi" style="border-top:3px solid #0284c7;">
+          <div class="fin-bi-kpi-lbl">Ticket Médio Recebido</div>
+          <div class="fin-bi-kpi-val" style="color:#0369a1;">${formatarMoedaBR(ticketMedio)}</div>
+          <div class="fin-bi-kpi-sub">${recPagas.length} recebimento(s) pago(s)</div>
+        </div>
+        <div class="fin-bi-kpi" style="border-top:3px solid #8b5cf6;">
+          <div class="fin-bi-kpi-lbl">Conversão de Orçamentos</div>
+          <div class="fin-bi-kpi-val" style="color:#6d28d9;">${taxaConv}%</div>
+          <div class="fin-bi-kpi-sub">${orcAprov.length} de ${orcs.length} aprovado(s)</div>
+        </div>
+        <div class="fin-bi-kpi" style="border-top:3px solid #f59e0b;">
+          <div class="fin-bi-kpi-lbl">Faturamento Mês Atual</div>
+          <div class="fin-bi-kpi-val" style="color:#0f172a;">${formatarMoedaBR(recAtual)}</div>
+          <div class="fin-bi-kpi-sub" style="color:${crescCor};font-weight:700;">${crescTxt} • Pend: ${formatarMoedaBR(totalPend)}</div>
+        </div>
+      `;
+
+      // 2. Gráfico 1: Evolução Mensal (Barras Receita x Despesa + Linha Lucro Líquido)
+      const serie = [];
+      for (let i = finBiMesesPeriodo - 1; i >= 0; i--) {
+        const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const lbl = `${mesesNomes[d.getMonth()]}/${String(d.getFullYear()).slice(-2)}`;
+        const rec = fin.filter(f => f.tipo === 'receita' && f.status === 'pago' && String(f.data || '').startsWith(ym)).reduce((s, f) => s + Number(f.valor || 0), 0);
+        const desp = fin.filter(f => f.tipo === 'despesa' && String(f.data || '').startsWith(ym)).reduce((s, f) => s + Number(f.valor || 0), 0);
+        serie.push({ ym, lbl, rec, desp, lucro: rec - desp });
+      }
+      const maxVal = Math.max(100, ...serie.map(s => Math.max(s.rec, s.desp, Math.abs(s.lucro))));
+      const W = 760, H = 240, padL = 56, padR = 20, padT = 20, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const stepX = plotW / serie.length;
+      const barW = Math.min(26, Math.max(10, stepX * 0.28));
+
+      let gridSvg = '';
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (plotH * g) / 4;
+        const valG = maxVal * (1 - g / 4);
+        const fmtK = valG >= 1000 ? `R$ ${(valG / 1000).toFixed(1)}k` : `R$ ${Math.round(valG)}`;
+        gridSvg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3" />`;
+        gridSvg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b" font-weight="600">${fmtK}</text>`;
+      }
+
+      let barsSvg = '';
+      const ptsLucro = [];
+      serie.forEach((s, idx) => {
+        const cx = padL + stepX * idx + stepX / 2;
+        const hRec = (s.rec / maxVal) * plotH;
+        const hDesp = (s.desp / maxVal) * plotH;
+        const yRec = padT + plotH - hRec;
+        const yDesp = padT + plotH - hDesp;
+        const yLuc = padT + plotH - (Math.max(0, s.lucro) / maxVal) * plotH;
+        ptsLucro.push({ x: cx, y: yLuc, s });
+
+        barsSvg += `<rect x="${cx - barW - 2}" y="${yRec}" width="${barW}" height="${Math.max(2, hRec)}" rx="4" fill="url(#gradFinRec)"><title>${s.lbl} • Receitas: ${formatarMoedaBR(s.rec)}</title></rect>`;
+        barsSvg += `<rect x="${cx + 2}" y="${yDesp}" width="${barW}" height="${Math.max(2, hDesp)}" rx="4" fill="url(#gradFinDesp)"><title>${s.lbl} • Despesas: ${formatarMoedaBR(s.desp)}</title></rect>`;
+        barsSvg += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="#334155" font-weight="700">${s.lbl}</text>`;
+      });
+
+      const polyPts = ptsLucro.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const dotsSvg = ptsLucro.map(p =>
+        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#0284c7" stroke="#ffffff" stroke-width="2"><title>${p.s.lbl} • Lucro Líquido: ${formatarMoedaBR(p.s.lucro)}</title></circle>`
+      ).join('');
+
+      boxEvol.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;overflow:visible;">
+          <defs>
+            <linearGradient id="gradFinRec" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22c55e"/><stop offset="100%" stop-color="#15803d"/></linearGradient>
+            <linearGradient id="gradFinDesp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f87171"/><stop offset="100%" stop-color="#dc2626"/></linearGradient>
+          </defs>
+          ${gridSvg}
+          ${barsSvg}
+          <polyline fill="none" stroke="#0284c7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${polyPts}" />
+          ${dotsSvg}
+        </svg>
+      `;
+
+      // 3. Gráfico 2: Donut SVG por Forma de Pagamento
+      let vPix = 0, vMP = 0, vOutros = 0;
+      recPagas.forEach(f => {
+        const fm = String(f.forma || '').toLowerCase();
+        const v = Number(f.valor || 0);
+        if (fm.includes('pix')) vPix += v;
+        else if (fm.includes('mercado') || fm.includes('cart')) vMP += v;
+        else vOutros += v;
+      });
+      const fatias = [
+        { nome: 'Pix', val: vPix, cor: '#16a34a' },
+        { nome: 'Mercado Pago / Cartão', val: vMP, cor: '#0284c7' },
+        { nome: 'Dinheiro / Outros', val: vOutros, cor: '#8b5cf6' }
+      ];
+      const totDonut = vPix + vMP + vOutros;
+      const R = 56, C = 2 * Math.PI * R;
+      let offset = 0;
+      const segsSvg = totDonut > 0 ? fatias.filter(f => f.val > 0).map(f => {
+        const len = (f.val / totDonut) * C;
+        const el = `<circle cx="76" cy="76" r="${R}" fill="none" stroke="${f.cor}" stroke-width="20" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 76 76)"><title>${f.nome}: ${formatarMoedaBR(f.val)}</title></circle>`;
+        offset += len;
+        return el;
+      }).join('') : `<circle cx="76" cy="76" r="${R}" fill="none" stroke="#e2e8f0" stroke-width="20" />`;
+
+      boxForm.innerHTML = `
+        <div class="fin-bi-donut-wrap">
+          <svg viewBox="0 0 152 152" style="width:148px;height:148px;flex-shrink:0;">
+            ${segsSvg}
+            <text x="76" y="72" text-anchor="middle" font-size="10" fill="#64748b" font-weight="700">RECEBIDO</text>
+            <text x="76" y="88" text-anchor="middle" font-size="12" fill="#0f172a" font-weight="900">${totDonut >= 1000 ? 'R$ ' + (totDonut / 1000).toFixed(1) + 'k' : formatarMoedaBR(totDonut)}</text>
+          </svg>
+          <div class="fin-bi-donut-leg">
+            ${fatias.map(f => {
+              const pct = totDonut > 0 ? ((f.val / totDonut) * 100).toFixed(1) : '0.0';
+              return `
+                <div class="fin-bi-leg-row">
+                  <span style="display:flex;align-items:center;gap:6px;font-weight:700;color:#1e293b;">
+                    <i style="width:10px;height:10px;border-radius:3px;background:${f.cor};display:inline-block;"></i>${f.nome}
+                  </span>
+                  <span style="font-weight:800;color:#0f172a;">${formatarMoedaBR(f.val)} <small style="color:#64748b;">(${pct}%)</small></span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      // 4. Gráfico 3: Funil de Conversão de Orçamentos
+      const estagiosOrc = [
+        { lbl: '🟢 Aprovados', itens: orcs.filter(o => o.status === 'aprovado'), cor: '#16a34a' },
+        { lbl: '🟡 Em Aberto / Negociação', itens: orcs.filter(o => o.status !== 'aprovado' && o.status !== 'recusado'), cor: '#f59e0b' },
+        { lbl: '🔴 Recusados', itens: orcs.filter(o => o.status === 'recusado'), cor: '#ef4444' }
+      ];
+      const valTotalOrcs = Math.max(1, orcs.reduce((s, o) => s + Number(o.total || o.valor || 0), 0));
+      boxFunil.innerHTML = orcs.length > 0 ? estagiosOrc.map(st => {
+        const soma = st.itens.reduce((s, o) => s + Number(o.total || o.valor || 0), 0);
+        const pct = ((soma / valTotalOrcs) * 100).toFixed(1);
+        return `
+          <div class="fin-bi-bar-row">
+            <div class="fin-bi-bar-meta">
+              <span>${st.lbl} (${st.itens.length})</span>
+              <span>${formatarMoedaBR(soma)} <small style="color:#64748b;">(${pct}%)</small></span>
+            </div>
+            <div class="fin-bi-bar-track">
+              <div class="fin-bi-bar-fill" style="width:${Math.max(3, Number(pct))}%;background:${st.cor};"></div>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div style="text-align:center;color:#64748b;padding:24px 0;font-size:0.82rem;">Nenhum orçamento cadastrado ainda.</div>`;
+
+      // 5. Gráfico 4: Top 6 Clientes por Faturamento
+      const mapaCli = {};
+      recPagas.forEach(f => {
+        const cli = String(f.cliente || f.desc || 'Cliente').trim();
+        mapaCli[cli] = (mapaCli[cli] || 0) + Number(f.valor || 0);
+      });
+      const topCli = Object.entries(mapaCli).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      const maxCli = topCli.length > 0 ? Math.max(1, topCli[0][1]) : 1;
+      const coresRank = ['#0284c7', '#16a34a', '#8b5cf6', '#f59e0b', '#0ea5e9', '#64748b'];
+      boxTop.innerHTML = topCli.length > 0 ? topCli.map(([nome, val], idx) => {
+        const pctMax = ((val / maxCli) * 100).toFixed(1);
+        const pctTot = totalRec > 0 ? ((val / totalRec) * 100).toFixed(1) : '0.0';
+        return `
+          <div class="fin-bi-bar-row">
+            <div class="fin-bi-bar-meta">
+              <span><strong>#${idx + 1}</strong> ${escHtml(nome)}</span>
+              <span>${formatarMoedaBR(val)} <small style="color:#64748b;">(${pctTot}% do caixa)</small></span>
+            </div>
+            <div class="fin-bi-bar-track">
+              <div class="fin-bi-bar-fill" style="width:${Math.max(4, Number(pctMax))}%;background:${coresRank[idx % coresRank.length]};"></div>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div style="text-align:center;color:#64748b;padding:20px 0;font-size:0.82rem;">Nenhum recebimento pago registrado ainda para gerar o ranking de clientes.</div>`;
     }

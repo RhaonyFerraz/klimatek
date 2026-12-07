@@ -96,7 +96,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=73" />
-  <link rel="stylesheet" href="css/style.css?v=85" />
+  <link rel="stylesheet" href="css/style.css?v=86" />
 </head>
 
 <body>
@@ -2329,6 +2329,9 @@
               <button class="fin-subtab-btn" id="subtab-btn-caixa" onclick="trocarSubAbaFinanceiro('caixa', this)">
                 💵 Controle de Caixa & Pagamentos (<span id="count-sub-fin">0</span>)
               </button>
+              <button class="fin-subtab-btn" id="subtab-btn-graficos" onclick="trocarSubAbaFinanceiro('graficos', this)">
+                📊 Gráficos &amp; BI
+              </button>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <button class="crm-action-btn primary" onclick="abrirModalFormOrcamento()">
@@ -2373,6 +2376,49 @@
               <button class="os-filter-btn" onclick="filtrarFinanceiro('despesa', this)">📉 Despesas</button>
             </div>
             <div class="orc-list-container" id="fin-list-container"></div>
+          </div>
+
+          <!-- SUB-PAINEL 3: GRÁFICOS & INTELIGÊNCIA FINANCEIRA (BI) -->
+          <div class="fin-panel" id="fin-panel-graficos">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+              <div>
+                <h4 style="margin:0;font-family:var(--font-heading);font-size:1rem;color:#0b1324;">📊 Inteligência Financeira &amp; Gráficos KLIMATEK</h4>
+                <div style="font-size:0.76rem;color:#64748b;margin-top:2px;">Análise visual ao vivo de receitas, despesas, lucro líquido, formas de pagamento, conversão e top clientes.</div>
+              </div>
+              <div class="os-filter-group" style="margin:0;">
+                <button type="button" class="os-filter-btn active" id="fin-bi-btn-6m" onclick="mudarPeriodoGraficosFin(6, this)">📅 Últimos 6 Meses</button>
+                <button type="button" class="os-filter-btn" id="fin-bi-btn-12m" onclick="mudarPeriodoGraficosFin(12, this)">📆 Últimos 12 Meses</button>
+              </div>
+            </div>
+            <div id="fin-bi-insights" class="fin-bi-insights-grid"></div>
+            <div class="fin-bi-grid">
+              <div class="fin-bi-card fin-bi-span-2">
+                <div class="fin-bi-card-head">
+                  <strong>📈 Evolução Mensal — Receitas × Despesas × Lucro Líquido</strong>
+                  <div class="fin-bi-legend-inline">
+                    <span><i style="background:#16a34a;"></i>Receitas</span>
+                    <span><i style="background:#ef4444;"></i>Despesas</span>
+                    <span><i style="background:#0284c7;"></i>Lucro Líquido</span>
+                  </div>
+                </div>
+                <div id="fin-chart-evolucao"></div>
+              </div>
+
+              <div class="fin-bi-card">
+                <div class="fin-bi-card-head"><strong>🍩 Recebimentos por Forma de Pagamento</strong></div>
+                <div id="fin-chart-formas"></div>
+              </div>
+
+              <div class="fin-bi-card">
+                <div class="fin-bi-card-head"><strong>📊 Funil de Conversão de Orçamentos</strong></div>
+                <div id="fin-chart-funil"></div>
+              </div>
+
+              <div class="fin-bi-card fin-bi-span-2">
+                <div class="fin-bi-card-head"><strong>🏆 Top Clientes por Faturamento Recebido</strong></div>
+                <div id="fin-chart-top-clientes"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -4731,7 +4777,7 @@
   <div id="laudo-print-area"></div>
 
   <script src="js/app.js?v=73"></script>
-  <script src="js/app.js?v=85"></script>
+  <script src="js/app.js?v=86"></script>
 </body>
 
 </html>
