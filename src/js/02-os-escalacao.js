@@ -234,7 +234,12 @@
                 <span class="os-priority-badge ${prioClass}">${prioLabel}</span>
                 <span style="font-size:0.75rem;color:var(--text-muted);">Agendado: <strong>${os.dataAgendada || 'Hoje'}</strong></span>
               </div>
-              <div class="os-status-control">
+              <div class="os-status-control" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                ${isGerente && os.status === 'finalizado' ? `
+                  <button type="button" class="btn-os-mini" style="background:#f1f5f9;border:1px solid #94a3b8;color:#334155;font-weight:800;padding:5px 10px;" onclick="arquivarOS('${os.id}')" title="Mover esta O.S. finalizada para a aba Arquivo OS (preserva histórico, laudo, GPS e NF)">
+                    🗄️ Arquivar O.S.
+                  </button>
+                ` : ''}
                 <select class="os-status-select ${selClass}" onchange="alterarStatusOS('${os.id}', this.value)">
                   <option value="aberto" ${os.status === 'aberto' ? 'selected' : ''}>🟡 Aberto</option>
                   <option value="andamento" ${os.status === 'andamento' ? 'selected' : ''}>🔵 Em Andamento</option>
@@ -369,9 +374,6 @@
                 ${os.status === 'finalizado' ? (isGerente ? `
                   <button class="btn-os-mini btn-os-verlaudo" onclick="concluirOSComLaudo('${os.id}')">
                     📄 ${os.laudoNum ? '2ª Via do Laudo' : 'Emitir Laudo'}
-                  </button>
-                  <button class="btn-os-mini" style="background:#f1f5f9;border:1px solid #94a3b8;color:#334155;" onclick="arquivarOS('${os.id}')" title="Mover esta O.S. finalizada para a aba Arquivo OS (preserva histórico, laudo, GPS e NF)">
-                    🗄️ Arquivar O.S.
                   </button>
                 ` : (os.laudoStatusCentral === 'pendente' ? `
                   <span class="btn-os-mini" style="background:#fef3c7;border:1px solid #f59e0b;color:#92400e;cursor:default;">
