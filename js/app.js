@@ -1069,15 +1069,17 @@
           ));
           if (fin) valor = Number(fin.valor || 0);
         }
-        return { valor, desconto };
+        const subtotal = (desconto > 0 && valor > 0) ? (valor + desconto) : valor;
+        return { valor, desconto, subtotal };
       };
 
       container.innerHTML = listaExibicao.map(os => {
-        const finCardOS = isGerente ? obterValorDescontoOS(os) : { valor: 0, desconto: 0 };
+        const finCardOS = isGerente ? obterValorDescontoOS(os) : { valor: 0, desconto: 0, subtotal: 0 };
         const blocoValorGerente = (isGerente && (finCardOS.valor > 0 || finCardOS.desconto > 0)) ? `
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;">
-            ${finCardOS.valor > 0 ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;font-size:0.78rem;font-weight:800;">💰 Valor: ${formatarMoedaBR(finCardOS.valor)}</span>` : ''}
+            ${finCardOS.desconto > 0 && finCardOS.subtotal > 0 ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;font-size:0.75rem;font-weight:700;">💵 Sem Desconto: ${formatarMoedaBR(finCardOS.subtotal)}</span>` : ''}
             ${finCardOS.desconto > 0 ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:0.75rem;font-weight:800;">🏷️ Desconto: ${formatarMoedaBR(finCardOS.desconto)}</span>` : ''}
+            ${finCardOS.valor > 0 ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;font-size:0.78rem;font-weight:800;">💰 ${finCardOS.desconto > 0 ? 'Valor Final' : 'Valor'}: ${formatarMoedaBR(finCardOS.valor)}</span>` : ''}
           </div>
         ` : '';
         const obsOrcTexto = String(os.obsOrcamento || (os.modelo && orcsMapaObs[os.modelo]) || '').trim();
