@@ -1280,13 +1280,17 @@
                   </button>
                 ` : (os.laudoStatusCentral === 'pendente' ? `
                   <span class="btn-os-mini" style="background:#fef3c7;border:1px solid #f59e0b;color:#92400e;cursor:default;">
-                    ⏳ Laudo na Central
+                    ⏳ Laudo Enviado à Gerência
                   </span>
                 ` : (os.laudoStatusCentral === 'aprovado' ? `
                   <span class="btn-os-mini" style="background:#dcfce7;border:1px solid #22c55e;color:#166534;cursor:default;">
-                    ✅ Laudo Aprovado
+                    ✅ Laudo Aprovado pela Gerência
                   </span>
-                ` : ''))) : ''}
+                ` : `
+                  <button class="btn-os-mini btn-os-concluir" onclick="concluirOSComLaudo('${os.id}')">
+                    📤 Enviar Laudo p/ Gerência
+                  </button>
+                `))) : ''}
               </div>
             </div>
             ${isGerente && os.laudoStatusCentral === 'pendente' ? `
@@ -3120,7 +3124,11 @@
       capturarGPSParaOS(osId, 'checkout');
 
       if (os.status !== 'finalizado') {
-        const concluir = confirm(`🏁 Saída registrada às ${hora}${os.duracaoCampo ? ` (Duração: ${os.duracaoCampo})` : ''}!\n\nDeseja finalizar a O.S. ${os.id} e emitir o Laudo Técnico com QR Code agora?`);
+        const isGerCk = Boolean(tecnicoLogado && tecnicoLogado.cargo === 'gerente');
+        const msgCk = isGerCk
+          ? `🏁 Saída registrada às ${hora}${os.duracaoCampo ? ` (Duração: ${os.duracaoCampo})` : ''}!\n\nDeseja finalizar a O.S. ${os.id} e emitir o Laudo Técnico com QR Code agora?`
+          : `🏁 Saída registrada às ${hora}${os.duracaoCampo ? ` (Duração: ${os.duracaoCampo})` : ''}!\n\nDeseja finalizar a O.S. ${os.id} e enviar o Laudo Técnico para revisão da Gerência agora?`;
+        const concluir = confirm(msgCk);
         if (concluir) {
           const listaAtualizada = obterListaOS();
           const alvo = listaAtualizada.find(o => o.id === osId);
@@ -3732,8 +3740,9 @@
       const isGerente = Boolean(tecnicoLogado && tecnicoLogado.cargo === 'gerente');
       if (!isGerente) {
         const ehMinhaOS = (os.tecnicoId === tecnicoLogado?.usuario) || (os.tecnico && tecnicoLogado?.nome && os.tecnico.toLowerCase() === tecnicoLogado.nome.toLowerCase());
-        if (!ehMinhaOS || os.status !== 'andamento') {
-          alert('🔒 Você só pode preencher o laudo da O.S. que está executando em andamento.');
+        const podePreencher = ehMinhaOS && (os.status === 'andamento' || (os.status === 'finalizado' && os.laudoStatusCentral !== 'aprovado'));
+        if (!podePreencher) {
+          alert('🔒 Você só pode preencher o laudo da O.S. que está executando (ou recém-finalizada antes da aprovação da Gerência).');
           return;
         }
         laudoOSVinculadaAtual = os.id;
@@ -3783,7 +3792,7 @@
       if (btnTxt) {
         btnTxt.textContent = isGerente
           ? 'Gerar Laudo PMOC + Garantia e QR Code'
-          : '📤 Enviar Laudo para a Central (Revisão da Gerência)';
+          : '📤 Enviar Laudo para a O.S. da Gerência (Revisão)';
       }
 
       document.getElementById('laudo-origem-info').innerHTML = isGerente
