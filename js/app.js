@@ -2191,29 +2191,62 @@
         return;
       }
 
-      box.innerHTML = filtradas.map(os => `
-        <div style="background:#ffffff;border:1px solid #cbd5e1;border-left:4px solid #64748b;border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-          <div style="min-width:220px;flex:1;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong style="font-family:var(--font-heading);font-size:0.88rem;color:#0f172a;">${escHtml(os.id)}</strong>
-              <span style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#475569;">🗄️ Arquivada${os.arquivadaEm ? ` em ${escHtml(os.arquivadaEm)}` : ''}</span>
-              ${os.laudoNum ? `<span style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#15803d;">📄 ${escHtml(os.laudoNum)}</span>` : ''}
-              ${os.nfArquivoNome ? `<span style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#ede9fe;color:#6d28d9;">🧾 NF ✓</span>` : ''}
+      let dbLaudosArq = {};
+      try { dbLaudosArq = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}'); } catch (e) {}
+      const laudosArrArq = Object.values(dbLaudosArq).filter(Boolean);
+      const buscarLaudoDaOSArq = (osItem) => {
+        if (!osItem) return null;
+        if (osItem.laudoNum && dbLaudosArq[osItem.laudoNum]) return dbLaudosArq[osItem.laudoNum];
+        if (osItem.id && dbLaudosArq[osItem.id.toUpperCase()]) return dbLaudosArq[osItem.id.toUpperCase()];
+        return laudosArrArq.find(l => l && (l.os === osItem.id || (osItem.laudoNum && l.numLaudo === osItem.laudoNum))) || null;
+      };
+
+      box.innerHTML = filtradas.map(os => {
+        const laudoVinc = buscarLaudoDaOSArq(os);
+        const codLaudoExib = os.laudoNum || (laudoVinc && laudoVinc.numLaudo) || '';
+        const qtdFotosLaudo = (laudoVinc && Array.isArray(laudoVinc.fotos) && laudoVinc.fotos.length)
+          ? laudoVinc.fotos.length
+          : (Array.isArray(os.laudoFotos) ? os.laudoFotos.length : 0);
+        const temLaudo = Boolean(codLaudoExib || laudoVinc);
+        return `
+        <div style="background:#ffffff;border:1px solid #cbd5e1;border-left:4px solid ${temLaudo ? '#16a34a' : '#64748b'};border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="min-width:220px;flex:1;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="font-family:var(--font-heading);font-size:0.88rem;color:#0f172a;">${escHtml(os.id)}</strong>
+                <span style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#475569;">🗄️ Arquivada${os.arquivadaEm ? ` em ${escHtml(os.arquivadaEm)}` : ''}</span>
+                ${temLaudo ? `<span style="font-size:0.72rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#15803d;">📄 Laudo ${escHtml(codLaudoExib || 'Emitido')}</span>` : `<span style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e;">Sem laudo vinculado</span>`}
+                ${os.nfArquivoNome ? `<span style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#ede9fe;color:#6d28d9;">🧾 NF ✓</span>` : ''}
+              </div>
+              <div style="font-size:0.86rem;font-weight:700;color:#1e293b;margin-top:4px;">
+                👤 ${escHtml(os.cliente || '—')} <span style="font-weight:500;color:#64748b;">• 👷 ${escHtml(os.tecnicoNome || '—')} • 📅 ${escHtml(os.dataAgendada ? formatarDataBR(os.dataAgendada) : '—')}</span>
+              </div>
+              <div style="font-size:0.78rem;color:#475569;margin-top:2px;">${escHtml(os.tipoServ || '')}${os.desc ? ` — ${escHtml(String(os.desc).slice(0, 120))}` : ''}</div>
             </div>
-            <div style="font-size:0.86rem;font-weight:700;color:#1e293b;margin-top:4px;">
-              👤 ${escHtml(os.cliente || '—')} <span style="font-weight:500;color:#64748b;">• 👷 ${escHtml(os.tecnicoNome || '—')} • 📅 ${escHtml(os.dataAgendada ? formatarDataBR(os.dataAgendada) : '—')}</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn-os-mini" style="background:#f1f5f9;border:1px solid #94a3b8;color:#334155;" onclick="abrirModalHistoricoOS('${os.id}')">📜 Histórico</button>
+              ${temLaudo ? `<button type="button" class="btn-os-mini" style="background:linear-gradient(135deg,#16a34a,#15803d);border:none;color:#ffffff;font-weight:800;" onclick="abrirLaudoAprovadoGerente('${os.id}')">📄 Ver Laudo</button>` : `<button type="button" class="btn-os-mini" style="background:#f0f9ff;border:1px solid #38bdf8;color:#0369a1;" onclick="concluirOSComLaudo('${os.id}')">📄 Emitir Laudo</button>`}
+              ${temLaudo ? `<button type="button" class="btn-os-mini" style="background:#ffffff;border:1px solid #86efac;color:#166534;" onclick="revisarLaudoCentralGerente('${os.id}')">✏️ Editar / Reenviar</button>` : ''}
+              ${os.nfArquivoNome ? `<button type="button" class="btn-os-mini" style="background:#ede9fe;border:1px solid #7c3aed;color:#6d28d9;" onclick="abrirArquivoNFOS('${os.id}')">🧾 Ver NF</button>` : ''}
+              <button type="button" class="btn-os-mini" style="background:#e0f2fe;border:1px solid #0284c7;color:#0369a1;" onclick="restaurarOSDoArquivo('${os.id}')">♻️ Restaurar</button>
+              <button type="button" class="btn-os-mini" style="background:#fef2f2;border:1px solid #ef4444;color:#b91c1c;" onclick="excluirOSArquivadaDefinitivo('${os.id}')">🗑️</button>
             </div>
-            <div style="font-size:0.78rem;color:#475569;margin-top:2px;">${escHtml(os.tipoServ || '')}${os.desc ? ` — ${escHtml(String(os.desc).slice(0, 120))}` : ''}</div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <button type="button" class="btn-os-mini" style="background:#f1f5f9;border:1px solid #94a3b8;color:#334155;" onclick="abrirModalHistoricoOS('${os.id}')">📜 Histórico</button>
-            ${os.laudoNum ? `<button type="button" class="btn-os-mini" style="background:#dcfce7;border:1px solid #16a34a;color:#15803d;" onclick="abrirLaudoAprovadoGerente('${os.id}')">📄 Ver Laudo</button>` : ''}
-            ${os.nfArquivoNome ? `<button type="button" class="btn-os-mini" style="background:#ede9fe;border:1px solid #7c3aed;color:#6d28d9;" onclick="abrirArquivoNFOS('${os.id}')">🧾 Ver NF</button>` : ''}
-            <button type="button" class="btn-os-mini" style="background:#e0f2fe;border:1px solid #0284c7;color:#0369a1;" onclick="restaurarOSDoArquivo('${os.id}')">♻️ Restaurar</button>
-            <button type="button" class="btn-os-mini" style="background:#fef2f2;border:1px solid #ef4444;color:#b91c1c;" onclick="excluirOSArquivadaDefinitivo('${os.id}')">🗑️</button>
-          </div>
+          ${temLaudo ? `
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 11px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:0.76rem;color:#166534;">
+              <div>
+                <strong>📋 Laudo Emitido:</strong> ${escHtml(codLaudoExib || 'Registrado')}
+                ${laudoVinc?.marca ? ` • ❄️ ${escHtml(laudoVinc.marca)}${laudoVinc.btu && laudoVinc.btu !== '—' ? ' ' + escHtml(laudoVinc.btu) : ''}` : ''}
+                ${laudoVinc?.dataFimFmt ? ` • 🛡️ Garantia até <strong>${escHtml(laudoVinc.dataFimFmt)}</strong>` : ''}
+                ${qtdFotosLaudo > 0 ? ` • 📸 ${qtdFotosLaudo} foto(s)` : ''}
+              </div>
+              <button type="button" style="border:none;background:#16a34a;color:#fff;font-size:0.72rem;font-weight:800;padding:4px 10px;border-radius:7px;cursor:pointer;" onclick="abrirLaudoAprovadoGerente('${os.id}')">
+                Abrir Certificado &amp; PDF ↗
+              </button>
+            </div>
+          ` : ''}
         </div>
-      `).join('');
+      `; }).join('');
     }
 
     /* ============================================================

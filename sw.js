@@ -1,5 +1,5 @@
 /* KLIMATEK Pro — Service Worker (Exclusivo Equipe Técnica & Gerência) */
-const CACHE_NAME = 'klimatek-pro-v81';
+const CACHE_NAME = 'klimatek-pro-v82';
 const APP_SHELL = [
   './',
   './index.html',
