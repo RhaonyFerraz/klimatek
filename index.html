@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=63" />
+  <link rel="stylesheet" href="css/style.css?v=64" />
 </head>
 <body>
 
@@ -1412,15 +1412,15 @@
             <label for="l-cliente">Nome do Cliente *</label>
             <input type="text" id="l-cliente" placeholder="João da Silva" />
           </div>
-          <div class="laudo-field">
+          <div class="laudo-field laudo-gerente-only">
             <label for="l-cpf">CPF / CNPJ</label>
             <input type="text" id="l-cpf" placeholder="000.000.000-00" />
           </div>
-          <div class="laudo-field">
+          <div class="laudo-field laudo-gerente-only">
             <label for="l-telefone">Telefone *</label>
             <input type="tel" id="l-telefone" placeholder="(11) 99999-9999" />
           </div>
-          <div class="laudo-field">
+          <div class="laudo-field laudo-gerente-only">
             <label for="l-email">E-mail</label>
             <input type="email" id="l-email" placeholder="cliente@email.com" />
           </div>
@@ -1591,11 +1591,11 @@
             <label for="l-tecnico">Nome do Técnico *</label>
             <input type="text" id="l-tecnico" placeholder="Nome completo" />
           </div>
-          <div class="laudo-field">
+          <div class="laudo-field laudo-gerente-only">
             <label for="l-crea">CREA / CRT / Certificação</label>
             <input type="text" id="l-crea" placeholder="CREA-SP / CRT 123456" />
           </div>
-          <div class="laudo-field">
+          <div class="laudo-field laudo-gerente-only">
             <label for="l-tel-tec">Telefone do Técnico</label>
             <input type="tel" id="l-tel-tec" placeholder="(11) 99999-9999" />
           </div>
@@ -1671,15 +1671,17 @@
           </div>
         </div>
 
-        <!-- ---- ASSINATURA DIGITAL DO CLIENTE ---- -->
-        <div class="laudo-section-title">✍️ Assinatura Digital do Cliente (Celular ou Mouse)</div>
-        <div class="sig-pad-wrap">
-          <canvas id="canvas-assinatura-cliente"></canvas>
-          <div class="sig-pad-footer">
-            <span id="sig-status-label">✍️ Peça para o cliente assinar com o dedo ou mouse no quadro acima</span>
-            <button type="button" class="crm-action-btn danger" style="font-size:0.75rem;padding:5px 10px;" onclick="limparAssinaturaCliente()">
-              🗑️ Limpar Assinatura
-            </button>
+        <!-- ---- ASSINATURA DIGITAL DO CLIENTE (OCULTA EM LAUDO VINCULADO À O.S.) ---- -->
+        <div class="laudo-assinatura-wrap">
+          <div class="laudo-section-title">✍️ Assinatura Digital do Cliente (Celular ou Mouse)</div>
+          <div class="sig-pad-wrap">
+            <canvas id="canvas-assinatura-cliente"></canvas>
+            <div class="sig-pad-footer">
+              <span id="sig-status-label">✍️ Peça para o cliente assinar com o dedo ou mouse no quadro acima</span>
+              <button type="button" class="crm-action-btn danger" style="font-size:0.75rem;padding:5px 10px;" onclick="limparAssinaturaCliente()">
+                🗑️ Limpar Assinatura
+              </button>
+            </div>
           </div>
         </div>
 
@@ -3834,6 +3836,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=63"></script>
+  <script src="js/app.js?v=64"></script>
 </body>
 </html>

@@ -7936,4 +7936,9 @@
     }
 
     #laudo-print-area { display: none; }
+    #tab-content-laudo.modo-tecnico .laudo-gerente-only,
+    #tab-content-laudo.modo-tecnico .laudo-assinatura-wrap,
+    #tab-content-laudo.modo-os-vinculada .laudo-assinatura-wrap {
+      display: none !important;
+    }
   

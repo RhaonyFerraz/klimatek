@@ -659,6 +659,10 @@
       if (aba !== 'laudo') {
         laudoOSVinculadaAtual = '';
         laudoEmRevisaoCentralNum = '';
+        const tabLaudoEl = document.getElementById('tab-content-laudo');
+        if (tabLaudoEl) {
+          tabLaudoEl.classList.remove('modo-tecnico', 'modo-os-vinculada');
+        }
       }
       if (aba === 'bot-tecnico' && (!tecnicoLogado || tecnicoLogado.cargo === 'gerente')) {
         alert('🔒 O Assistente IA de Campo é exclusivo para os Técnicos.');
@@ -3751,9 +3755,19 @@
       }
       laudoEmRevisaoCentralNum = '';
 
+      const tabLaudoEl = document.getElementById('tab-content-laudo');
+      if (tabLaudoEl) {
+        tabLaudoEl.classList.toggle('modo-tecnico', !isGerente);
+        tabLaudoEl.classList.add('modo-os-vinculada');
+      }
+
       // Preencher o formulário de laudo com os dados da O.S.
       document.getElementById('l-cliente').value  = os.cliente || '';
-      document.getElementById('l-cpf').value      = os.cpf || '';
+      const elCpf = document.getElementById('l-cpf');
+      if (elCpf) {
+        elCpf.value = isGerente ? (os.cpf || '') : '';
+        elCpf.dataset.realVal = os.cpf || '';
+      }
       const elTel = document.getElementById('l-telefone');
       if (elTel) {
         if (isGerente) {
@@ -3766,7 +3780,11 @@
           elTel.readOnly = true;
         }
       }
-      document.getElementById('l-email').value    = isGerente ? (os.email || '') : '';
+      const elEmail = document.getElementById('l-email');
+      if (elEmail) {
+        elEmail.value = isGerente ? (os.email || '') : '';
+        elEmail.dataset.realVal = os.email || '';
+      }
       document.getElementById('l-endereco').value = os.endereco || '';
 
       if (os.marca)  document.getElementById('l-marca').value   = os.marca;
@@ -3797,7 +3815,7 @@
 
       document.getElementById('laudo-origem-info').innerHTML = isGerente
         ? `<span style="color:var(--cyan);font-weight:700;">✓ Dados carregados da O.S. #${escHtml(os.id)} (${escHtml(os.cliente)}).</span> Revise e gere o Laudo com QR Code:`
-        : `<span style="color:#0369a1;font-weight:800;">📋 Laudo vinculado à O.S. #${escHtml(os.id)} (${escHtml(os.cliente)}).</span> Preencha os dados técnicos, fotos e assinatura e clique em <strong>Enviar Laudo para a Central</strong> para a Gerência conferir e enviar ao cliente.`;
+        : `<span style="color:#0369a1;font-weight:800;">📋 Laudo vinculado à O.S. #${escHtml(os.id)} (${escHtml(os.cliente)}).</span> Preencha os dados técnicos, checklist e fotos e clique em <strong>Enviar Laudo para a O.S. da Gerência</strong>.`;
 
       trocarAbaPortal('laudo');
     }
@@ -8058,16 +8076,21 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const emissao      = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' });
       const dataFimISO   = `${dataFim.getFullYear()}-${String(dataFim.getMonth() + 1).padStart(2, '0')}-${String(dataFim.getDate()).padStart(2, '0')}`;
       const elTelReal    = document.getElementById('l-telefone');
-      const telFinalLaudo = (!isGerenteLaudo && elTelReal?.dataset?.realTel) ? elTelReal.dataset.realTel : D('l-telefone');
+      const elCpfReal    = document.getElementById('l-cpf');
+      const elEmailReal  = document.getElementById('l-email');
+      const telFinalLaudo   = (!isGerenteLaudo && elTelReal?.dataset?.realTel) ? elTelReal.dataset.realTel : D('l-telefone');
+      const cpfFinalLaudo   = (!isGerenteLaudo && elCpfReal?.dataset?.realVal) ? elCpfReal.dataset.realVal : D('l-cpf');
+      const emailFinalLaudo = (!isGerenteLaudo && elEmailReal?.dataset?.realVal) ? elEmailReal.dataset.realVal : D('l-email');
       const agoraBRLaudo = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+      const ehLaudoVinculadoOS = Boolean(laudoOSVinculadaAtual || document.getElementById('tab-content-laudo')?.classList.contains('modo-os-vinculada'));
 
       laudoAtual = {
         numLaudo:   numLaudo,
         emissao:    emissao,
         cliente:    D('l-cliente'),
-        cpf:        D('l-cpf'),
+        cpf:        cpfFinalLaudo,
         telefone:   telFinalLaudo,
-        email:      D('l-email'),
+        email:      emailFinalLaudo,
         endereco:   D('l-endereco'),
         marca:      D('l-marca'),
         modelo:     D('l-modelo'),
@@ -8101,7 +8124,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         telTec:     D('l-tel-tec'),
         checklist:  Array.from(document.querySelectorAll('.laudo-chk:checked')).map(c => c.value),
         fotos:      [fotosLaudoTemp[1], fotosLaudoTemp[2], fotosLaudoTemp[3], fotosLaudoTemp[4]].filter(Boolean),
-        assinaturaCliente: obterDataUrlAssinatura(),
+        assinaturaCliente: ehLaudoVinculadoOS ? '' : obterDataUrlAssinatura(),
         senhaAcesso: gerarSenhaLaudo4Digitos(),
         acessoPublico: false,
         statusRevisao: isGerenteLaudo ? 'aprovado_enviado' : 'pendente_central',
