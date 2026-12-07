@@ -6685,6 +6685,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const todasOS = obterListaOS();
       const osMes = todasOS.filter(o =>
         String(o.dataAgendada || '').startsWith(mesRef) ||
+        String(o.checkoutISO || '').startsWith(mesRef) ||
         String(o.dataFinalizacao || '').startsWith(mesRef) ||
         String(o.dataCriacao || '').startsWith(mesRef)
       );
@@ -12811,7 +12812,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       return obterListaOS().filter(o => {
         if (!o) return false;
         const tid = String(o.tecnicoId || '').toLowerCase();
-        const tnome = String(o.tecnico || '').toLowerCase();
+        const tnome = String(o.tecnicoNome || o.tecnico || '').toLowerCase();
         return (userId && tid === userId) || (nomeTec && tnome === nomeTec);
       });
     }
@@ -12828,21 +12829,24 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         id: o.id || '',
         cliente: o.cliente || '',
         endereco: o.endereco || 'Não informado',
-        servico: o.servico || o.tipoServico || '',
-        equipamento: o.equipamento || '',
-        btus: o.btus || '',
+        servico: o.tipoServ || o.servico || '',
+        descricao: o.desc || o.observacoes || '',
+        equipamento: [o.marca, o.modelo, o.tipoEq].filter(Boolean).join(' ') || o.equipamento || '',
+        btus: o.btu || o.btus || '',
         prioridade: o.prioridade || 'normal',
         status: o.status || 'aberto',
         dataAgendada: o.dataAgendada || '',
         horaAgendada: o.horaAgendada || '',
-        emTrajeto: Boolean(o.emTrajeto),
-        emTrajetoEm: o.emTrajetoEm || '',
-        gpsEntradaRegistrado: Boolean(o.gpsEntrada),
-        gpsSaidaRegistrado: Boolean(o.gpsSaida),
+        emTrajeto: Boolean(o.status === 'andamento' && !o.checkinHora),
+        inicioAtendimentoEm: o.inicioAtendimentoEm || '',
+        noLocalChegadaHora: o.checkinHora || '',
+        foraDoServico: Boolean(o.foraDoServico),
+        gpsEntradaRegistrado: Boolean(o.checkinGps && o.checkinGps.lat),
+        gpsSaidaRegistrado: Boolean(o.checkoutGps && o.checkoutGps.lat),
         obsOrcamento: o.obsOrcamento || '',
-        observacoes: o.observacoes || o.descricao || '',
-        infoAdicionais: o.infoAdicionais || '',
-        laudoEmitido: Boolean(o.laudoId || o.laudoEmitido)
+        infoAdicionaisGerente: o.infoAdicionaisGerente || '',
+        mensagensNaoLidasGerencia: Boolean(o.histNaoLidaTecnico || o.infoAdicionaisNaoLida),
+        laudoEnviadoCentral: o.laudoStatusCentral || ''
       }));
 
       const pendentes = osSanitizadas
@@ -12850,7 +12854,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         .sort((a, b) => ((a.dataAgendada || '9999-99-99') + ' ' + (a.horaAgendada || '23:59')).localeCompare((b.dataAgendada || '9999-99-99') + ' ' + (b.horaAgendada || '23:59')));
 
       const agendaHoje = osSanitizadas.filter(o => (o.dataAgendada || '') === hojeISO);
-      const emAndamento = pendentes.find(o => o.status === 'em_andamento');
+      const emAndamento = pendentes.find(o => o.status === 'andamento');
       const proximaOS = emAndamento || pendentes[0] || null;
 
       const lembretes = [];
@@ -12858,14 +12862,17 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         if (o.prioridade === 'urgente') {
           lembretes.push(`URGENTE: ${o.id} (${o.cliente}) em ${o.dataAgendada || 'sem data'} ${o.horaAgendada || ''}`);
         }
-        if (o.status === 'em_andamento' && !o.gpsEntradaRegistrado) {
-          lembretes.push(`GPS de entrada pendente na ${o.id} (${o.cliente}) — clicar em "Cheguei no Serviço".`);
+        if (o.status === 'andamento' && !o.noLocalChegadaHora) {
+          lembretes.push(`Check-in GPS pendente na ${o.id} (${o.cliente}) — clicar em "Cheguei no Serviço".`);
+        }
+        if (o.mensagensNaoLidasGerencia) {
+          lembretes.push(`Nova mensagem da Gerência no Histórico da ${o.id} (${o.cliente}).`);
         }
         if (o.obsOrcamento) {
           lembretes.push(`Obs. do Orçamento na ${o.id} (${o.cliente}): ${o.obsOrcamento}`);
         }
-        if (o.infoAdicionais) {
-          lembretes.push(`Info adicional na ${o.id} (${o.cliente}): ${o.infoAdicionais}`);
+        if (o.infoAdicionaisGerente) {
+          lembretes.push(`Orientação da Gerência na ${o.id} (${o.cliente}): ${o.infoAdicionaisGerente}`);
         }
       });
 
@@ -13039,17 +13046,23 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
       const osMatch = dados.listaOS.filter(bate).slice(0, 20).map(o => ({
         id: o.id, cliente: o.cliente, telefone: o.telefone || '', endereco: o.endereco || '',
-        tecnico: o.tecnico || o.tecnicoId || '', data: o.dataAgendada || '', hora: o.horaAgendada || '',
-        status: o.status, prioridade: o.prioridade || 'normal', servico: o.servico || '',
-        equipamento: o.equipamento || '', pagamentoConfirmado: Boolean(o.pagamentoConfirmado || o.pagamentoStatus === 'pago'),
-        origemOrcamento: o.origemOrcamentoId || '', emitirNF: o.emitirNF || 'nao',
-        nfAnexada: Boolean(o.nfAnexoData || o.nfAnexoUrl), obsOrcamento: o.obsOrcamento || '',
-        infoAdicionais: o.infoAdicionais || '', veiculo: [o.veiculoModelo, o.veiculoCor, o.veiculoPlaca].filter(Boolean).join(' / ')
+        tecnico: o.tecnicoNome || o.tecnico || o.tecnicoId || '', data: o.dataAgendada || '', hora: o.horaAgendada || '',
+        status: o.status, prioridade: o.prioridade || 'normal', servico: o.tipoServ || o.servico || '',
+        equipamento: [o.marca, o.modelo, o.btu].filter(Boolean).join(' ') || o.equipamento || '',
+        pagamentoConfirmado: Boolean(o.pagamentoOk || o.pagamentoAprovadoMP || o.pagamentoRecebidoCliente || o.pagamentoConfirmado),
+        origemOrcamento: o.origemOrcamentoId || (String(o.modelo || '').startsWith('ORC-') ? o.modelo : ''),
+        emitirNF: Boolean(o.emitirNF === true || o.emitirNF === 'sim'),
+        nfAnexada: Boolean(o.nfArquivoNome || o.nfAnexoData || o.nfAnexoUrl),
+        laudoStatusCentral: o.laudoStatusCentral || '',
+        obsOrcamento: o.obsOrcamento || '',
+        infoAdicionaisGerente: o.infoAdicionaisGerente || '',
+        veiculo: [o.veiculoCarro, o.veiculoCor, o.veiculoPlaca].filter(Boolean).join(' / ')
       }));
 
       const crmMatch = dados.listaCRM.filter(bate).slice(0, 15).map(c => ({
         nome: c.nome || '', telefone: c.telefone || '', email: c.email || '',
-        documento: c.documento || c.cpfCnpj || '', tipo: c.tipo || '', estagio: c.estagio || c.status || '',
+        documento: c.cpfCnpj || c.cpf || c.documento || '', tipo: c.tipoPessoa || c.tipo || '',
+        estagio: c.statusFunil || c.estagio || c.status || '',
         origem: c.origem || '', endereco: c.endereco || '', obs: c.obs || ''
       }));
 
@@ -13060,12 +13073,14 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
       const orcMatch = dados.listaOrc.filter(bate).slice(0, 12).map(o => ({
         id: o.id || '', cliente: o.cliente || '', valor: Number(o.total || o.valor || 0),
-        status: o.status || '', data: o.data || '', obs: o.obs || ''
+        status: o.status || '', data: o.dataEmissao || o.data || '', obs: o.obs || ''
       }));
 
       const laudosMatch = dados.listaLaudos.filter(bate).slice(0, 12).map(l => ({
-        id: l.id || '', cliente: l.cliente || '', equipamento: l.equipamento || '',
-        tecnico: l.tecnico || '', data: l.data || '', proxManut: l.proxManut || '', garantia: l.garantia || ''
+        id: l.numLaudo || l.id || '', cliente: l.cliente || '',
+        equipamento: [l.marca, l.modelo, l.btu].filter(Boolean).join(' ') || l.equipamento || '',
+        tecnico: l.tecnico || '', data: l.dataServStr || l.data || '',
+        proxManut: l.pmocProxData || l.proxManut || '', garantia: l.dataFimFmt || l.garantia || ''
       }));
 
       const contratosMatch = dados.listaContratos.filter(bate).slice(0, 10);
@@ -13116,22 +13131,27 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         listaAuditoria = JSON.parse(localStorage.getItem('klimatek_auditoria_db') || '[]');
       } catch (e) {}
 
-      // 1. O.S. & Produtividade por Técnico
+      // 1. O.S. & Produtividade por Técnico (campos reais do ERP KLIMATEK)
       const osAbertas = listaOS.filter(o => o.status === 'aberto');
-      const osAndamento = listaOS.filter(o => o.status === 'em_andamento');
+      const osAndamento = listaOS.filter(o => o.status === 'andamento');
       const osFinalizadas = listaOS.filter(o => o.status === 'finalizado');
       const osHoje = listaOS.filter(o => (o.dataAgendada || '') === hojeISO);
       const osUrgentes = listaOS.filter(o => o.status !== 'finalizado' && o.prioridade === 'urgente');
-      const osEmTrajeto = listaOS.filter(o => o.status !== 'finalizado' && o.emTrajeto && !o.gpsEntrada);
-      const osAguardandoPgto = listaOS.filter(o => o.origemOrcamentoId && !o.pagamentoConfirmado && o.pagamentoStatus !== 'pago');
-      const osNFPendente = listaOS.filter(o => o.emitirNF === 'sim' && !o.nfAnexoData && !o.nfAnexoUrl);
+      const osEmTrajeto = listaOS.filter(o => o.status === 'andamento' && !o.checkinHora);
+      const osAguardandoPgto = listaOS.filter(o => {
+        const veioOrc = Boolean(o.origemOrcamentoId || String(o.modelo || '').startsWith('ORC-') || String(o.desc || '').includes('APROVADO DIGITALMENTE'));
+        const estaPago = Boolean(o.pagamentoOk || o.pagamentoAprovadoMP || o.pagamentoRecebidoCliente || o.pagamentoConfirmado);
+        return veioOrc && !estaPago;
+      });
+      const osNFPendente = listaOS.filter(o => (o.emitirNF === true || o.emitirNF === 'sim') && !o.nfArquivoNome && !o.nfAnexoData && !o.nfAnexoUrl);
+      const osLaudosRevisao = listaOS.filter(o => o.laudoStatusCentral === 'pendente');
 
       const produtividadeTecnicos = {};
       listaOS.forEach(o => {
-        const t = o.tecnico || o.tecnicoId || 'Sem técnico';
+        const t = o.tecnicoNome || o.tecnico || o.tecnicoId || 'Sem técnico';
         if (!produtividadeTecnicos[t]) produtividadeTecnicos[t] = { abertas: 0, emAndamento: 0, finalizadas: 0, urgentes: 0 };
         if (o.status === 'finalizado') produtividadeTecnicos[t].finalizadas++;
-        else if (o.status === 'em_andamento') produtividadeTecnicos[t].emAndamento++;
+        else if (o.status === 'andamento') produtividadeTecnicos[t].emAndamento++;
         else produtividadeTecnicos[t].abertas++;
         if (o.status !== 'finalizado' && o.prioridade === 'urgente') produtividadeTecnicos[t].urgentes++;
       });
@@ -13163,29 +13183,30 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       // 3. CRM & Radar de Retorno
       const crmPorEstagio = {};
       listaCRM.forEach(c => {
-        const st = c.estagio || c.status || 'lead';
+        const st = c.statusFunil || c.estagio || c.status || 'lead';
         crmPorEstagio[st] = (crmPorEstagio[st] || 0) + 1;
       });
       const retornoElegiveis = [];
       osFinalizadas.forEach(o => {
-        const refDt = o.dataFinalizacao || o.dataAgendada || '';
+        const refDt = o.checkoutISO || o.dataFinalizacao || o.dataAgendada || '';
         if (!refDt) return;
         const d = new Date(refDt.length === 10 ? refDt + 'T12:00:00' : refDt);
         if (isNaN(d.getTime())) return;
         const dias = Math.floor((Date.now() - d.getTime()) / 86400000);
         if (dias >= 150) {
-          retornoElegiveis.push({ cliente: o.cliente, telefone: o.telefone || '', servico: o.servico || '', diasSemManutencao: dias, osId: o.id });
+          retornoElegiveis.push({ cliente: o.cliente, telefone: o.telefone || '', servico: o.tipoServ || o.servico || '', diasSemManutencao: dias, osId: o.id });
         }
       });
 
       // 4. Laudos PMOC & Avaliações (NPS)
       const laudosVencendo = listaLaudos.filter(l => {
-        if (!l.proxManut) return false;
-        const d = new Date(l.proxManut.length === 10 ? l.proxManut + 'T12:00:00' : l.proxManut);
+        const dtProx = l.pmocProxData || l.proxManut || '';
+        if (!dtProx) return false;
+        const d = new Date(dtProx.length === 10 ? dtProx + 'T12:00:00' : dtProx);
         if (isNaN(d.getTime())) return false;
         const diffDias = Math.floor((d.getTime() - Date.now()) / 86400000);
         return diffDias <= 30;
-      }).slice(0, 15).map(l => ({ id: l.id, cliente: l.cliente || '', equipamento: l.equipamento || '', proxManut: l.proxManut || '' }));
+      }).slice(0, 15).map(l => ({ id: l.numLaudo || l.id, cliente: l.cliente || '', equipamento: [l.marca, l.btu].filter(Boolean).join(' ') || l.equipamento || '', proxManut: l.pmocProxData || l.proxManut || '' }));
 
       const notaMedia = listaAvaliacoes.length > 0
         ? Number((listaAvaliacoes.reduce((s, a) => s + Number(a.nota || 5), 0) / listaAvaliacoes.length).toFixed(2))
@@ -13221,6 +13242,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           osEmTrajeto: osEmTrajeto.length,
           osAguardandoPagamento: osAguardandoPgto.length,
           osNFPendente: osNFPendente.length,
+          osLaudosAguardandoRevisao: osLaudosRevisao.length,
           receitasPagasTotal: Number(recPagas.toFixed(2)),
           receitasPendentesTotal: Number(recPendentes.toFixed(2)),
           despesasTotal: Number(despesasTot.toFixed(2)),
@@ -13251,18 +13273,23 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           id: o.id,
           cliente: o.cliente,
           telefone: o.telefone || '',
-          tecnico: o.tecnico || o.tecnicoId || 'Não atribuído',
+          tecnico: o.tecnicoNome || o.tecnico || o.tecnicoId || 'Não atribuído',
           data: o.dataAgendada || '',
           hora: o.horaAgendada || '',
           status: o.status,
           prioridade: o.prioridade || 'normal',
-          servico: o.servico || '',
-          emTrajeto: Boolean(o.emTrajeto),
-          pagamentoConfirmado: Boolean(o.pagamentoConfirmado || o.pagamentoStatus === 'pago'),
-          origemOrcamento: o.origemOrcamentoId || '',
-          emitirNF: o.emitirNF || 'nao',
-          nfAnexada: Boolean(o.nfAnexoData || o.nfAnexoUrl),
+          servico: o.tipoServ || o.servico || '',
+          emTrajeto: Boolean(o.status === 'andamento' && !o.checkinHora),
+          foraDoServico: Boolean(o.foraDoServico),
+          pagamentoConfirmado: Boolean(o.pagamentoOk || o.pagamentoAprovadoMP || o.pagamentoRecebidoCliente || o.pagamentoConfirmado),
+          origemOrcamento: o.origemOrcamentoId || (String(o.modelo || '').startsWith('ORC-') ? o.modelo : ''),
+          emitirNF: Boolean(o.emitirNF === true || o.emitirNF === 'sim'),
+          nfAnexada: Boolean(o.nfArquivoNome || o.nfAnexoData || o.nfAnexoUrl),
+          laudoStatusCentral: o.laudoStatusCentral || '',
           obsOrcamento: o.obsOrcamento || ''
+        })),
+        osLaudosRevisaoDetalhes: osLaudosRevisao.slice(0, 15).map(o => ({
+          id: o.id, cliente: o.cliente, tecnico: o.laudoEnviadoPor || o.tecnicoNome || '', enviadoEm: o.laudoEnviadoEm || ''
         })),
         osAguardandoPagamentoDetalhes: osAguardandoPgto.slice(0, 15).map(o => ({
           id: o.id, cliente: o.cliente, telefone: o.telefone || '', orcamento: o.origemOrcamentoId || '', data: o.dataAgendada || ''
@@ -13277,7 +13304,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           id: o.id || '', cliente: o.cliente || '', valor: Number(o.total || o.valor || 0), status: o.status || 'aberto', data: o.data || ''
         })),
         crmRecentes: listaCRM.slice(0, 20).map(c => ({
-          nome: c.nome || '', telefone: c.telefone || '', estagio: c.estagio || c.status || '', origem: c.origem || '', tipo: c.tipo || ''
+          nome: c.nome || '', telefone: c.telefone || '', estagio: c.statusFunil || c.estagio || c.status || '', origem: c.origem || '', tipo: c.tipoPessoa || c.tipo || ''
         })),
         radarRetornoLista: retornoElegiveis.slice(0, 15),
         laudosVencendoLista: laudosVencendo,

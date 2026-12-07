@@ -1072,6 +1072,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const todasOS = obterListaOS();
       const osMes = todasOS.filter(o =>
         String(o.dataAgendada || '').startsWith(mesRef) ||
+        String(o.checkoutISO || '').startsWith(mesRef) ||
         String(o.dataFinalizacao || '').startsWith(mesRef) ||
         String(o.dataCriacao || '').startsWith(mesRef)
       );

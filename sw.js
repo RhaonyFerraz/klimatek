@@ -1,5 +1,5 @@
 /* KLIMATEK Pro — Service Worker (Exclusivo Equipe Técnica & Gerência) */
-const CACHE_NAME = 'klimatek-pro-v76';
+const CACHE_NAME = 'klimatek-pro-v77';
 const APP_SHELL = [
   './',
   './index.html',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
 
   // Nunca interceptar chamadas ao Firebase / APIs externas de QR Code
   const url = req.url;
-  if (url.includes('firebaseio.com') || url.includes('firebasedatabase.app') || url.includes('api.qrserver.com') || url.includes('/api/')) {
+  if (url.includes('firebaseio.com') || url.includes('firebasedatabase.app') || url.includes('api.qrserver.com') || url.includes('fotos.klimatek.com.br') || url.includes('viacep.com.br') || url.includes('/api/')) {
     return;
   }
 
