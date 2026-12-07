@@ -3838,7 +3838,7 @@
       trocarAbaPortal('laudo');
     }
 
-    function revisarLaudoCentralGerente(osId) {
+    async function revisarLaudoCentralGerente(osId) {
       if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
         alert('🔒 Apenas a Gerência pode revisar e liberar laudos enviados pelos técnicos.');
         return;
@@ -3854,7 +3854,34 @@
         else laudo = Object.values(db).find(l => l && l.os === os.id);
       } catch (e) {}
 
+      // Fallback na nuvem caso o técnico tenha enviado do celular e o PC ainda não tenha sincronizado
+      if ((!laudo || !Array.isArray(laudo.fotos) || laudo.fotos.length === 0) && os.laudoNum) {
+        try {
+          const cfgNuvem = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+          const urlNuvem = cfgNuvem && typeof montarUrlEndpointNuvem === 'function'
+            ? montarUrlEndpointNuvem(cfgNuvem, 'klimatek_laudos_db/' + encodeURIComponent(os.laudoNum))
+            : `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}.json`;
+          const resL = await fetch(urlNuvem);
+          if (resL.ok) {
+            const lCloud = await resL.json();
+            if (lCloud && typeof lCloud === 'object') {
+              laudo = lCloud;
+              salvarLaudoNoBanco(laudo);
+            }
+          }
+        } catch (e) {}
+      }
+
       concluirOSComLaudo(osId);
+
+      // Limpa previews antigos antes de carregar as fotos enviadas pelo técnico
+      for (let s = 1; s <= 4; s++) {
+        fotosLaudoTemp[s] = '';
+        const pOld = document.getElementById('preview-foto-laudo-' + s);
+        const bOld = document.getElementById('btn-rem-foto-' + s);
+        if (pOld) { pOld.src = ''; pOld.classList.remove('show'); }
+        if (bOld) bOld.style.display = 'none';
+      }
 
       if (laudo) {
         laudoEmRevisaoCentralNum = laudo.numLaudo || os.laudoNum || '';
@@ -3900,13 +3927,19 @@
             chk.checked = laudo.checklist.includes(chk.value);
           });
         }
-        // Restaura fotos enviadas pelo técnico
-        if (Array.isArray(laudo.fotos)) {
+        // Restaura fotos enviadas pelo técnico (IDs corretos preview-foto-laudo-1..4 + classe .show)
+        if (Array.isArray(laudo.fotos) && laudo.fotos.length > 0) {
           fotosLaudoTemp = { 1: '', 2: '', 3: '', 4: '' };
-          laudo.fotos.slice(0, 4).forEach((f, idx) => {
-            fotosLaudoTemp[idx + 1] = f;
-            const prev = document.getElementById('preview-foto-' + (idx + 1));
-            if (prev) { prev.src = f; prev.style.display = 'block'; }
+          laudo.fotos.filter(Boolean).slice(0, 4).forEach((f, idx) => {
+            const slot = idx + 1;
+            fotosLaudoTemp[slot] = f;
+            const prev = document.getElementById('preview-foto-laudo-' + slot);
+            const btnRem = document.getElementById('btn-rem-foto-' + slot);
+            if (prev) {
+              prev.src = f;
+              prev.classList.add('show');
+            }
+            if (btnRem) btnRem.style.display = 'inline-flex';
           });
         }
       }
