@@ -3757,10 +3757,17 @@
     }
 
     /* ================= CONCLUIR O.S. E PREENCHER LAUDO AUTOMATICAMENTE ================= */
-    function concluirOSComLaudo(osId) {
+    function concluirOSComLaudo(osId, pularAutoRevisao) {
       const lista = obterListaOS();
       const os = lista.find(o => o.id === osId);
       if (!os) return;
+
+      const isGerenteCheck = Boolean(tecnicoLogado && tecnicoLogado.cargo === 'gerente');
+      if (isGerenteCheck && !pularAutoRevisao && (os.laudoStatusCentral === 'pendente' || os.laudoNum || (Array.isArray(os.laudoFotos) && os.laudoFotos.length > 0))) {
+        revisarLaudoCentralGerente(osId);
+        return;
+      }
+
       const cliCRM = buscarClienteCRMPorOS(os);
       const cpfReal = (os.cpf && os.cpf !== '—' ? os.cpf : '') || (cliCRM && (cliCRM.cpfCnpj || cliCRM.cpf)) || '';
       const telReal = (os.telefone && os.telefone !== '—' ? os.telefone : '') || (cliCRM && cliCRM.telefone) || '';
@@ -3927,7 +3934,7 @@
         laudo.fotos = os.laudoFotos.slice(0, 4);
       }
 
-      concluirOSComLaudo(osId);
+      concluirOSComLaudo(osId, true);
 
       // Limpa previews antigos antes de carregar as fotos enviadas pelo técnico
       for (let s = 1; s <= 4; s++) {
