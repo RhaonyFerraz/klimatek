@@ -862,7 +862,10 @@
       }
       modoCampoOSAtivo = false;
       if (isGerente) {
-        setTimeout(() => { if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente(); }, 400);
+        setTimeout(() => {
+          if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente();
+          if (typeof verificarEventosTempoRealGerente === 'function') verificarEventosTempoRealGerente(true);
+        }, 400);
       } else {
         setTimeout(() => { if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(true); }, 300);
       }

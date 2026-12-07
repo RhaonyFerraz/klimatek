@@ -1189,4 +1189,171 @@
         if (inp) inp.focus();
       }
     }
+
+    /* ================= ALERTAS SONOROS + NOTIFICAÇÃO PUSH EM TEMPO REAL (EXCLUSIVO GERENTE) ================= */
+    let gerenteEventosSnapshot = null;
+    let gerenteSomSilenciado = false;
+
+    function tocarSomAlertaGerente(tipo) {
+      if (gerenteSomSilenciado) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notas = tipo === 'pagamento'
+          ? [523.25, 659.25, 783.99]   // Dó-Mi-Sol (som de caixa/pagamento!)
+          : (tipo === 'laudo' ? [587.33, 880] : [660, 784]); // Som suave para laudo / mensagem
+        notas.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const t0 = ctx.currentTime + i * 0.11;
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.24);
+        });
+      } catch (e) {}
+    }
+
+    function dispararNotificacaoNativaGerente(titulo, corpo) {
+      try {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.ready.then(reg => {
+            if (reg && typeof reg.showNotification === 'function') {
+              reg.showNotification(titulo, {
+                body: corpo,
+                icon: 'img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png',
+                badge: 'img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png',
+                vibrate: [150, 80, 150]
+              });
+            } else {
+              new Notification(titulo, { body: corpo });
+            }
+          }).catch(() => { try { new Notification(titulo, { body: corpo }); } catch (e) {} });
+        } else {
+          new Notification(titulo, { body: corpo });
+        }
+      } catch (e) {}
+    }
+
+    function exibirToastTempoRealGerente({ tipo, icone, titulo, corpo, osId, acaoLabel, acaoFn }) {
+      let wrap = document.getElementById('gerente-realtime-toasts');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'gerente-realtime-toasts';
+        wrap.className = 'ger-toast-stack';
+        document.body.appendChild(wrap);
+      }
+      const card = document.createElement('div');
+      card.className = `ger-toast-card ${tipo}`;
+      card.innerHTML = `
+        <div class="ger-toast-top">
+          <div class="ger-toast-title">${icone} ${escHtml(titulo)}</div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button type="button" class="ger-toast-mute" title="Silenciar/Ativar som nesta sessão" onclick="gerenteSomSilenciado=!gerenteSomSilenciado; this.textContent=gerenteSomSilenciado?'🔇':'🔊';">${gerenteSomSilenciado ? '🔇' : '🔊'}</button>
+            <button type="button" class="ger-toast-close" onclick="this.closest('.ger-toast-card').remove()">✕</button>
+          </div>
+        </div>
+        <div class="ger-toast-body">${escHtml(corpo)}</div>
+        ${acaoLabel ? `<button type="button" class="ger-toast-btn">${escHtml(acaoLabel)}</button>` : ''}
+      `;
+      if (acaoLabel && typeof acaoFn === 'function') {
+        const b = card.querySelector('.ger-toast-btn');
+        if (b) b.onclick = () => { acaoFn(); card.remove(); };
+      }
+      wrap.prepend(card);
+      setTimeout(() => { if (card.parentNode) card.remove(); }, 18000);
+    }
+
+    function verificarEventosTempoRealGerente(inicializarSomente) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
+        gerenteEventosSnapshot = null;
+        return;
+      }
+      const lista = obterListaOS();
+      const atual = {
+        pagos: new Set(),
+        laudosPendentes: new Set(),
+        msgsTecnico: new Map()
+      };
+
+      lista.forEach(o => {
+        if (!o || !o.id) return;
+        if (o.pagamentoAprovadoMP || o.pagamentoRecebidoCliente) atual.pagos.add(o.id);
+        if (o.laudoStatusCentral === 'pendente') atual.laudosPendentes.add(o.id);
+        const totalMsgsTec = Array.isArray(o.mensagensHistorico)
+          ? o.mensagensHistorico.filter(m => m && m.cargo !== 'gerente').length
+          : 0;
+        atual.msgsTecnico.set(o.id, totalMsgsTec);
+      });
+
+      if (inicializarSomente || !gerenteEventosSnapshot) {
+        gerenteEventosSnapshot = atual;
+        return;
+      }
+
+      const prev = gerenteEventosSnapshot;
+      lista.forEach(o => {
+        if (!o || !o.id) return;
+
+        // 1. Pagamento Aprovado (Mercado Pago / Pix)
+        if (atual.pagos.has(o.id) && !prev.pagos.has(o.id)) {
+          const tit = `💰 Pagamento Aprovado — ${o.id}`;
+          const msg = `${o.cliente || 'Cliente'} teve o pagamento confirmado (${o.pagamentoFormaCliente || 'Mercado Pago / Pix'}).`;
+          tocarSomAlertaGerente('pagamento');
+          dispararNotificacaoNativaGerente(tit, msg);
+          exibirToastTempoRealGerente({
+            tipo: 'pagamento',
+            icone: '💰',
+            titulo: `Pagamento Confirmado (${o.id})`,
+            corpo: msg,
+            acaoLabel: 'Ver O.S.',
+            acaoFn: () => { abrirModal('modal-portal'); trocarAbaPortal('os'); }
+          });
+        }
+
+        // 2. Técnico Enviou Laudo para Revisão
+        if (atual.laudosPendentes.has(o.id) && !prev.laudosPendentes.has(o.id)) {
+          const tit = `📋 Laudo Enviado pelo Técnico — ${o.id}`;
+          const msg = `${o.laudoEnviadoPor || o.tecnicoNome || 'Técnico'} enviou o laudo de ${o.cliente || 'Cliente'} para revisão.`;
+          tocarSomAlertaGerente('laudo');
+          dispararNotificacaoNativaGerente(tit, msg);
+          exibirToastTempoRealGerente({
+            tipo: 'laudo',
+            icone: '📋',
+            titulo: `Laudo p/ Revisão (${o.id})`,
+            corpo: msg,
+            acaoLabel: '🔍 Revisar Laudo',
+            acaoFn: () => { abrirModal('modal-portal'); revisarLaudoCentralGerente(o.id); }
+          });
+        }
+
+        // 3. Nova Mensagem do Técnico no Histórico da O.S.
+        const nAtual = atual.msgsTecnico.get(o.id) || 0;
+        const nPrev  = prev.msgsTecnico.get(o.id) || 0;
+        if (nAtual > nPrev && o.histNaoLidaGerente) {
+          const ultMsg = (o.mensagensHistorico || []).filter(m => m && m.cargo !== 'gerente').slice(-1)[0];
+          const tit = `💬 Mensagem do Técnico — ${o.id}`;
+          const msg = `${ultMsg?.autor || o.tecnicoNome || 'Técnico'} (${o.cliente || ''}): "${String(ultMsg?.texto || '').slice(0, 90)}"`;
+          tocarSomAlertaGerente('mensagem');
+          dispararNotificacaoNativaGerente(tit, msg);
+          exibirToastTempoRealGerente({
+            tipo: 'mensagem',
+            icone: '💬',
+            titulo: `Nova Msg na ${o.id}`,
+            corpo: msg,
+            acaoLabel: '📜 Abrir Histórico',
+            acaoFn: () => { abrirModal('modal-portal'); abrirModalHistoricoOS(o.id); }
+          });
+        }
+      });
+
+      gerenteEventosSnapshot = atual;
+    }
   

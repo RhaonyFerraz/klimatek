@@ -698,6 +698,7 @@
             if (document.getElementById('tab-content-dashboard')?.classList.contains('active')) renderizarDashboardGerencial();
             if (document.getElementById('tab-content-equipe')?.classList.contains('active')) renderizarEquipeEBackup();
             if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente();
+            if (typeof verificarEventosTempoRealGerente === 'function') verificarEventosTempoRealGerente(false);
             if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(false);
             if (document.getElementById('tab-content-escalacao')?.classList.contains('active')) renderizarEscalacaoTecnicos();
             if (document.getElementById('tab-content-contratos')?.classList.contains('active')) renderizarContratosPMOC();

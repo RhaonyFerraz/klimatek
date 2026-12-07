@@ -8007,4 +8007,74 @@
       animation: histPulseAlerta 1.15s infinite ease-in-out !important;
       font-weight: 800 !important;
     }
+
+    /* Toasts Executivos em Tempo Real (Exclusivo Gerência) */
+    .ger-toast-stack {
+      position: fixed;
+      top: 72px;
+      right: 16px;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 340px;
+      max-width: calc(100vw - 24px);
+    }
+    .ger-toast-card {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 12px 14px;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 14px 36px rgba(2, 6, 23, 0.45);
+      animation: gerToastIn 0.25s ease-out;
+    }
+    .ger-toast-card.pagamento { border-color: #22c55e; background: linear-gradient(135deg, #052e16 0%, #0f172a 100%); }
+    .ger-toast-card.laudo     { border-color: #f59e0b; background: linear-gradient(135deg, #451a03 0%, #0f172a 100%); }
+    .ger-toast-card.mensagem  { border-color: #38bdf8; background: linear-gradient(135deg, #082f49 0%, #0f172a 100%); }
+    @keyframes gerToastIn {
+      from { opacity: 0; transform: translateX(24px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .ger-toast-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .ger-toast-title {
+      font-family: var(--font-heading);
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .ger-toast-mute, .ger-toast-close {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #e2e8f0;
+      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .ger-toast-body {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+    .ger-toast-btn {
+      margin-top: 9px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ger-toast-btn:hover { background: rgba(255, 255, 255, 0.26); }
   
