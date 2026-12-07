@@ -3856,21 +3856,27 @@
         if (os.laudoNum && db[os.laudoNum]) laudo = db[os.laudoNum];
         else laudo = Object.values(db).find(l => l && l.os === os.id);
       } catch (e) {}
-      if (!laudo && os.laudoNum) {
-        try {
-          const cfgNuvem = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
-          const urlNuvem = cfgNuvem && typeof montarUrlEndpointNuvem === 'function'
-            ? montarUrlEndpointNuvem(cfgNuvem, 'klimatek_laudos_db/' + encodeURIComponent(os.laudoNum))
-            : `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}.json`;
-          const resL = await fetch(urlNuvem);
-          if (resL.ok) {
-            const lCloud = await resL.json();
-            if (lCloud && typeof lCloud === 'object') {
-              laudo = lCloud;
-              salvarLaudoNoBanco(laudo);
+      if ((!laudo || !Array.isArray(laudo.fotos) || laudo.fotos.length === 0) && os.laudoNum) {
+        const urlsBusca = [
+          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}.json`,
+          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/laudos_publicos/${encodeURIComponent(os.laudoNum)}.json`
+        ];
+        for (const u of urlsBusca) {
+          try {
+            const resL = await fetch(u);
+            if (resL.ok) {
+              const lCloud = await resL.json();
+              if (lCloud && typeof lCloud === 'object') {
+                laudo = laudo ? { ...laudo, ...lCloud, fotos: (lCloud.fotos && lCloud.fotos.length) ? lCloud.fotos : (laudo.fotos || []) } : lCloud;
+                if (laudo.fotos && laudo.fotos.length > 0) break;
+              }
             }
-          }
-        } catch (e) {}
+          } catch (e) {}
+        }
+        if (laudo) salvarLaudoNoBanco(laudo);
+      }
+      if (laudo && (!Array.isArray(laudo.fotos) || laudo.fotos.length === 0) && Array.isArray(os.laudoFotos) && os.laudoFotos.length > 0) {
+        laudo.fotos = os.laudoFotos.slice(0, 4);
       }
       if (!laudo) {
         alert('⚠️ Laudo não encontrado no banco. Clique em "Editar / Reenviar" para gerar novamente.');
@@ -3896,22 +3902,29 @@
         else laudo = Object.values(db).find(l => l && l.os === os.id);
       } catch (e) {}
 
-      // Fallback na nuvem caso o técnico tenha enviado do celular e o PC ainda não tenha sincronizado
+      // Fallback na nuvem (klimatek_laudos_db + laudos_publicos) caso o técnico tenha enviado de outro aparelho
       if ((!laudo || !Array.isArray(laudo.fotos) || laudo.fotos.length === 0) && os.laudoNum) {
-        try {
-          const cfgNuvem = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
-          const urlNuvem = cfgNuvem && typeof montarUrlEndpointNuvem === 'function'
-            ? montarUrlEndpointNuvem(cfgNuvem, 'klimatek_laudos_db/' + encodeURIComponent(os.laudoNum))
-            : `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}.json`;
-          const resL = await fetch(urlNuvem);
-          if (resL.ok) {
-            const lCloud = await resL.json();
-            if (lCloud && typeof lCloud === 'object') {
-              laudo = lCloud;
-              salvarLaudoNoBanco(laudo);
+        const urlsBusca = [
+          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}.json`,
+          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/laudos_publicos/${encodeURIComponent(os.laudoNum)}.json`
+        ];
+        for (const u of urlsBusca) {
+          try {
+            const resL = await fetch(u);
+            if (resL.ok) {
+              const lCloud = await resL.json();
+              if (lCloud && typeof lCloud === 'object') {
+                laudo = laudo ? { ...laudo, ...lCloud, fotos: (lCloud.fotos && lCloud.fotos.length) ? lCloud.fotos : (laudo.fotos || []) } : lCloud;
+                if (laudo.fotos && laudo.fotos.length > 0) break;
+              }
             }
-          }
-        } catch (e) {}
+          } catch (e) {}
+        }
+        if (laudo) salvarLaudoNoBanco(laudo);
+      }
+      // Garante fotos salvas diretamente na O.S. como 3ª camada de segurança
+      if (laudo && (!Array.isArray(laudo.fotos) || laudo.fotos.length === 0) && Array.isArray(os.laudoFotos) && os.laudoFotos.length > 0) {
+        laudo.fotos = os.laudoFotos.slice(0, 4);
       }
 
       concluirOSComLaudo(osId);
@@ -8139,7 +8152,19 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       }
     }
 
-    function emitirLaudo() {
+    let uploadsFotosLaudoEmAndamento = {};
+
+    async function emitirLaudo() {
+      // Aguarda qualquer upload de foto em andamento terminar antes de montar o laudo
+      const pendentes = Object.values(uploadsFotosLaudoEmAndamento).filter(Boolean);
+      if (pendentes.length > 0) {
+        const btnTxtWait = document.getElementById('btn-emitir-laudo-texto');
+        const txtOriginalWait = btnTxtWait ? btnTxtWait.textContent : '';
+        if (btnTxtWait) btnTxtWait.textContent = '⏳ Finalizando envio das fotos...';
+        try { await Promise.all(pendentes); } catch (e) {}
+        if (btnTxtWait && txtOriginalWait) btnTxtWait.textContent = txtOriginalWait;
+      }
+
       // Validação
       const obrigatorios = {
         'l-cliente':   'Nome do Cliente',
@@ -8249,19 +8274,23 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
             osAlvoVinc.laudoStatusCentral = 'aprovado';
             osAlvoVinc.laudoAprovadoEm = agoraBRLaudo;
           }
+          if (Array.isArray(laudoAtual.fotos) && laudoAtual.fotos.length > 0) {
+            osAlvoVinc.laudoFotos = laudoAtual.fotos.slice(0, 4);
+          }
           salvarListaOS(listaOSVinc);
         }
       }
 
-      // Fluxo exclusivo do TÉCNICO: envia para a Central (Gerência) e NÃO abre envio direto ao cliente
+      // Fluxo exclusivo do TÉCNICO: publica na nuvem (com as fotos!) e envia somente para a O.S. da Gerência
       if (!isGerenteLaudo) {
+        try { await publicarLaudoPublicoNuvem(laudoAtual); } catch (e) {}
         laudoOSVinculadaAtual = '';
         laudoEmRevisaoCentralNum = '';
         if (typeof registrarAuditoria === 'function') {
-          registrarAuditoria('LAUDO_ENVIADO_CENTRAL', `Laudo ${numLaudo} da O.S. ${osIdVinc} enviado à Central por ${tecnicoLogado?.nome || 'Técnico'}`);
+          registrarAuditoria('LAUDO_ENVIADO_CENTRAL', `Laudo ${numLaudo} da O.S. ${osIdVinc} enviado à Central por ${tecnicoLogado?.nome || 'Técnico'} (${(laudoAtual.fotos || []).length} foto(s))`);
         }
         trocarAbaPortal('os');
-        alert(`✅ Laudo ${numLaudo} enviado para a Central KLIMATEK!\n\nA Gerência já recebeu a notificação na O.S. ${osIdVinc} para revisar e encaminhar ao cliente.`);
+        alert(`✅ Laudo ${numLaudo} enviado para a O.S. da Gerência (${(laudoAtual.fotos || []).length} foto(s) anexada(s))!\n\nA Gerência já recebeu a notificação na O.S. ${osIdVinc} para revisar e encaminhar ao cliente.`);
         return;
       }
 
@@ -8715,9 +8744,18 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           if (prev) { prev.src = dataUrl; prev.classList.add('show'); }
           if (btnRem) btnRem.style.display = 'inline-flex';
 
-          // Envia para o VPS de 100 GB (salva apenas o link HTTPS leve no laudo!)
-          const urlFinal = await enviarFotoParaVPSSeAtivo(dataUrl, slot);
-          fotosLaudoTemp[slot] = urlFinal;
+          // Salva imediatamente no slot (evita foto perdida se clicar em Enviar antes do upload terminar)
+          fotosLaudoTemp[slot] = dataUrl;
+
+          // Envia para o VPS de 100 GB e substitui pelo link HTTPS leve assim que concluir
+          const promUpload = enviarFotoParaVPSSeAtivo(dataUrl, slot)
+            .then(urlFinal => {
+              if (fotosLaudoTemp[slot]) fotosLaudoTemp[slot] = urlFinal;
+              return urlFinal;
+            })
+            .catch(() => dataUrl)
+            .finally(() => { delete uploadsFotosLaudoEmAndamento[slot]; });
+          uploadsFotosLaudoEmAndamento[slot] = promUpload;
         };
         img.src = ev.target.result;
       };
