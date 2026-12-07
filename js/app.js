@@ -1223,10 +1223,13 @@
                   </button>
                 ` : ''}
                 ${(() => {
-                  const msgNaoLidaTec = !isGerente && Boolean(os.infoAdicionaisNaoLida && String(os.infoAdicionaisGerente || '').trim());
+                  const msgNaoLidaTec = !isGerente && (Boolean(os.histNaoLidaTecnico) || Boolean(os.infoAdicionaisNaoLida && String(os.infoAdicionaisGerente || '').trim()));
+                  const msgNaoLidaGer = isGerente && Boolean(os.histNaoLidaGerente);
+                  const piscarHist = msgNaoLidaTec || msgNaoLidaGer;
+                  const totalMsgsHist = Array.isArray(os.mensagensHistorico) ? os.mensagensHistorico.length : 0;
                   return `
-                    <button class="btn-os-mini${msgNaoLidaTec ? ' btn-hist-nao-lida' : ''}" style="${msgNaoLidaTec ? '' : 'background:#f1f5f9;border:1px solid #94a3b8;color:#334155;'}" onclick="abrirModalHistoricoOS('${os.id}')" title="${msgNaoLidaTec ? 'Nova mensagem da Gerência no Histórico! Clique para ler.' : 'Ver histórico completo: início do atendimento, chegada no local, saídas/retornos e mensagens'}">
-                      ${msgNaoLidaTec ? '🔔 Histórico • Nova Msg!' : '📜 Histórico'}
+                    <button class="btn-os-mini${piscarHist ? ' btn-hist-nao-lida' : ''}" style="${piscarHist ? '' : 'background:#f1f5f9;border:1px solid #94a3b8;color:#334155;'}" onclick="abrirModalHistoricoOS('${os.id}')" title="${piscarHist ? (isGerente ? 'Nova mensagem do Técnico no Histórico! Clique para ler.' : 'Nova mensagem da Gerência no Histórico! Clique para ler.') : 'Ver histórico completo: deslocamento, GPS, saídas/retornos e mensagens internas'}">
+                      ${piscarHist ? '🔔 Histórico • Nova Msg!' : `📜 Histórico${totalMsgsHist > 0 ? ` (${totalMsgsHist})` : ''}`}
                     </button>
                   `;
                 })()}
@@ -3732,14 +3735,30 @@
         const infoAtual = String(os.infoAdicionaisGerente || '').trim();
         const infoData  = os.infoAdicionaisEm ? ` (atualizado em ${escHtml(os.infoAdicionaisEm)})` : '';
 
-        // Se o Técnico abriu o histórico com mensagem não lida da Gerência, marca como lida e para de piscar
-        if (!isGerHist && os.infoAdicionaisNaoLida && infoAtual) {
+        // Marca leitura automática para o lado que abriu o Histórico (para de piscar)
+        const precisouMarcarLidaTec = !isGerHist && (os.histNaoLidaTecnico || (os.infoAdicionaisNaoLida && infoAtual));
+        const precisouMarcarLidaGer = isGerHist && os.histNaoLidaGerente;
+        if (precisouMarcarLidaTec || precisouMarcarLidaGer) {
           const listaLida = obterListaOS();
           const alvoLida = listaLida.find(o => o.id === osId);
           if (alvoLida) {
-            alvoLida.infoAdicionaisNaoLida = false;
-            alvoLida.infoAdicionaisLidaPor = (tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : 'Técnico';
-            alvoLida.infoAdicionaisLidaEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const agoraLida = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            if (precisouMarcarLidaTec) {
+              alvoLida.histNaoLidaTecnico = false;
+              alvoLida.infoAdicionaisNaoLida = false;
+              alvoLida.infoAdicionaisLidaPor = (tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : 'Técnico';
+              alvoLida.infoAdicionaisLidaEm = agoraLida;
+              os.histNaoLidaTecnico = false;
+              os.infoAdicionaisNaoLida = false;
+              os.infoAdicionaisLidaPor = alvoLida.infoAdicionaisLidaPor;
+              os.infoAdicionaisLidaEm = agoraLida;
+            }
+            if (precisouMarcarLidaGer) {
+              alvoLida.histNaoLidaGerente = false;
+              alvoLida.histLidaGerenteEm = agoraLida;
+              os.histNaoLidaGerente = false;
+              os.histLidaGerenteEm = agoraLida;
+            }
             salvarListaOS(listaLida);
             renderizarQuadroOS();
           }
@@ -3749,6 +3768,22 @@
               ? `<div style="font-size:0.72rem;font-weight:700;color:#b45309;margin-top:6px;">🔔 Aguardando leitura do técnico (botão Histórico piscando para ele)</div>`
               : (os.infoAdicionaisLidaPor ? `<div style="font-size:0.72rem;font-weight:700;color:#15803d;margin-top:6px;">✓ Visualizada por ${escHtml(os.infoAdicionaisLidaPor)}${os.infoAdicionaisLidaEm ? ` em ${escHtml(os.infoAdicionaisLidaEm)}` : ''}</div>` : ''))
           : '';
+
+        const msgsInternas = Array.isArray(os.mensagensHistorico) ? os.mensagensHistorico : [];
+        const listaMsgsHtml = msgsInternas.length > 0
+          ? msgsInternas.map(m => {
+              const ehGerMsg = m.cargo === 'gerente';
+              const ehMinha = (isGerHist && ehGerMsg) || (!isGerHist && !ehGerMsg);
+              return `
+                <div style="align-self:${ehMinha ? 'flex-end' : 'flex-start'};max-width:88%;padding:8px 11px;border-radius:11px;background:${ehGerMsg ? '#fffbeb' : '#e0f2fe'};border:1px solid ${ehGerMsg ? '#fcd34d' : '#7dd3fc'};">
+                  <div style="font-size:0.68rem;font-weight:800;color:${ehGerMsg ? '#92400e' : '#0369a1'};margin-bottom:2px;">
+                    ${ehGerMsg ? '👑' : '👷'} ${escHtml(m.autor || (ehGerMsg ? 'Gerência' : 'Técnico'))} • <span style="font-weight:600;opacity:0.85;">${escHtml(m.dataHora || '')}</span>
+                  </div>
+                  <div style="font-size:0.82rem;color:#0f172a;white-space:pre-wrap;line-height:1.4;">${escHtml(m.texto || '')}</div>
+                </div>
+              `;
+            }).join('')
+          : `<div style="font-size:0.76rem;color:#64748b;text-align:center;padding:8px 0;">Nenhuma mensagem enviada nesta O.S. ainda. Use o campo abaixo para se comunicar entre Técnico e Gerência.</div>`;
         const movsPontoHtml = (Array.isArray(os.registrosPonto) && os.registrosPonto.length > 0)
           ? os.registrosPonto.map(r => {
               const isVolta = r.tipo === 'retorno';
@@ -3771,6 +3806,21 @@
             ${linhaItem('▶', 'Início do Trajeto (Deslocamento)', inicioTxt + (os.inicioAtendimentoPor ? ` • por ${os.inicioAtendimentoPor}` : ''), Boolean(inicioTxt), gpsInicioLink)}
             ${linhaItem('📍', 'Entrada / Chegada no Serviço (Check-in)', chegadaTxt, Boolean(chegadaTxt), gpsChegadaLink)}
             ${movsPontoHtml}
+          </div>
+
+          <div style="margin-top:12px;border-top:1px solid #e2e8f0;padding-top:12px;">
+            <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#0369a1;margin-bottom:6px;">
+              💬 Mensagens da O.S. (Técnico ↔ Gerência)
+            </div>
+            <div id="hist-chat-lista" style="display:flex;flex-direction:column;gap:7px;max-height:210px;overflow-y:auto;padding:8px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;">
+              ${listaMsgsHtml}
+            </div>
+            <form onsubmit="enviarMensagemHistoricoOS(event, '${escHtml(os.id)}')" style="display:flex;gap:6px;margin-top:8px;">
+              <input type="text" id="hist-chat-input" placeholder="${isGerHist ? 'Escreva uma mensagem para o técnico desta O.S....' : 'Escreva uma mensagem para a Gerência sobre esta O.S....'}" autocomplete="off" style="flex:1;padding:8px 11px;border-radius:9px;border:1.5px solid #cbd5e1;font-size:0.82rem;color:#0f172a;background:#ffffff;" />
+              <button type="submit" class="btn-emitir" style="padding:8px 14px;font-size:0.8rem;white-space:nowrap;">
+                Enviar ➤
+              </button>
+            </form>
           </div>
 
           <div style="margin-top:12px;border-top:1px solid #e2e8f0;padding-top:12px;">
@@ -3813,6 +3863,48 @@
         const ta = document.getElementById('hist-info-textarea');
         if (ta) setTimeout(() => ta.focus(), 60);
       }
+    }
+
+    function enviarMensagemHistoricoOS(e, osId) {
+      if (e) e.preventDefault();
+      if (!tecnicoLogado) return;
+      const inp = document.getElementById('hist-chat-input');
+      const texto = (inp ? inp.value : '').trim();
+      if (!texto) return;
+
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+      if (!Array.isArray(os.mensagensHistorico)) os.mensagensHistorico = [];
+
+      const isGer = tecnicoLogado.cargo === 'gerente';
+      const agoraStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+      os.mensagensHistorico.push({
+        id: 'MSG-' + Date.now(),
+        autor: tecnicoLogado.nome || (isGer ? 'Gerência' : 'Técnico'),
+        cargo: isGer ? 'gerente' : 'tecnico',
+        texto,
+        dataHora: agoraStr
+      });
+
+      if (isGer) {
+        os.histNaoLidaTecnico = true;
+      } else {
+        os.histNaoLidaGerente = true;
+      }
+
+      salvarListaOS(lista);
+      renderizarQuadroOS();
+      if (typeof registrarAuditoria === 'function') {
+        registrarAuditoria('OS_MSG_HISTORICO', `${osId} (${isGer ? 'Gerência' : 'Técnico'}): ${texto.slice(0, 60)}`);
+      }
+      abrirModalHistoricoOS(osId);
+      setTimeout(() => {
+        const chatBox = document.getElementById('hist-chat-lista');
+        if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+        document.getElementById('hist-chat-input')?.focus();
+      }, 60);
     }
 
     function salvarInfoAdicionaisOS(osId, btnEl) {
