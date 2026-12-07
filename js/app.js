@@ -1222,9 +1222,14 @@
                     📦 Materiais
                   </button>
                 ` : ''}
-                <button class="btn-os-mini" style="background:#f1f5f9;border:1px solid #94a3b8;color:#334155;" onclick="abrirModalHistoricoOS('${os.id}')" title="Ver histórico completo: início do atendimento, chegada no local e término">
-                  📜 Histórico
-                </button>
+                ${(() => {
+                  const msgNaoLidaTec = !isGerente && Boolean(os.infoAdicionaisNaoLida && String(os.infoAdicionaisGerente || '').trim());
+                  return `
+                    <button class="btn-os-mini${msgNaoLidaTec ? ' btn-hist-nao-lida' : ''}" style="${msgNaoLidaTec ? '' : 'background:#f1f5f9;border:1px solid #94a3b8;color:#334155;'}" onclick="abrirModalHistoricoOS('${os.id}')" title="${msgNaoLidaTec ? 'Nova mensagem da Gerência no Histórico! Clique para ler.' : 'Ver histórico completo: início do atendimento, chegada no local, saídas/retornos e mensagens'}">
+                      ${msgNaoLidaTec ? '🔔 Histórico • Nova Msg!' : '📜 Histórico'}
+                    </button>
+                  `;
+                })()}
                 <button class="btn-os-mini" style="background:rgba(14,165,233,0.15);border:1.5px solid var(--cyan);color:var(--cyan);" onclick="imprimirEtiquetaOS('${os.id}')" title="Imprimir etiqueta adesiva com QR Code para o técnico levar e colar na máquina">
                   🏷️ Imprimir Etiqueta
                 </button>
@@ -3726,6 +3731,24 @@
         const isGerHist = !!(tecnicoLogado && tecnicoLogado.cargo === 'gerente');
         const infoAtual = String(os.infoAdicionaisGerente || '').trim();
         const infoData  = os.infoAdicionaisEm ? ` (atualizado em ${escHtml(os.infoAdicionaisEm)})` : '';
+
+        // Se o Técnico abriu o histórico com mensagem não lida da Gerência, marca como lida e para de piscar
+        if (!isGerHist && os.infoAdicionaisNaoLida && infoAtual) {
+          const listaLida = obterListaOS();
+          const alvoLida = listaLida.find(o => o.id === osId);
+          if (alvoLida) {
+            alvoLida.infoAdicionaisNaoLida = false;
+            alvoLida.infoAdicionaisLidaPor = (tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : 'Técnico';
+            alvoLida.infoAdicionaisLidaEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            salvarListaOS(listaLida);
+            renderizarQuadroOS();
+          }
+        }
+        const statusLeituraHtml = (isGerHist && infoAtual)
+          ? (os.infoAdicionaisNaoLida
+              ? `<div style="font-size:0.72rem;font-weight:700;color:#b45309;margin-top:6px;">🔔 Aguardando leitura do técnico (botão Histórico piscando para ele)</div>`
+              : (os.infoAdicionaisLidaPor ? `<div style="font-size:0.72rem;font-weight:700;color:#15803d;margin-top:6px;">✓ Visualizada por ${escHtml(os.infoAdicionaisLidaPor)}${os.infoAdicionaisLidaEm ? ` em ${escHtml(os.infoAdicionaisLidaEm)}` : ''}</div>` : ''))
+          : '';
         const movsPontoHtml = (Array.isArray(os.registrosPonto) && os.registrosPonto.length > 0)
           ? os.registrosPonto.map(r => {
               const isVolta = r.tipo === 'retorno';
@@ -3759,7 +3782,8 @@
               ${isGerHist ? `
                 <label for="hist-info-textarea" style="display:block;font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#92400e;margin-bottom:5px;">Anotações da Gerência${infoData}</label>
                 <textarea id="hist-info-textarea" rows="4" placeholder="Escreva aqui informações adicionais, observações internas, combinações com o cliente ou detalhes técnicos..." style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #fcd34d;background:#ffffff;font-size:0.82rem;color:#0f172a;resize:vertical;">${escHtml(infoAtual)}</textarea>
-                <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                  <div>${statusLeituraHtml}</div>
                   <button type="button" class="btn-emitir" style="padding:8px 14px;font-size:0.8rem;" onclick="salvarInfoAdicionaisOS('${escHtml(os.id)}', this)">
                     💾 Salvar Informações
                   </button>
@@ -3799,7 +3823,11 @@
       if (!os) return;
       os.infoAdicionaisGerente = texto;
       os.infoAdicionaisEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      os.infoAdicionaisNaoLida = Boolean(texto);
+      os.infoAdicionaisLidaPor = '';
+      os.infoAdicionaisLidaEm = '';
       salvarListaOS(lista);
+      renderizarQuadroOS();
       if (typeof registrarAuditoria === 'function') {
         registrarAuditoria('OS_INFO_ADICIONAIS', `${osId} (${os.cliente})`);
       }

@@ -7987,4 +7987,24 @@
     .kt-switch input:checked + .kt-switch-slider::before {
       transform: translateX(22px);
     }
+
+    /* Botão Histórico piscando quando há mensagem não lida da Gerência para o Técnico */
+    @keyframes histPulseAlerta {
+      0%, 100% {
+        background: #f59e0b;
+        color: #ffffff;
+        border-color: #d97706;
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+      }
+      50% {
+        background: #dc2626;
+        color: #ffffff;
+        border-color: #b91c1c;
+        box-shadow: 0 0 0 7px rgba(220, 38, 38, 0);
+      }
+    }
+    .btn-hist-nao-lida {
+      animation: histPulseAlerta 1.15s infinite ease-in-out !important;
+      font-weight: 800 !important;
+    }
   
