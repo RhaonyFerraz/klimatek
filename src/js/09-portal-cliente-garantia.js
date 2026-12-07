@@ -1,0 +1,2112 @@
+    /* ============================================================
+       PORTAL DO CLIENTE (LOGIN E-MAIL/SENHA + CONSULTA + LINHA DO TEMPO)
+    ============================================================ */
+    async function abrirConsultaGarantia(e) {
+      if (e) e.preventDefault();
+      document.getElementById('hamburger')?.classList.remove('open');
+      document.getElementById('nav-mobile')?.classList.remove('open');
+
+      // Se o cliente já está logado nesta sessão, abre direto o Portal do Cliente atualizado da nuvem!
+      try {
+        const sessao = JSON.parse(localStorage.getItem('klimatek_cliente_sessao') || 'null');
+        if (sessao && sessao.email) {
+          if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
+          const cli = localizarClientePorEmail(sessao.email) || { id: sessao.id || 'CLI', nome: sessao.nome || sessao.email, email: sessao.email, telefone: sessao.telefone || '', endereco: sessao.endereco || '' };
+          abrirPortalDoCliente(cli);
+          return;
+        }
+      } catch (err) {}
+
+      trocarAbaLoginCliente('login');
+      abrirModal('modal-consulta');
+      setTimeout(() => document.getElementById('pcli-login-email')?.focus(), 200);
+    }
+
+    function trocarAbaLoginCliente(aba) {
+      const abas = ['login', 'cadastro', 'codigo', 'reset'];
+      abas.forEach(a => {
+        const btn = document.getElementById('pcli-tab-' + a);
+        const frm = document.getElementById('pcli-auth-' + a);
+        if (btn) btn.classList.toggle('active', a === aba);
+        if (frm) frm.style.display = (a === aba) ? 'block' : 'none';
+      });
+      ['pcli-login-erro', 'pcli-cad-erro', 'pcli-rst-erro'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+    }
+
+    async function redefinirSenhaEsquecidaCliente(e) {
+      if (e) e.preventDefault();
+      const email = (document.getElementById('pcli-rst-email')?.value || '').trim().toLowerCase();
+      const ult4  = String(document.getElementById('pcli-rst-ult4')?.value || '').replace(/\D/g, '');
+      const nova  = document.getElementById('pcli-rst-senha')?.value || '';
+      const errEl = document.getElementById('pcli-rst-erro');
+      const btn   = document.getElementById('btn-pcli-rst');
+      if (errEl) errEl.style.display = 'none';
+
+      if (ult4.length !== 4) {
+        if (errEl) { errEl.textContent = 'Informe exatamente os 4 últimos dígitos do seu WhatsApp/telefone.'; errEl.style.display = 'block'; }
+        return;
+      }
+      if (nova.length < 4) {
+        if (errEl) { errEl.textContent = 'A nova senha deve ter pelo menos 4 caracteres.'; errEl.style.display = 'block'; }
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Validando...'; }
+      try {
+        if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
+        const cli = localizarClientePorEmail(email);
+        if (!cli) {
+          if (errEl) { errEl.textContent = 'E-mail não encontrado nos registros da KLIMATEK.'; errEl.style.display = 'block'; }
+          return;
+        }
+        const telDig = String(cli.telefone || '').replace(/\D/g, '');
+        if (telDig.length < 4 || telDig.slice(-4) !== ult4) {
+          if (errEl) { errEl.textContent = '❌ Os 4 últimos dígitos do telefone não conferem com o cadastro. Solicite o reset no WhatsApp Oficial.'; errEl.style.display = 'block'; }
+          return;
+        }
+
+        const chave = chaveAuthEmailCliente(email);
+        const hash = await gerarHashSenha(nova);
+        const pacoteAuth = {
+          email,
+          nome: cli.nome || email,
+          id: cli.id || 'KLIMATEK',
+          telefone: cli.telefone || '',
+          endereco: cli.endereco || '',
+          hash,
+          redefinidoEm: new Date().toISOString()
+        };
+        try {
+          const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+          if (cfg) {
+            await fetch(montarUrlEndpointNuvem(cfg, `clientes_auth/${chave}`), {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(pacoteAuth)
+            });
+          }
+        } catch (err) {}
+        try { localStorage.setItem(`klimatek_cli_auth_${chave}`, JSON.stringify(pacoteAuth)); } catch (err) {}
+        localStorage.setItem('klimatek_cliente_sessao', JSON.stringify({ email, nome: cli.nome, id: cli.id, telefone: cli.telefone || '', endereco: cli.endereco || '' }));
+
+        alert('✅ Nova senha cadastrada com sucesso! Entrando no seu Portal do Cliente...');
+        fecharModal('modal-consulta');
+        abrirPortalDoCliente(cli);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔄 Redefinir Senha e Entrar'; }
+      }
+    }
+
+    function enviarConvitePortalClienteCRM(clienteId) {
+      if (!usuarioPodeEnviarWhatsAppCliente()) return;
+      const c = obterListaCRM().find(item => item.id === clienteId);
+      if (!c) return;
+      const emailQ = c.email ? `&email=${encodeURIComponent(c.email.trim())}` : '';
+      const linkPortal = `https://klimatek.com.br/?portal_cliente=1${emailQ}`;
+      const msg =
+        `Olá ${c.nome}!\n\n` +
+        `Seu acesso exclusivo ao *Portal do Cliente KLIMATEK* já está liberado!\n\n` +
+        `Lá você acompanha em tempo real:\n` +
+        `- Todos os seus Laudos PMOC com fotos Antes x Depois e download em PDF\n` +
+        `- Status das suas Garantias Ativas\n` +
+        `- Notas Fiscais, Orçamentos e Linha do Tempo completa\n` +
+        `- Assistente IA 24h exclusivo da sua conta\n\n` +
+        `*Como acessar:*\n` +
+        `1. Clique no link: ${linkPortal}\n` +
+        `2. Em *"1º Acesso"*, use o e-mail *${c.email || '(seu e-mail cadastrado)'}* e crie sua senha pessoal!\n\n` +
+        `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\nCanal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(linkPortal).catch(() => {});
+      }
+      abrirWhatsAppOficialCliente(c.telefone, msg, `Convite Portal do Cliente (${c.nome})`);
+    }
+
+    async function resetarSenhaPortalClienteGerente(clienteId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const c = obterListaCRM().find(item => item.id === clienteId);
+      if (!c || !c.email) {
+        alert('Este cliente precisa ter um e-mail cadastrado no CRM para resetar a senha.');
+        return;
+      }
+      if (!confirm(`🔓 Resetar a senha do Portal do Cliente para ${c.nome} (${c.email})?\n\nApós o reset, o cliente poderá criar uma nova senha em "✨ 1º Acesso".`)) return;
+
+      const chave = chaveAuthEmailCliente(c.email);
+      try { localStorage.removeItem(`klimatek_cli_auth_${chave}`); } catch (e) {}
+      try {
+        const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+        if (cfg) {
+          await fetch(montarUrlEndpointNuvem(cfg, `clientes_auth/${chave}`), { method: 'DELETE' });
+        }
+      } catch (e) {}
+
+      if (typeof registrarAuditoria === 'function') {
+        registrarAuditoria('RESET_SENHA_PORTAL_CLIENTE', `${c.nome} (${c.email})`);
+      }
+
+      if (confirm(`✅ Senha de ${c.nome} resetada com sucesso!\n\nDeseja enviar agora no WhatsApp do cliente o link para ele criar uma nova senha?`)) {
+        enviarConvitePortalClienteCRM(c.id);
+      }
+    }
+
+    function chaveAuthEmailCliente(email) {
+      const norm = String(email || '').trim().toLowerCase();
+      return 'cli_' + sha256Sync('klimatek_cli_' + norm).slice(0, 24);
+    }
+
+    function localizarClientePorEmail(email) {
+      const em = String(email || '').trim().toLowerCase();
+      if (!em) return null;
+
+      // 1. Procura no CRM
+      const crm = obterListaCRM().find(c => c.email && String(c.email).trim().toLowerCase() === em);
+      if (crm) return crm;
+
+      // 2. Procura em Laudos
+      const dbLaudos = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+      const laudoMatch = Object.values(dbLaudos).find(l => l && l.email && String(l.email).trim().toLowerCase() === em);
+      if (laudoMatch) {
+        return {
+          id: laudoMatch.os || laudoMatch.numLaudo || 'KLIMATEK',
+          nome: laudoMatch.cliente || em,
+          email: em,
+          telefone: laudoMatch.telefone || '',
+          endereco: laudoMatch.endereco || ''
+        };
+      }
+
+      // 3. Procura em Ordens de Serviço
+      const osMatch = obterListaOS().find(o => o && o.email && String(o.email).trim().toLowerCase() === em);
+      if (osMatch) {
+        return {
+          id: osMatch.id,
+          nome: osMatch.cliente || em,
+          email: em,
+          telefone: osMatch.telefone || '',
+          endereco: osMatch.endereco || ''
+        };
+      }
+
+      // 4. Procura em Orçamentos
+      const orcMatch = obterListaOrcamentos().find(o => o && o.email && String(o.email).trim().toLowerCase() === em);
+      if (orcMatch) {
+        return {
+          id: orcMatch.id,
+          nome: orcMatch.cliente || em,
+          email: em,
+          telefone: orcMatch.telefone || '',
+          endereco: orcMatch.endereco || ''
+        };
+      }
+
+      return null;
+    }
+
+    async function entrarPortalClienteEmailSenha(e) {
+      if (e) e.preventDefault();
+      const email = (document.getElementById('pcli-login-email')?.value || '').trim().toLowerCase();
+      const senha = document.getElementById('pcli-login-senha')?.value || '';
+      const errEl = document.getElementById('pcli-login-erro');
+      const btn   = document.getElementById('btn-pcli-entrar');
+      if (errEl) errEl.style.display = 'none';
+      if (!email || !senha) return;
+
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Entrando...'; }
+      try {
+        if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
+        const chave = chaveAuthEmailCliente(email);
+        const hashDigitado = await gerarHashSenha(senha);
+
+        let reg = null;
+        try {
+          const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+          if (cfg) {
+            const res = await fetch(montarUrlEndpointNuvem(cfg, `clientes_auth/${chave}`));
+            if (res.ok) reg = await res.json();
+          }
+        } catch (err) {}
+        if (!reg) {
+          try { reg = JSON.parse(localStorage.getItem(`klimatek_cli_auth_${chave}`) || 'null'); } catch (err) {}
+        }
+
+        if (!reg || !reg.hash) {
+          if (errEl) {
+            errEl.textContent = 'Este e-mail ainda não tem senha criada. Clique em "✨ 1º Acesso" acima para criar sua senha agora!';
+            errEl.style.display = 'block';
+          }
+          return;
+        }
+        if (reg.hash !== hashDigitado) {
+          if (errEl) {
+            errEl.textContent = '❌ Senha incorreta. Tente novamente.';
+            errEl.style.display = 'block';
+          }
+          return;
+        }
+
+        const cli = localizarClientePorEmail(email) || { id: reg.id || 'KLIMATEK', nome: reg.nome || email, email, telefone: reg.telefone || '', endereco: reg.endereco || '' };
+        localStorage.setItem('klimatek_cliente_sessao', JSON.stringify({ email, nome: cli.nome, id: cli.id, telefone: cli.telefone || '', endereco: cli.endereco || '' }));
+        fecharModal('modal-consulta');
+        abrirPortalDoCliente(cli);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔐 Entrar no Portal do Cliente'; }
+      }
+    }
+
+    async function criarSenhaPrimeiroAcessoCliente(e) {
+      if (e) e.preventDefault();
+      const email  = (document.getElementById('pcli-cad-email')?.value || '').trim().toLowerCase();
+      const senha1 = document.getElementById('pcli-cad-senha')?.value || '';
+      const senha2 = document.getElementById('pcli-cad-senha2')?.value || '';
+      const errEl  = document.getElementById('pcli-cad-erro');
+      const btn    = document.getElementById('btn-pcli-criar');
+      if (errEl) errEl.style.display = 'none';
+
+      if (senha1.length < 4) {
+        if (errEl) { errEl.textContent = 'A senha deve ter pelo menos 4 caracteres.'; errEl.style.display = 'block'; }
+        return;
+      }
+      if (senha1 !== senha2) {
+        if (errEl) { errEl.textContent = 'As senhas digitadas não conferem.'; errEl.style.display = 'block'; }
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Verificando cadastro...'; }
+      try {
+        if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
+        const cli = localizarClientePorEmail(email);
+        if (!cli) {
+          if (errEl) {
+            errEl.textContent = 'E-mail não encontrado nos registros da KLIMATEK. Use o mesmo e-mail informado no seu orçamento/serviço ou fale conosco no WhatsApp (11) 99869-5746.';
+            errEl.style.display = 'block';
+          }
+          return;
+        }
+
+        const chave = chaveAuthEmailCliente(email);
+        const hash = await gerarHashSenha(senha1);
+        const pacoteAuth = {
+          email,
+          nome: cli.nome || email,
+          id: cli.id || 'KLIMATEK',
+          telefone: cli.telefone || '',
+          endereco: cli.endereco || '',
+          hash,
+          criadoEm: new Date().toISOString()
+        };
+
+        try {
+          const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+          if (cfg) {
+            await fetch(montarUrlEndpointNuvem(cfg, `clientes_auth/${chave}`), {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(pacoteAuth)
+            });
+          }
+        } catch (err) {}
+        try { localStorage.setItem(`klimatek_cli_auth_${chave}`, JSON.stringify(pacoteAuth)); } catch (err) {}
+        localStorage.setItem('klimatek_cliente_sessao', JSON.stringify({ email, nome: cli.nome, id: cli.id, telefone: cli.telefone || '', endereco: cli.endereco || '' }));
+
+        fecharModal('modal-consulta');
+        abrirPortalDoCliente(cli);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '✨ Criar Senha e Entrar'; }
+      }
+    }
+
+    function sairPortalCliente() {
+      localStorage.removeItem('klimatek_cliente_sessao');
+      fecharModal('modal-portal-cliente');
+    }
+
+    /* ============================================================
+       QR CODE EXCLUSIVO DO CLIENTE & PORTAL MULTI-LAUDOS
+    ============================================================ */
+    let clienteQRAtual = null;
+    let portalClienteAtual = null;
+    let portalClienteLaudos = [];
+    let filtroPortalClienteAtual = 'todos';
+
+    function inicializarLaudosExemploCliente() {
+      if (localStorage.getItem('klimatek_modo_producao') === 'true') return;
+      try {
+        const db = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+        if (Object.keys(db).length === 0) {
+          const hoje = obterHojeISO();
+          const fimAtivo = somarDiasISO(hoje, 150);
+          const fimAntigo = somarDiasISO(hoje, -45);
+          const l1 = {
+            numLaudo: 'KTK-2026-892110',
+            os: 'OS-2024-103',
+            cliente: 'Nexus Tech Brasil',
+            cpf: '12.345.678/0001-90',
+            telefone: '(11) 97654-1122',
+            email: 'facilities@nexustech.com',
+            endereco: 'Av. Paulista, 1000, 10º Andar - Bela Vista, São Paulo - SP',
+            marca: 'Midea',
+            modelo: 'V6 VRF System',
+            btu: '60.000 BTU',
+            tipoEq: 'Central (VRF/VRV)',
+            nsEvap: 'MD-VRF-8842',
+            nsCond: 'MD-CND-9901',
+            tipoServ: 'Higienização e Limpeza',
+            dataServ: hoje,
+            dataServFmt: formatarDataBR(hoje),
+            dataFimISO: fimAtivo,
+            dataFimFmt: formatarDataBR(fimAtivo),
+            garantiaDias: 180,
+            desc: 'Higienização completa dos dutos e serpentinas do CPD e sala de servidores com aplicação de bactericida certificado.',
+            obs: 'Próxima higienização recomendada em 90 dias.',
+            tecnico: 'Ana Ferreira',
+            crea: 'CREA-SP 506912/D',
+            emissao: formatarDataBR(hoje),
+            status: 'finalizado'
+          };
+          const l2 = {
+            numLaudo: 'KTK-2025-441020',
+            os: 'OS-2025-044',
+            cliente: 'Nexus Tech Brasil',
+            cpf: '12.345.678/0001-90',
+            telefone: '(11) 97654-1122',
+            email: 'facilities@nexustech.com',
+            endereco: 'Av. Paulista, 1000, 10º Andar - Bela Vista, São Paulo - SP',
+            marca: 'Daikin',
+            modelo: 'SkyAir Inverter',
+            btu: '36.000 BTU',
+            tipoEq: 'Cassete',
+            nsEvap: 'DK-CAS-2201',
+            nsCond: 'DK-CND-2202',
+            tipoServ: 'Instalação',
+            dataServ: somarDiasISO(hoje, -410),
+            dataServFmt: formatarDataBR(somarDiasISO(hoje, -410)),
+            dataFimISO: fimAntigo,
+            dataFimFmt: formatarDataBR(fimAntigo),
+            garantiaDias: 365,
+            desc: 'Instalação completa de Cassete Daikin 36.000 BTU na sala de reuniões principal com teste de vácuo e estanqueidade.',
+            obs: 'Garantia anual de instalação concluída.',
+            tecnico: 'Rhaony',
+            crea: 'CREA-SP Autorizado',
+            emissao: formatarDataBR(somarDiasISO(hoje, -410)),
+            status: 'finalizado'
+          };
+          db[l1.numLaudo] = l1;
+          db[l1.os] = l1;
+          db[l2.numLaudo] = l2;
+          db[l2.os] = l2;
+          localStorage.setItem('klimatek_laudos_db', JSON.stringify(db));
+        if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_laudos_db', db);
+        }
+      } catch (e) {}
+    }
+
+    function classificarStatusLaudoItem(L) {
+      if (L.status === 'aberto' || L.status === 'andamento') {
+        return { estado: 'andamento', dias: null };
+      }
+      if (L.dataFimISO) {
+        const diff = calcularDiffDiasHoje(L.dataFimISO);
+        if (diff !== null) {
+          return diff >= 0 ? { estado: 'ativa', dias: diff } : { estado: 'expirada', dias: diff };
+        }
+      }
+      return { estado: 'ativa', dias: null };
+    }
+
+    function obterLaudosDoCliente(clienteObj) {
+      inicializarLaudosExemploCliente();
+      if (!clienteObj) return [];
+
+      const nomeNorm  = (clienteObj.nome || '').trim().toLowerCase();
+      const emailNorm = (clienteObj.email || '').trim().toLowerCase();
+      const telDig    = (clienteObj.telefone || '').replace(/\D/g, '');
+      const osHist    = Array.isArray(clienteObj.osHistorico) ? clienteObj.osHistorico.map(s => String(s).toUpperCase()) : [];
+
+      const mapa = new Map();
+
+      const pertence = (item) => {
+        if (!item) return false;
+        const iNome  = (item.cliente || '').trim().toLowerCase();
+        const iEmail = (item.email || '').trim().toLowerCase();
+        const iTel   = (item.telefone || '').replace(/\D/g, '');
+        const iOS    = String(item.os || item.id || '').toUpperCase();
+        if (osHist.length > 0 && iOS && osHist.includes(iOS)) return true;
+        if (emailNorm && iEmail && emailNorm === iEmail) return true;
+        if (telDig.length >= 8 && iTel.length >= 8 && telDig.slice(-8) === iTel.slice(-8)) return true;
+        if (nomeNorm && iNome && iNome === nomeNorm) return true;
+        return false;
+      };
+
+      // 1. Laudos emitidos no banco klimatek_laudos_db
+      try {
+        const db = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+        Object.values(db).forEach(L => {
+          if (pertence(L)) {
+            const chave = String(L.os || L.numLaudo || Math.random()).toUpperCase();
+            // Prioriza laudo finalizado sobre rascunho/aberto
+            const prev = mapa.get(chave);
+            if (!prev || (prev.status !== 'finalizado' && L.status === 'finalizado')) {
+              mapa.set(chave, L);
+            }
+          }
+        });
+      } catch (e) {}
+
+      // 2. Ordens de Serviço em klimatek_os_db que ainda não estão no banco de laudos
+      try {
+        const listaOS = obterListaOS();
+        listaOS.forEach(os => {
+          if (pertence(os)) {
+            const chave = String(os.id).toUpperCase();
+            if (!mapa.has(chave)) {
+              const numL = os.numLaudo || os.laudoNum || `KTK-${new Date().getFullYear()}-${os.id.replace(/\D/g, '')}`;
+              mapa.set(chave, {
+                numLaudo: numL,
+                os: os.id,
+                cliente: os.cliente,
+                cpf: os.cpf || '—',
+                telefone: os.telefone || '',
+                email: os.email || '—',
+                endereco: os.endereco || '',
+                marca: os.marca || 'A definir',
+                modelo: os.modelo || '—',
+                btu: os.btu || '—',
+                tipoEq: os.tipoEq || 'Split',
+                tipoServ: os.tipoServ || 'Serviço KLIMATEK',
+                dataServ: os.dataAgendada || obterHojeISO(),
+                dataServFmt: os.dataServFmt || formatarDataBR(os.dataAgendada),
+                dataFimFmt: os.status === 'finalizado' ? 'Garantia ativa conforme laudo' : 'Ativada após conclusão técnica',
+                desc: os.desc || 'Atendimento técnico KLIMATEK.',
+                obs: '—',
+                tecnico: os.tecnicoNome || 'Equipe KLIMATEK',
+                crea: 'CREA-SP Autorizado',
+                emissao: formatarDataBR(os.dataAgendada || obterHojeISO()),
+                status: os.status || 'aberto'
+              });
+            }
+          }
+        });
+      } catch (e) {}
+
+      const resultado = Array.from(mapa.values()).map(item => {
+        const info = classificarStatusLaudoItem(item);
+        return { ...item, _estado: info.estado, _dias: info.dias };
+      });
+
+      // Ordena: mais recentes primeiro
+      resultado.sort((a, b) => String(b.dataServ || '').localeCompare(String(a.dataServ || '')));
+      return resultado;
+    }
+
+    function gerarUrlQRCliente(cliente) {
+      const urlBase = window.location.origin + window.location.pathname;
+      const laudos = obterLaudosDoCliente(cliente);
+      // Payload compacto para funcionar inclusive em outro dispositivo sem banco compartilhado
+      const compacto = {
+        id: cliente.id,
+        nome: cliente.nome,
+        telefone: cliente.telefone || '',
+        endereco: cliente.endereco || '',
+        laudos: laudos.slice(0, 8).map(l => ({
+          numLaudo: l.numLaudo,
+          os: l.os,
+          marca: l.marca,
+          btu: l.btu,
+          tipoServ: l.tipoServ,
+          dataServFmt: l.dataServFmt,
+          dataFimISO: l.dataFimISO || '',
+          dataFimFmt: l.dataFimFmt || '',
+          tecnico: l.tecnico || '',
+          status: l.status || 'finalizado',
+          desc: (l.desc || '').slice(0, 120)
+        }))
+      };
+      let cd = '';
+      try { cd = btoa(encodeURIComponent(JSON.stringify(compacto))); } catch (e) {}
+      const urlPortal = `${urlBase}?cliente=${encodeURIComponent(cliente.id)}&cn=${encodeURIComponent(cliente.nome)}${cd && cd.length < 1800 ? '&cd=' + encodeURIComponent(cd) : ''}`;
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=8&data=${encodeURIComponent(urlPortal)}`;
+      return { urlPortal, qrUrl, qtdLaudos: laudos.length };
+    }
+
+    function abrirModalQRCliente(clienteId) {
+      const c = obterListaCRM().find(item => item.id === clienteId);
+      if (!c) return;
+      const { urlPortal, qrUrl, qtdLaudos } = gerarUrlQRCliente(c);
+      clienteQRAtual = { ...c, urlPortal, qrUrl, qtdLaudos };
+
+      document.getElementById('qr-cli-nome').textContent = c.nome;
+      document.getElementById('qr-cli-id').textContent = `${c.id} • ${c.telefone || 'Cliente KLIMATEK'}`;
+      document.getElementById('qr-cli-qtd-laudos').textContent = `${qtdLaudos} ${qtdLaudos === 1 ? 'laudo / serviço vinculado' : 'laudos / serviços vinculados'} no portal`;
+      document.getElementById('qr-cli-img').src = qrUrl;
+
+      abrirModal('modal-qr-cliente');
+    }
+
+    function abrirPortalClienteAtual() {
+      if (!clienteQRAtual) return;
+      fecharModal('modal-qr-cliente');
+      abrirPortalDoCliente(clienteQRAtual);
+    }
+
+    function copiarLinkPortalCliente() {
+      if (!clienteQRAtual || !clienteQRAtual.urlPortal) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(clienteQRAtual.urlPortal).then(() => {
+          alert('✅ Link exclusivo do Portal de Laudos copiado! Você já pode colar e enviar para o cliente.');
+        });
+      } else {
+        prompt('Copie o link exclusivo do Portal do Cliente:', clienteQRAtual.urlPortal);
+      }
+    }
+
+    function enviarPortalClienteWhatsApp() {
+      if (!clienteQRAtual) return;
+      const tel = (clienteQRAtual.telefone || '').replace(/\D/g, '');
+      const msg = `Olá *${clienteQRAtual.nome}*! ❄️\n\nAqui está o acesso ao seu *Portal Exclusivo de Garantias KLIMATEK*, onde você pode consultar todos os seus laudos técnicos emitidos, validades e baixar os certificados em PDF:\n\n🔗 ${clienteQRAtual.urlPortal}\n\nQualquer dúvida, estamos à disposição!`;
+      abrirWhatsAppOficialCliente(clienteQRAtual.telefone, msg, `Portal Cliente ${clienteQRAtual.nome}`);
+    }
+
+    function imprimirEtiquetaQRCliente() {
+      if (!clienteQRAtual) return;
+      const C = clienteQRAtual;
+      const logoAbsUrl = new URL('img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png', window.location.href).href;
+      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+
+      const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Etiqueta QR Exclusiva — ${C.nome}</title>
+<link rel="icon" type="image/svg+xml" href="${faviconAbsUrl}">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+  .sticker{width:380px;height:240px;background:linear-gradient(150deg,#ffffff 0%,#eef7ff 100%);border:2.5px solid #0284c7;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 12px 28px rgba(15,23,42,0.16)}
+  .hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:1.5px solid #bae6fd;padding-bottom:8px}
+  .badge{background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-family:'Orbitron',sans-serif;font-size:8px;font-weight:900;padding:4px 8px;border-radius:5px;letter-spacing:0.06em;text-transform:uppercase}
+  .body{display:flex;align-items:center;gap:14px;margin:6px 0}
+  .qr{background:#fff;padding:6px;border-radius:10px;border:1.5px solid #bae6fd;flex-shrink:0}
+  .qr img{width:96px;height:96px;display:block}
+  .info h3{font-size:12px;font-weight:800;color:#0b1324;margin-bottom:4px}
+  .info p{font-size:9.5px;color:#475569;line-height:1.35;margin-bottom:6px}
+  .pill{display:inline-block;background:#dcfce7;border:1px solid #86efac;color:#15803d;font-size:8.5px;font-weight:800;padding:3px 8px;border-radius:100px}
+  .ftr{border-top:1px solid #e2e8f0;padding-top:6px;display:flex;justify-content:space-between;font-size:8.5px;color:#64748b}
+  .ftr strong{color:#0284c7}
+  @media print{body{background:#fff;padding:0;min-height:auto}.sticker{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+  <div class="sticker">
+    <div class="hdr">
+      <img src="${logoAbsUrl}" alt="KlimaTek" style="height:26px;width:auto;display:block;" />
+      <div class="badge">PORTAL DE LAUDOS</div>
+    </div>
+    <div class="body">
+      <div class="qr"><img src="${C.qrUrl}" alt="QR Code Cliente" /></div>
+      <div class="info">
+        <div style="font-size:8px;font-weight:800;color:#0284c7;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px;">📱 Aponte a câmera do celular</div>
+        <h3>${C.nome}</h3>
+        <p>Acesse o banco de dados com <strong>todos os seus Laudos de Garantia</strong>, históricos técnicos e PDFs oficiais.</p>
+        <div class="pill">🛡️ ID: ${C.id}</div>
+      </div>
+    </div>
+    <div class="ftr">
+      <span>Suporte Técnico: <strong>(11) 99869-5746</strong></span>
+      <span><strong>KLIMATEK</strong> Climatização</span>
+    </div>
+  </div>
+  <script>window.onload = function(){ setTimeout(() => window.print(), 450); };<\/script>
+</body>
+</html>`;
+      const win = window.open('', '_blank', 'width=500,height=380');
+      if (!win) { alert('Permita pop-ups para imprimir a etiqueta QR do cliente.'); return; }
+      win.document.open(); win.document.write(html); win.document.close();
+    }
+
+    function abrirPortalDoCliente(clienteIdOuObj, laudosExtrasFallback = null) {
+      let cliente = null;
+      if (typeof clienteIdOuObj === 'string') {
+        cliente = obterListaCRM().find(c => c.id === clienteIdOuObj);
+      } else if (clienteIdOuObj && typeof clienteIdOuObj === 'object') {
+        cliente = clienteIdOuObj;
+      }
+      if (!cliente) return;
+
+      portalClienteAtual = cliente;
+      filtroPortalClienteAtual = 'todos';
+
+      let laudos = obterLaudosDoCliente(cliente);
+      if (laudos.length === 0 && Array.isArray(laudosExtrasFallback) && laudosExtrasFallback.length > 0) {
+        laudos = laudosExtrasFallback.map(l => {
+          const info = classificarStatusLaudoItem(l);
+          return { ...l, cliente: cliente.nome, telefone: cliente.telefone, endereco: cliente.endereco, _estado: info.estado, _dias: info.dias };
+        });
+      }
+      portalClienteLaudos = laudos;
+
+      document.getElementById('pcli-nome').textContent = cliente.nome || 'Cliente KLIMATEK';
+      document.getElementById('pcli-tel').textContent  = '📞 ' + (cliente.telefone || 'Não informado') + (cliente.email ? ' • ✉️ ' + cliente.email : '');
+      document.getElementById('pcli-end').textContent  = '📍 ' + (cliente.endereco || 'Endereço não informado');
+      document.getElementById('pcli-id').textContent   = cliente.id || 'KLIMATEK';
+
+      const btnSair = document.getElementById('btn-pcli-sair');
+      if (btnSair) btnSair.style.display = localStorage.getItem('klimatek_cliente_sessao') ? 'inline-flex' : 'none';
+
+      const buscaEl = document.getElementById('pcli-busca');
+      if (buscaEl) buscaEl.value = '';
+
+      document.querySelectorAll('#pcli-sec-laudos .os-filter-btn').forEach(b => b.classList.remove('active'));
+      const fltTodos = document.getElementById('pcli-flt-todos');
+      if (fltTodos) fltTodos.classList.add('active');
+
+      trocarAbaInternaPortalCliente('laudos');
+      renderizarLaudosPortalCliente();
+      renderizarLinhaDoTempoPortalCliente();
+      renderizarDocsPortalCliente();
+      if (typeof resetarChatBotCliente === 'function') resetarChatBotCliente();
+      abrirModal('modal-portal-cliente');
+    }
+
+    /* ==================== ASSISTENTE IA DO PORTAL DO CLIENTE (ISOLADO POR CLIENTE) ==================== */
+    let pcliBotHistorico = [];
+
+    function resetarChatBotCliente() {
+      pcliBotHistorico = [];
+      const win = document.getElementById('pcli-bot-window');
+      if (win) win.classList.remove('open');
+      const msgs = document.getElementById('pcli-bot-msgs');
+      const sub  = document.getElementById('pcli-bot-sub');
+      const nomeCli = (portalClienteAtual && portalClienteAtual.nome) ? portalClienteAtual.nome : 'Cliente';
+      if (sub) sub.textContent = `Privado • Apenas dados de ${nomeCli}`;
+      if (msgs) {
+        msgs.innerHTML = '';
+        adicionarBolhaBotCliente('bot', `Olá, ${nomeCli}! 👋\nSou o Assistente IA da KLIMATEK. Tenho acesso exclusivo aos seus laudos, garantias, ordens de serviço, orçamentos e notas fiscais.\n\nComo posso te ajudar hoje?`);
+      }
+    }
+
+    function alternarChatBotCliente(forcar) {
+      const win = document.getElementById('pcli-bot-window');
+      if (!win) return;
+      const abrir = (typeof forcar === 'boolean') ? forcar : !win.classList.contains('open');
+      win.classList.toggle('open', abrir);
+      if (abrir) {
+        const msgs = document.getElementById('pcli-bot-msgs');
+        if (msgs && msgs.children.length === 0) resetarChatBotCliente();
+        setTimeout(() => document.getElementById('pcli-bot-input')?.focus(), 120);
+      }
+    }
+
+    function adicionarBolhaBotCliente(role, texto) {
+      const msgs = document.getElementById('pcli-bot-msgs');
+      if (!msgs) return null;
+      const div = document.createElement('div');
+      div.className = 'pcli-bot-msg ' + (role === 'user' ? 'user' : 'bot');
+      div.textContent = texto;
+      msgs.appendChild(div);
+      msgs.scrollTop = msgs.scrollHeight;
+      return div;
+    }
+
+    function montarContextoSeguroClienteBot() {
+      if (!portalClienteAtual) return {};
+      const c = portalClienteAtual;
+      const nomeNorm = String(c.nome || '').trim().toLowerCase();
+      const emailNorm = String(c.email || '').trim().toLowerCase();
+      const telNorm = String(c.telefone || '').replace(/\D/g, '');
+      const pertence = (obj) => {
+        if (!obj) return false;
+        const n = String(obj.cliente || obj.nome || '').trim().toLowerCase();
+        const em = String(obj.email || '').trim().toLowerCase();
+        const t = String(obj.telefone || '').replace(/\D/g, '');
+        if (emailNorm && em && em === emailNorm) return true;
+        if (telNorm.length >= 8 && t.length >= 8 && t.slice(-8) === telNorm.slice(-8)) return true;
+        if (nomeNorm && n && n === nomeNorm) return true;
+        return false;
+      };
+
+      const laudos = (portalClienteLaudos || []).map(l => ({
+        codigo: l.numLaudo || l.os || '',
+        servico: l.tipoServ || '',
+        equipamento: `${l.marca || ''} ${l.btu || ''}`.trim(),
+        tecnico: l.tecnico || '',
+        dataServico: l.dataServFmt || l.dataServStr || '',
+        garantiaAte: l.dataFimFmt || '',
+        statusGarantia: l._estado || l.status || '',
+        diasRestantes: l._dias || 0
+      }));
+
+      const ordens = obterListaOS().filter(pertence).map(o => ({
+        id: o.id,
+        servico: o.tipoServ || '',
+        status: o.status || '',
+        dataAgendada: o.dataAgendada ? formatarDataBR(o.dataAgendada) : '',
+        tecnico: o.tecnicoNome || 'A definir',
+        inicioTrajeto: o.inicioAtendimentoEm || '',
+        chegada: o.checkinHora || '',
+        termino: o.checkoutHora || '',
+        temNotaFiscal: Boolean(o.nfArquivoNome),
+        notaFiscalArquivo: o.nfArquivoNome || ''
+      }));
+
+      const orcamentos = obterListaOrcamentos().filter(pertence).map(o => ({
+        id: o.id,
+        status: o.status || 'pendente',
+        total: formatarMoedaBR(o.total || 0),
+        emissao: o.dataEmissao ? formatarDataBR(o.dataEmissao) : '',
+        pagamento: o.pagamento || '',
+        garantia: o.garantia || ''
+      }));
+
+      return {
+        cliente: {
+          nome: c.nome || '',
+          email: c.email || '',
+          telefone: c.telefone || '',
+          endereco: c.endereco || ''
+        },
+        resumo: {
+          totalLaudos: laudos.length,
+          garantiasAtivas: laudos.filter(l => l.statusGarantia === 'ativa').length,
+          totalOrdensServico: ordens.length,
+          totalNotasFiscais: ordens.filter(o => o.temNotaFiscal).length,
+          totalOrcamentos: orcamentos.length
+        },
+        laudos,
+        ordensServico: ordens,
+        orcamentos
+      };
+    }
+
+    function responderBotLocalFallback(pergunta, ctx) {
+      const p = String(pergunta || '').toLowerCase();
+      const cli = ctx.cliente?.nome || 'Cliente';
+      const laudos = ctx.laudos || [];
+      const osList = ctx.ordensServico || [];
+      const orcs   = ctx.orcamentos || [];
+
+      if (p.includes('garantia') || p.includes('laudo')) {
+        const ativas = laudos.filter(l => l.statusGarantia === 'ativa');
+        if (ativas.length === 0) {
+          return `${cli}, no momento você possui ${laudos.length} registro(s) de laudo e nenhuma garantia ativa listada. Você pode conferir todos os detalhes na aba "Meus Laudos & Garantias".`;
+        }
+        const linhas = ativas.map(l => `• ${l.codigo} (${l.equipamento || l.servico}) — válida até ${l.garantiaAte}`).join('\n');
+        return `${cli}, você tem ${ativas.length} garantia(s) ativa(s):\n\n${linhas}\n\nPara baixar o PDF ou ver as fotos Antes × Depois, clique no laudo desejado na aba "Meus Laudos & Garantias".`;
+      }
+
+      if (p.includes('nota') || p.includes('nf') || p.includes('orçamento') || p.includes('orcamento') || p.includes('proposta')) {
+        const nfs = osList.filter(o => o.temNotaFiscal);
+        const linhasNf = nfs.length ? nfs.map(o => `• NF da O.S. ${o.id} (${o.notaFiscalArquivo})`).join('\n') : '• Nenhuma Nota Fiscal anexada ainda.';
+        const linhasOrc = orcs.length ? orcs.slice(0, 5).map(o => `• ${o.id} — ${o.total} (${o.status})`).join('\n') : '• Nenhum orçamento encontrado.';
+        return `Resumo de documentos de ${cli}:\n\n🧾 Notas Fiscais:\n${linhasNf}\n\n📋 Orçamentos:\n${linhasOrc}\n\nAcesse todos para download na aba "Notas Fiscais & Orçamentos"!`;
+      }
+
+      if (p.includes('atendimento') || p.includes('serviço') || p.includes('servico') || p.includes('os') || p.includes('tecnico') || p.includes('técnico')) {
+        if (osList.length === 0) return `${cli}, não encontrei Ordens de Serviço registradas ainda.`;
+        const linhas = osList.slice(0, 5).map(o => `• ${o.id} (${o.servico}) — Status: ${o.status} • Data: ${o.dataAgendada || 'A confirmar'} • Técnico: ${o.tecnico}`).join('\n');
+        return `Seus últimos atendimentos (${osList.length} no total):\n\n${linhas}\n\nVeja o histórico cronológico completo na aba "Minha Linha do Tempo".`;
+      }
+
+      return `Olá ${cli}! Na sua conta KLIMATEK constam:\n• ${ctx.resumo?.totalLaudos || 0} laudo(s) (${ctx.resumo?.garantiasAtivas || 0} garantia(s) ativa(s))\n• ${ctx.resumo?.totalOrdensServico || 0} ordem(ns) de serviço\n• ${ctx.resumo?.totalNotasFiscais || 0} nota(s) fiscal(is) e ${ctx.resumo?.totalOrcamentos || 0} orçamento(s)\n\nPergunte sobre suas garantias, atendimentos, notas fiscais ou orçamentos — ou chame nossa equipe no WhatsApp oficial (+55 11 99869-5746)!`;
+    }
+
+    function enviarMensagemBotClienteForm(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById('pcli-bot-input');
+      if (!inp) return;
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      enviarMensagemBotCliente(txt);
+    }
+
+    async function enviarMensagemBotCliente(texto) {
+      const pergunta = String(texto || '').trim();
+      if (!pergunta || !portalClienteAtual) return;
+
+      adicionarBolhaBotCliente('user', pergunta);
+      const loadingEl = adicionarBolhaBotCliente('bot', '⏳ Consultando seus dados...');
+      const btn = document.getElementById('pcli-bot-send');
+      if (btn) btn.disabled = true;
+
+      const ctx = montarContextoSeguroClienteBot();
+      let respostaFinal = '';
+
+      try {
+        const res = await fetch('/api/ai/cliente', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pergunta,
+            contextoCliente: ctx,
+            historico: pcliBotHistorico.slice(-6)
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data && data.ok && data.resposta) {
+          respostaFinal = data.resposta;
+        } else {
+          respostaFinal = responderBotLocalFallback(pergunta, ctx);
+        }
+      } catch (e) {
+        respostaFinal = responderBotLocalFallback(pergunta, ctx);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+
+      if (loadingEl) loadingEl.textContent = respostaFinal;
+      pcliBotHistorico.push({ role: 'user', texto: pergunta });
+      pcliBotHistorico.push({ role: 'bot', texto: respostaFinal });
+      const msgs = document.getElementById('pcli-bot-msgs');
+      if (msgs) msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function trocarAbaInternaPortalCliente(aba) {
+      const abas = ['laudos', 'timeline', 'docs'];
+      abas.forEach(a => {
+        const sec = document.getElementById('pcli-sec-' + a);
+        const btn = document.getElementById('pcli-view-btn-' + a);
+        if (sec) sec.style.display = (a === aba) ? 'block' : 'none';
+        if (btn) btn.classList.toggle('active', a === aba);
+      });
+      if (aba === 'timeline') renderizarLinhaDoTempoPortalCliente();
+      if (aba === 'docs') renderizarDocsPortalCliente();
+    }
+
+    function renderizarDocsPortalCliente() {
+      const container = document.getElementById('pcli-docs-list');
+      const statEl = document.getElementById('pcli-stat-docs');
+      if (!portalClienteAtual) return;
+
+      const c = portalClienteAtual;
+      const nomeNorm = String(c.nome || '').trim().toLowerCase();
+      const emailNorm = String(c.email || '').trim().toLowerCase();
+      const telNorm = String(c.telefone || '').replace(/\D/g, '');
+      const pertence = (obj) => {
+        if (!obj) return false;
+        const n = String(obj.cliente || obj.nome || '').trim().toLowerCase();
+        const em = String(obj.email || '').trim().toLowerCase();
+        const t = String(obj.telefone || '').replace(/\D/g, '');
+        if (emailNorm && em && em === emailNorm) return true;
+        if (telNorm.length >= 8 && t.length >= 8 && t.slice(-8) === telNorm.slice(-8)) return true;
+        if (nomeNorm && n && n === nomeNorm) return true;
+        return false;
+      };
+
+      const cards = [];
+      obterListaOS().filter(o => pertence(o) && o.nfArquivoNome).forEach(os => {
+        cards.push(`
+          <div style="background:#ffffff;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 3px 10px rgba(15,23,42,0.04);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:0.72rem;font-weight:800;color:#15803d;text-transform:uppercase;">🧾 Nota Fiscal (NFS-e)</span>
+              <span style="font-size:0.72rem;color:#64748b;">${escHtml(os.nfArquivoEm || '')}</span>
+            </div>
+            <strong style="font-size:0.9rem;color:#0b1324;">${escHtml(os.id)} — ${escHtml(os.tipoServ || 'Serviço KLIMATEK')}</strong>
+            <div style="font-size:0.76rem;color:#475569;">Arquivo: ${escHtml(os.nfArquivoNome)}</div>
+            <a href="https://klimatek.com.br/?nf=${encodeURIComponent(os.id)}" target="_blank" rel="noopener" class="btn-emitir" style="justify-content:center;text-decoration:none;padding:9px;font-size:0.82rem;background:linear-gradient(135deg,#16a34a,#15803d);">
+              ⬇️ Baixar / Visualizar Nota Fiscal
+            </a>
+          </div>
+        `);
+      });
+
+      obterListaOrcamentos().filter(pertence).forEach(orc => {
+        const aprov = orc.status === 'aprovado';
+        cards.push(`
+          <div style="background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid ${aprov ? '#0284c7' : '#f59e0b'};border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 3px 10px rgba(15,23,42,0.04);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:0.72rem;font-weight:800;color:${aprov ? '#0369a1' : '#b45309'};text-transform:uppercase;">📋 Proposta Comercial</span>
+              <span style="font-size:0.72rem;font-weight:700;color:${aprov ? '#15803d' : '#b45309'};">${aprov ? '✅ Aprovada' : '⏳ Pendente'}</span>
+            </div>
+            <strong style="font-size:0.9rem;color:#0b1324;">${escHtml(orc.id)} • ${formatarMoedaBR(orc.total || 0)}</strong>
+            <div style="font-size:0.76rem;color:#475569;">Emissão: ${orc.dataEmissao ? formatarDataBR(orc.dataEmissao) : '—'} • ${escHtml(orc.pagamento || 'Pix / Cartão')}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a href="https://klimatek.com.br/?orc=${encodeURIComponent(orc.id)}&pdf=1" target="_blank" rel="noopener" class="crm-action-btn primary" style="flex:1;justify-content:center;text-decoration:none;padding:8px;font-size:0.78rem;">📄 Baixar PDF</a>
+              ${!aprov ? `<a href="https://klimatek.com.br/?orc=${encodeURIComponent(orc.id)}" target="_blank" rel="noopener" class="crm-action-btn" style="flex:1;justify-content:center;text-decoration:none;padding:8px;font-size:0.78rem;background:#dcfce7;border-color:#16a34a;color:#15803d;font-weight:700;">✍️ Aprovar</a>` : ''}
+            </div>
+          </div>
+        `);
+      });
+
+      if (statEl) statEl.textContent = cards.length;
+      if (container) {
+        container.innerHTML = cards.length > 0
+          ? cards.join('')
+          : `<div style="grid-column:1/-1;text-align:center;padding:30px;background:#fff;border-radius:12px;border:1px solid #e2e8f0;color:#64748b;font-size:0.86rem;">Nenhuma Nota Fiscal ou Proposta encontrada ainda.</div>`;
+      }
+    }
+
+    function renderizarLinhaDoTempoPortalCliente() {
+      const container = document.getElementById('pcli-timeline-list');
+      if (!container || !portalClienteAtual) return;
+
+      const c = portalClienteAtual;
+      const nomeNorm = String(c.nome || '').trim().toLowerCase();
+      const emailNorm = String(c.email || '').trim().toLowerCase();
+      const telNorm = String(c.telefone || '').replace(/\D/g, '');
+      const pertence = (obj) => {
+        if (!obj) return false;
+        const n = String(obj.cliente || obj.nome || '').trim().toLowerCase();
+        const em = String(obj.email || '').trim().toLowerCase();
+        const t = String(obj.telefone || '').replace(/\D/g, '');
+        if (emailNorm && em && em === emailNorm) return true;
+        if (telNorm.length >= 8 && t.length >= 8 && t.slice(-8) === telNorm.slice(-8)) return true;
+        if (nomeNorm && n && n === nomeNorm) return true;
+        return false;
+      };
+
+      const eventos = [];
+
+      // 1. Laudos PMOC
+      (portalClienteLaudos || []).forEach(l => {
+        const dt = l.dataServFmt || l.dataServStr || '—';
+        const badge = l._estado === 'ativa' ? '✅ Garantia Ativa' : (l._estado === 'andamento' ? '🔵 Em Atendimento' : '⚠️ Garantia Expirada');
+        eventos.push({
+          ord: l.dataFimTime || Date.now(),
+          icone: '🛡️',
+          cor: '#16a34a',
+          titulo: `Laudo Técnico ${l.numLaudo || ''} — ${l.tipoServ || 'Climatização'}`,
+          data: dt,
+          desc: `Equipamento: ${l.marca || 'Ar-Condicionado'} ${l.btu || ''} • Técnico: ${l.tecnico || 'KLIMATEK'} • ${badge} (até ${l.dataFimFmt || '—'})`,
+          acaoHtml: `<button type="button" class="crm-action-btn primary" style="padding:6px 12px;font-size:0.76rem;" onclick="abrirLaudoDoPortal('${escHtml(l.numLaudo || l.os || '')}')">📄 Ver / Baixar Laudo PDF</button>`
+        });
+      });
+
+      // 2. Ordens de Serviço + Notas Fiscais
+      obterListaOS().filter(pertence).forEach(os => {
+        const stTxt = os.status === 'finalizado' ? '🟢 Concluído' : (os.status === 'andamento' ? '🔵 Em Execução' : '🟡 Agendado');
+        const nfBtn = os.nfArquivoNome
+          ? `<a href="https://klimatek.com.br/?nf=${encodeURIComponent(os.id)}" target="_blank" rel="noopener" class="crm-action-btn" style="padding:6px 12px;font-size:0.76rem;background:#dcfce7;border-color:#16a34a;color:#15803d;text-decoration:none;font-weight:700;">🧾 Baixar Nota Fiscal</a>`
+          : '';
+        eventos.push({
+          ord: os.dataAgendada ? new Date(os.dataAgendada).getTime() : 0,
+          icone: '🔧',
+          cor: '#0284c7',
+          titulo: `Ordem de Serviço ${os.id} — ${os.tipoServ || 'Atendimento'}`,
+          data: os.dataAgendada ? formatarDataBR(os.dataAgendada) : (os.dataCriacao || '—'),
+          desc: `Status: ${stTxt} • Técnico: ${os.tecnicoNome || 'Equipe KLIMATEK'}${os.checkinHora ? ` • Chegada: ${os.checkinHora}` : ''}${os.checkoutHora ? ` • Término: ${os.checkoutHora}` : ''}`,
+          acaoHtml: nfBtn
+        });
+      });
+
+      // 3. Orçamentos / Propostas
+      obterListaOrcamentos().filter(pertence).forEach(orc => {
+        const stTxt = orc.status === 'aprovado' ? '✅ Aprovado' : '⏳ Pendente';
+        eventos.push({
+          ord: orc.dataEmissao ? new Date(orc.dataEmissao).getTime() : 0,
+          icone: '📋',
+          cor: '#7c3aed',
+          titulo: `Proposta Comercial ${orc.id} — ${formatarMoedaBR(orc.total || 0)}`,
+          data: orc.dataEmissao ? formatarDataBR(orc.dataEmissao) : '—',
+          desc: `Status: ${stTxt} • Pagamento: ${orc.pagamento || 'Pix / Cartão'}`,
+          acaoHtml: `<a href="https://klimatek.com.br/?orc=${encodeURIComponent(orc.id)}&pdf=1" target="_blank" rel="noopener" class="crm-action-btn" style="padding:6px 12px;font-size:0.76rem;text-decoration:none;font-weight:700;">📄 Ver Proposta PDF</a>`
+        });
+      });
+
+      eventos.sort((a, b) => (b.ord || 0) - (a.ord || 0));
+
+      if (eventos.length === 0) {
+        container.innerHTML = `<div style="text-align:center;padding:28px;background:#fff;border-radius:12px;border:1px solid #e2e8f0;color:#64748b;font-size:0.86rem;">Nenhum evento registrado na sua linha do tempo ainda.</div>`;
+        return;
+      }
+
+      container.innerHTML = eventos.map(ev => `
+        <div class="pcli-tl-item">
+          <div class="pcli-tl-dot" style="background:${ev.cor};box-shadow:0 0 0 2px ${ev.cor};"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <strong style="font-size:0.9rem;color:#0b1324;">${ev.icone} ${escHtml(ev.titulo)}</strong>
+            <span style="font-size:0.74rem;font-weight:700;color:#64748b;background:#f1f5f9;padding:3px 9px;border-radius:999px;">📅 ${escHtml(ev.data)}</span>
+          </div>
+          <div style="font-size:0.82rem;color:#475569;margin-top:6px;line-height:1.45;">${escHtml(ev.desc)}</div>
+          ${ev.acaoHtml ? `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">${ev.acaoHtml}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function filtrarPortalCliente(status, btnEl) {
+      filtroPortalClienteAtual = status;
+      document.querySelectorAll('#modal-portal-cliente .os-filter-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderizarLaudosPortalCliente();
+    }
+
+    function renderizarLaudosPortalCliente() {
+      const lista = portalClienteLaudos || [];
+      const container = document.getElementById('pcli-laudos-list');
+      if (!container) return;
+
+      const cTotal     = lista.length;
+      const cAtivas    = lista.filter(l => l._estado === 'ativa').length;
+      const cAndamento = lista.filter(l => l._estado === 'andamento').length;
+      const cExpiradas = lista.filter(l => l._estado === 'expirada').length;
+
+      if (termo) {
+        exibicao = exibicao.filter(l =>
+          (l.numLaudo && l.numLaudo.toLowerCase().includes(termo)) ||
+          (l.os && l.os.toLowerCase().includes(termo)) ||
+          (l.marca && l.marca.toLowerCase().includes(termo)) ||
+          (l.modelo && l.modelo.toLowerCase().includes(termo)) ||
+          (l.btu && l.btu.toLowerCase().includes(termo)) ||
+          (l.tipoServ && l.tipoServ.toLowerCase().includes(termo)) ||
+          (l.desc && l.desc.toLowerCase().includes(termo))
+        );
+      }
+
+      if (exibicao.length === 0) {
+        container.innerHTML = `
+          <div class="crm-empty-state">
+            <span>📄</span>
+            <div>Nenhum laudo encontrado ${termo ? 'para "' + termo + '"' : 'neste filtro'}.</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = exibicao.map(l => {
+        let stCls = 'badge-ativo';
+        let stLbl = l._dias !== null ? `✓ Garantia Ativa • Restam ${l._dias} dias` : '✓ Garantia Ativa';
+        if (l._estado === 'andamento') {
+          stCls = 'badge-contrato';
+          stLbl = l.status === 'andamento' ? '🔧 Serviço em Andamento' : '📋 O.S. Agendada';
+        } else if (l._estado === 'expirada') {
+          stCls = 'pub-urgente';
+          stLbl = `⚠️ Garantia Expirada (${l.dataFimFmt || '—'})`;
+        }
+
+        return `
+          <div class="cli-laudo-card st-${l._estado}">
+            <div class="cli-laudo-top">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="os-code-badge">${l.numLaudo || l.os}</span>
+                ${l.os ? `<span style="font-size:0.75rem;color:#64748b;font-weight:700;">O.S.: ${l.os}</span>` : ''}
+                <strong style="color:#0b1324;font-size:0.95rem;">${l.tipoServ || 'Serviço KLIMATEK'}</strong>
+              </div>
+              <span class="crm-funil-badge ${stCls}">${stLbl}</span>
+            </div>
+
+            <div class="cli-laudo-grid">
+              <div>Equipamento<strong>❄️ ${l.marca || '—'} ${l.modelo && l.modelo !== '—' ? l.modelo : ''} ${l.btu && l.btu !== '—' ? '• ' + l.btu : ''}</strong></div>
+              <div>Data do Serviço<strong>📅 ${l.dataServFmt || formatarDataBR(l.dataServ)}</strong></div>
+              <div>Validade da Garantia<strong>🛡️ ${l.dataFimFmt || '—'}</strong></div>
+            </div>
+
+            <div style="font-size:0.8rem;color:#475569;margin-bottom:10px;line-height:1.45;">
+              ${l.desc || 'Serviço técnico realizado pela equipe KLIMATEK.'}
+            </div>
+
+            <div class="cli-laudo-actions">
+              <span style="font-size:0.76rem;color:#64748b;">👷 Técnico responsável: <strong style="color:#0f172a;">${l.tecnico || 'Equipe KLIMATEK'}</strong></span>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="crm-action-btn primary" onclick="verLaudoDoPortalCliente(${l._origIdx})">👁️ Ver Certificado</button>
+                <button class="crm-action-btn" onclick="baixarPdfLaudoPortalCliente(${l._origIdx})">📄 Baixar / Imprimir PDF</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function verLaudoDoPortalCliente(idx) {
+      const l = portalClienteLaudos[idx];
+      if (!l) return;
+      renderizarCertificadoDigital(l);
+    }
+
+    function baixarPdfLaudoPortalCliente(idx) {
+      const l = portalClienteLaudos[idx];
+      if (!l) return;
+      laudoAtual = l;
+      if (!laudoAtual.qrUrl) {
+        const urlBase = window.location.origin + window.location.pathname;
+        laudoAtual.qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(urlBase + '?laudo=' + encodeURIComponent(l.numLaudo || l.os))}`;
+      }
+      imprimirLaudoA4(laudoAtual);
+    }
+
+    function buscarLaudoManual() {
+      const cod = document.getElementById('input-cod-consulta').value.trim();
+      if (!cod) {
+        alert('Por favor, digite o código do laudo, número da O.S., ou seu nome/telefone.');
+        return;
+      }
+      const laudo = buscarLaudoBanco(cod);
+      if (laudo) {
+        fecharModal('modal-consulta');
+        renderizarCertificadoDigital(laudo);
+        return;
+      }
+      // Também permite buscar pelo Nome ou Telefone do cliente para abrir TODOS os laudos dele!
+      const termo = cod.toLowerCase();
+      const dig = cod.replace(/\D/g, '');
+      const cli = obterListaCRM().find(c =>
+        c.id.toLowerCase() === termo ||
+        (c.nome && c.nome.toLowerCase().includes(termo)) ||
+        (dig.length >= 6 && (c.telefone || '').replace(/\D/g, '').includes(dig))
+      );
+      if (cli) {
+        fecharModal('modal-consulta');
+        abrirPortalDoCliente(cli);
+        return;
+      }
+      alert(`❌ Nenhum laudo ou cliente encontrado com "${cod}". Verifique os dados e tente novamente.`);
+    }
+
+    function renderizarCertificadoDigital(laudo) {
+      laudoAtual = laudo;
+      const isLocCert = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const urlBaseCert = isLocCert ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
+      laudoAtual.urlConsulta = `${urlBaseCert}?laudo=${encodeURIComponent(laudo.numLaudo || laudo.id || '')}`;
+      laudoAtual.qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(laudoAtual.urlConsulta)}`;
+      if (typeof renderizarBarraPrivacidadeLaudo === 'function') renderizarBarraPrivacidadeLaudo(laudoAtual);
+
+      // Status da garantia e atendimento
+      const badge = document.getElementById('view-cert-badge');
+      if (laudo.status === 'aberto') {
+        badge.className = 'cert-badge';
+        badge.style.background = 'rgba(234, 179, 8, 0.15)';
+        badge.style.border = '1.5px solid #eab308';
+        badge.style.color = '#a16207';
+        badge.innerHTML = `🟡 ATENDIMENTO AGENDADO • O.S. ${laudo.os || laudo.id}`;
+      } else if (laudo.status === 'andamento') {
+        badge.className = 'cert-badge';
+        badge.style.background = 'rgba(14,165,233, 0.15)';
+        badge.style.border = '1.5px solid #0ea5e9';
+        badge.style.color = '#0369a1';
+        badge.innerHTML = `🔵 ATENDIMENTO EM EXECUÇÃO NO LOCAL`;
+      } else {
+        // Finalizado: calcular garantia restante
+        const hoje = new Date().getTime();
+        const fim = laudo.dataFimTime || new Date(laudo.dataServStr).getTime() + (laudo.garantiaDias * 86400000);
+        const diffDias = Math.ceil((fim - hoje) / 86400000);
+
+        if (diffDias > 0) {
+          badge.className = 'cert-badge active';
+          badge.style.background = '';
+          badge.style.border = '';
+          badge.style.color = '';
+          badge.innerHTML = `✓ Garantia Ativa • Restam ${diffDias} ${diffDias === 1 ? 'dia' : 'dias'}`;
+        } else {
+          badge.className = 'cert-badge expired';
+          badge.style.background = '';
+          badge.style.border = '';
+          badge.style.color = '';
+          badge.innerHTML = `✕ Garantia Expirada • Venceu em ${laudo.dataFimFmt}`;
+        }
+      }
+
+      // Preencher campos
+      document.getElementById('view-num-laudo').textContent = laudo.numLaudo || laudo.id;
+      document.getElementById('view-os').textContent = laudo.os || laudo.id;
+      document.getElementById('view-data-serv').textContent = laudo.dataServFmt || laudo.dataAgendada || '—';
+      document.getElementById('view-data-fim').textContent = laudo.dataFimFmt || 'Ativada pós-conclusão';
+      document.getElementById('view-marca').textContent = laudo.marca;
+      document.getElementById('view-modelo').textContent = laudo.modelo || '—';
+      document.getElementById('view-btu').textContent = laudo.btu || '—';
+      document.getElementById('view-tipo-eq').textContent = laudo.tipoEq || 'Split';
+      document.getElementById('view-ns-evap').textContent = laudo.nsEvap || '—';
+      document.getElementById('view-ns-cond').textContent = laudo.nsCond || '—';
+      document.getElementById('view-tipo-serv').textContent = laudo.tipoServ;
+      document.getElementById('view-tecnico').textContent = laudo.tecnico || laudo.tecnicoNome;
+      document.getElementById('view-crea').textContent = laudo.crea || 'CREA-SP Autorizado';
+      document.getElementById('view-cliente').textContent = laudoAbertoModoPublicoLGPD
+        ? '🔒 Dados pessoais protegidos (LGPD) — Acesse www.klimatek.com.br → Portal do Cliente'
+        : laudo.cliente;
+      document.getElementById('view-desc').textContent = laudo.desc;
+
+      const obsWrap = document.getElementById('view-obs-wrapper');
+      if (laudo.obs && laudo.obs !== '—') {
+        obsWrap.style.display = 'block';
+        document.getElementById('view-obs').textContent = laudo.obs;
+      } else {
+        obsWrap.style.display = 'none';
+      }
+
+      // Dados PMOC
+      const pmocWrap = document.getElementById('view-pmoc-wrapper');
+      const pmocGrid = document.getElementById('view-pmoc-grid');
+      const temPMOC = (laudo.pmocAmbiente && laudo.pmocAmbiente !== '—') || (laudo.pmocPeriodicidade && laudo.pmocPeriodicidade !== '—') || (laudo.pmocTempIns && laudo.pmocTempIns !== '—') || (laudo.pmocPressao && laudo.pmocPressao !== '—');
+      if (pmocWrap && pmocGrid && temPMOC) {
+        pmocWrap.style.display = 'block';
+        const itensPMOC = [
+          ['Ambiente / Setor', laudo.pmocAmbiente],
+          ['Área / Ocupantes', [laudo.pmocArea, laudo.pmocOcupantes].filter(v => v && v !== '—').join(' • ')],
+          ['Periodicidade PMOC', laudo.pmocPeriodicidade],
+          ['Próxima Manutenção', laudo.pmocProxData ? formatarDataBR(laudo.pmocProxData) : '—'],
+          ['ART / TRT', laudo.pmocArt],
+          ['Temp. Insufl. / Retorno', [laudo.pmocTempIns, laudo.pmocTempRet].filter(v => v && v !== '—').join(' / ')],
+          ['Corrente / Pressão', [laudo.pmocCorrente, laudo.pmocPressao].filter(v => v && v !== '—').join(' • ')]
+        ].filter(([, v]) => v && v !== '—');
+        pmocGrid.innerHTML = itensPMOC.map(([k, v]) => `<div class="cert-item"><label>${k}</label><span>${v}</span></div>`).join('');
+      } else if (pmocWrap) {
+        pmocWrap.style.display = 'none';
+      }
+
+      // Checklist Técnico
+      const chkWrap = document.getElementById('view-checklist-wrapper');
+      const chkBox  = document.getElementById('view-checklist-items');
+      if (chkWrap && chkBox && Array.isArray(laudo.checklist) && laudo.checklist.length > 0) {
+        chkWrap.style.display = 'block';
+        chkBox.innerHTML = laudo.checklist.map(it => `<div class="view-check-item">✓ ${it}</div>`).join('');
+      } else if (chkWrap) {
+        chkWrap.style.display = 'none';
+      }
+
+      // Fotos do Serviço + Comparador Interativo "Antes × Depois" Arrastável (quando >= 2 fotos)
+      const fotWrap = document.getElementById('view-fotos-wrapper');
+      const fotGrid = document.getElementById('view-fotos-grid');
+      if (fotWrap && fotGrid && Array.isArray(laudo.fotos) && laudo.fotos.length > 0) {
+        fotWrap.style.display = 'block';
+        let comparadorHtml = '';
+        if (laudo.fotos.length >= 2) {
+          const fotoAntes  = laudo.fotos[0];
+          const fotoDepois = laudo.fotos[laudo.fotos.length - 1];
+          comparadorHtml = `
+            <div class="ba-card">
+              <div class="ba-header">
+                <span>✨ Comparador Interativo: <strong>Antes × Depois</strong></span>
+                <small>👆 Arraste para o lado</small>
+              </div>
+              <div class="ba-slider-wrap" id="ba-slider-wrap" style="--ba-pos:50%;">
+                <img src="${fotoDepois}" alt="Depois do serviço" class="ba-img ba-after" />
+                <img src="${fotoAntes}" alt="Antes do serviço" class="ba-img ba-before" />
+                <span class="ba-tag before">ANTES</span>
+                <span class="ba-tag after">✨ DEPOIS</span>
+                <div class="ba-divider"><div class="ba-knob">◀ ▶</div></div>
+                <input type="range" min="0" max="100" value="50" class="ba-range" aria-label="Comparar Antes e Depois" oninput="this.parentElement.style.setProperty('--ba-pos', this.value + '%')" />
+              </div>
+            </div>
+          `;
+        }
+        fotGrid.innerHTML = comparadorHtml + laudo.fotos.map((src, i) => `<img src="${src}" alt="Foto do serviço ${i + 1}" />`).join('');
+      } else if (fotWrap) {
+        fotWrap.style.display = 'none';
+      }
+
+      // Assinatura Digital do Cliente
+      const sigWrap = document.getElementById('view-assinatura-wrapper');
+      const sigImg  = document.getElementById('view-assinatura-img');
+      if (sigWrap && sigImg && laudo.assinaturaCliente) {
+        sigWrap.style.display = 'block';
+        sigImg.src = laudo.assinaturaCliente;
+      } else if (sigWrap) {
+        sigWrap.style.display = 'none';
+      }
+
+      if (typeof renderizarGarantiaETimelineMaquina === 'function') renderizarGarantiaETimelineMaquina(laudo);
+      if (typeof renderizarBoxAvaliacaoLaudo === 'function') renderizarBoxAvaliacaoLaudo(laudo);
+      abrirModal('modal-ver-laudo');
+    }
+
+    /* ============================================================
+       COMPROVANTE DE GARANTIA & HISTÓRICO DA MÁQUINA EM LINHA DO TEMPO
+    ============================================================ */
+    function coletarEventosTimelineMaquina(laudo) {
+      const eventos = [];
+      const cliLower = String(laudo.cliente || '').trim().toLowerCase();
+      const marcaLower = String(laudo.marca || '').trim().toLowerCase();
+      const movsEst = (typeof obterMovimentosEstoque === 'function') ? obterMovimentosEstoque() : [];
+
+      // 1. Laudos salvos no banco para o mesmo cliente/equipamento
+      let laudosObj = {};
+      try { laudosObj = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}'); } catch (e) {}
+      Object.values(laudosObj).forEach(item => {
+        if (!item || !item.cliente) return;
+        const mesmoCli = String(item.cliente).trim().toLowerCase() === cliLower;
+        const mesmaMaq = !marcaLower || !item.marca || String(item.marca).trim().toLowerCase() === marcaLower;
+        if (mesmoCli && mesmaMaq) {
+          const refOS = item.os || item.id || '';
+          const pecas = movsEst.filter(m => m.osId && refOS && m.osId === refOS);
+          eventos.push({
+            chave: item.numLaudo || refOS || ('L-' + eventos.length),
+            tipo: 'laudo',
+            dataOrd: item.dataServISO || item.dataAgendada || '',
+            dataLabel: item.dataServFmt || (item.dataAgendada ? formatarDataBR(item.dataAgendada) : 'Registrado'),
+            titulo: item.tipoServ || 'Atendimento Técnico & Laudo',
+            ref: item.numLaudo || refOS,
+            tecnico: item.tecnico || item.tecnicoNome || 'Equipe KLIMATEK',
+            desc: item.desc || 'Atendimento técnico concluído dentro dos padrões KLIMATEK.',
+            pecas: pecas.map(p => `${p.qtd} ${p.unidade} ${p.itemNome}`),
+            atual: (item.numLaudo && laudo.numLaudo && item.numLaudo === laudo.numLaudo)
+          });
+        }
+      });
+
+      // 2. Ordens de Serviço do mesmo cliente/equipamento que ainda não estejam na lista
+      const listaOS = (typeof obterListaOS === 'function') ? obterListaOS() : [];
+      listaOS.forEach(os => {
+        if (!os || !os.cliente) return;
+        const mesmoCli = String(os.cliente).trim().toLowerCase() === cliLower;
+        const mesmaMaq = !marcaLower || !os.marca || String(os.marca).trim().toLowerCase() === marcaLower;
+        if (mesmoCli && mesmaMaq) {
+          const jaTem = eventos.some(ev => ev.ref === os.id || (os.numLaudo && ev.ref === os.numLaudo));
+          if (!jaTem) {
+            const pecas = movsEst.filter(m => m.osId === os.id);
+            const tempoCampo = (os.checkinHora && os.checkoutHora) ? ` • Em campo: ${os.checkinHora}–${os.checkoutHora}` : '';
+            eventos.push({
+              chave: os.id,
+              tipo: 'os',
+              dataOrd: os.dataAgendada || '',
+              dataLabel: os.dataAgendada ? formatarDataBR(os.dataAgendada) : (os.dataServFmt || 'Agendado'),
+              titulo: os.tipoServ || 'Ordem de Serviço',
+              ref: os.id,
+              tecnico: (os.tecnicoNome || 'Equipe KLIMATEK') + tempoCampo,
+              desc: os.desc || 'Serviço registrado na agenda técnica KLIMATEK.',
+              pecas: pecas.map(p => `${p.qtd} ${p.unidade} ${p.itemNome}`),
+              status: os.status,
+              atual: (os.id && laudo.id && os.id === laudo.id)
+            });
+          }
+        }
+      });
+
+      // Garante que o laudo atual sempre esteja na linha do tempo
+      if (eventos.length === 0) {
+        const refOS = laudo.os || laudo.id || '';
+        const pecas = movsEst.filter(m => m.osId && refOS && m.osId === refOS);
+        eventos.push({
+          chave: laudo.numLaudo || refOS || 'ATUAL',
+          tipo: 'laudo',
+          dataOrd: laudo.dataServISO || laudo.dataAgendada || obterHojeISO(),
+          dataLabel: laudo.dataServFmt || formatarDataBR(obterHojeISO()),
+          titulo: laudo.tipoServ || 'Atendimento Técnico KLIMATEK',
+          ref: laudo.numLaudo || refOS || 'KTK',
+          tecnico: laudo.tecnico || laudo.tecnicoNome || 'Equipe KLIMATEK',
+          desc: laudo.desc || 'Serviço executado com garantia digital KLIMATEK.',
+          pecas: pecas.map(p => `${p.qtd} ${p.unidade} ${p.itemNome}`),
+          atual: true
+        });
+      }
+
+      eventos.sort((a, b) => String(b.dataOrd || '').localeCompare(String(a.dataOrd || '')));
+      return eventos;
+    }
+
+    function renderizarGarantiaETimelineMaquina(laudo) {
+      const garBox = document.getElementById('view-garantia-card');
+      const tlBox  = document.getElementById('view-timeline-maquina');
+      if (!laudo) return;
+
+      // 1. Comprovante Visual de Garantia
+      if (garBox) {
+        const codAuth = laudo.numLaudo || laudo.id || 'KTK-AUTH';
+        const dataInicio = laudo.dataServFmt || (laudo.dataAgendada ? formatarDataBR(laudo.dataAgendada) : formatarDataBR(obterHojeISO()));
+        const dataFim = laudo.dataFimFmt || '90 dias a partir da conclusão';
+        const isAtiva = laudo.status !== 'cancelado';
+        const proxPrev = laudo.pmocProxData ? formatarDataBR(laudo.pmocProxData) : formatarDataBR(somarDiasISO(laudo.dataAgendada || obterHojeISO(), 180));
+
+        garBox.innerHTML = `
+          <div class="gar-card-head">
+            <div>
+              <div class="gar-card-kicker">🛡️ COMPROVANTE DIGITAL DE GARANTIA</div>
+              <div class="gar-card-title">${isAtiva ? '✅ Garantia Oficial KLIMATEK Ativa' : '⚠️ Verificar Vigência'}</div>
+            </div>
+            <span class="gar-auth-pill">Cód: ${escHtml(codAuth)}</span>
+          </div>
+          <div class="gar-card-meta">
+            <div><span>Equipamento</span><strong>${escHtml(laudo.marca || 'Ar-Condicionado')} ${laudo.modelo && laudo.modelo !== '—' ? escHtml(laudo.modelo) : ''} ${laudo.btu && laudo.btu !== '—' ? '• ' + escHtml(laudo.btu) : ''}</strong></div>
+            <div><span>Data do Serviço</span><strong>${escHtml(dataInicio)}</strong></div>
+            <div><span>Validade da Garantia</span><strong style="color:#15803d;">${escHtml(dataFim)}</strong></div>
+            <div><span>Próx. Preventiva Sugerida</span><strong style="color:#0369a1;">${escHtml(proxPrev)}</strong></div>
+          </div>
+          <div class="gar-card-foot">
+            <span>Cobertura de mão de obra e peças aplicadas conforme laudo técnico.</span>
+            <button type="button" class="gar-print-btn" onclick="imprimirComprovanteGarantiaPDF()">🧾 Imprimir Comprovante</button>
+          </div>
+        `;
+      }
+
+      // 2. Linha do Tempo do Histórico da Máquina
+      if (tlBox) {
+        const eventos = coletarEventosTimelineMaquina(laudo);
+        tlBox.style.display = 'block';
+        tlBox.innerHTML = `
+          <div class="maq-tl-header">
+            <div>
+              <div class="maq-tl-title">📜 Histórico da Máquina em Linha do Tempo</div>
+              <div class="maq-tl-sub">Registro completo de visitas, manutenções, peças aplicadas e laudos desta máquina.</div>
+            </div>
+            <span class="maq-tl-count">${eventos.length} ${eventos.length === 1 ? 'registro' : 'registros'}</span>
+          </div>
+          <div class="maq-tl-list">
+            ${eventos.map(ev => `
+              <div class="maq-tl-item ${ev.atual ? 'is-current' : ''}">
+                <div class="maq-tl-dot"></div>
+                <div class="maq-tl-content">
+                  <div class="maq-tl-row-top">
+                    <strong>${escHtml(ev.titulo)}</strong>
+                    <span class="maq-tl-date">📅 ${escHtml(ev.dataLabel)}</span>
+                  </div>
+                  <div class="maq-tl-meta">
+                    <span>🔖 ${escHtml(ev.ref)}</span>
+                    <span>👷 ${escHtml(ev.tecnico)}</span>
+                    ${ev.atual ? '<span class="maq-tl-now">Laudo Atual</span>' : ''}
+                  </div>
+                  <div class="maq-tl-desc">${escHtml(ev.desc)}</div>
+                  ${ev.pecas && ev.pecas.length > 0 ? `
+                    <div class="maq-tl-pecas">📦 <strong>Peças / Materiais:</strong> ${escHtml(ev.pecas.join(' • '))}</div>
+                  ` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function imprimirComprovanteGarantiaPDF() {
+      const L = laudoVisualizadoAtual;
+      if (!L) return;
+      const eventos = coletarEventosTimelineMaquina(L);
+      const codAuth = L.numLaudo || L.id || 'KTK-AUTH';
+      const logoUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png';
+
+      const htmlDoc = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Comprovante de Garantia &amp; Histórico — ${escHtml(codAuth)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 14mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; font-size: 11px; line-height: 1.5; }
+    .hdr { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #0b1324; padding-bottom: 12px; margin-bottom: 16px; }
+    .logo { height: 42px; background: #0b1324; padding: 6px 12px; border-radius: 8px; }
+    .ttl { font-size: 15px; font-weight: 900; color: #0b1324; }
+    .sub { font-size: 10px; color: #475569; }
+    .cert-box { border: 2px solid #16a34a; background: #f0fdf4; border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+    .cert-ttl { font-size: 13px; font-weight: 900; color: #15803d; margin-bottom: 8px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+    h3 { font-size: 12px; color: #0b1324; border-left: 3.5px solid #0284c7; padding-left: 8px; margin: 14px 0 8px; text-transform: uppercase; }
+    .tl-item { border: 1px solid #cbd5e1; border-left: 4px solid #0284c7; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; page-break-inside: avoid; }
+    .tl-top { display: flex; justify-content: space-between; font-weight: 700; color: #0b1324; margin-bottom: 3px; }
+    .tl-meta { font-size: 9.5px; color: #475569; margin-bottom: 4px; }
+    .pecas { margin-top: 4px; font-size: 9.5px; color: #0369a1; font-weight: 700; }
+    .foot { margin-top: 24px; border-top: 1px dashed #cbd5e1; padding-top: 10px; display: flex; justify-content: space-between; font-size: 9.5px; color: #64748b; }
+    @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <img src="${logoUrl}" alt="KLIMATEK" class="logo" />
+      <div>
+        <div class="ttl">COMPROVANTE DE GARANTIA &amp; HISTÓRICO DA MÁQUINA</div>
+        <div class="sub">KLIMATEK Climatização &amp; Sistemas HVAC • Autenticação Digital via QR Code</div>
+      </div>
+    </div>
+    <div style="text-align:right;font-size:10px;">
+      <strong>Código: ${escHtml(codAuth)}</strong><br/>Emitido em ${new Date().toLocaleDateString('pt-BR')}
+    </div>
+  </div>
+
+  <div class="cert-box">
+    <div class="cert-ttl">✅ GARANTIA OFICIAL KLIMATEK VERIFICADA</div>
+    <div class="grid2">
+      <div><strong>Cliente:</strong> ${escHtml(L.cliente || '—')}</div>
+      <div><strong>Equipamento:</strong> ${escHtml(L.marca || 'Ar-Condicionado')} ${L.btu && L.btu !== '—' ? '• ' + escHtml(L.btu) : ''}</div>
+      <div><strong>Serviço Coberto:</strong> ${escHtml(L.tipoServ || '—')}</div>
+      <div><strong>Técnico Responsável:</strong> ${escHtml(L.tecnico || L.tecnicoNome || 'Equipe KLIMATEK')}</div>
+      <div><strong>Data do Atendimento:</strong> ${escHtml(L.dataServFmt || '—')}</div>
+      <div><strong>Validade da Garantia:</strong> ${escHtml(L.dataFimFmt || 'Conforme laudo técnico')}</div>
+    </div>
+  </div>
+
+  <h3>Linha do Tempo de Manutenções &amp; Peças (${eventos.length} registros)</h3>
+  ${eventos.map(ev => `
+    <div class="tl-item">
+      <div class="tl-top"><span>${escHtml(ev.titulo)}</span><span>📅 ${escHtml(ev.dataLabel)}</span></div>
+      <div class="tl-meta">Ref: ${escHtml(ev.ref)} • Técnico: ${escHtml(ev.tecnico)}</div>
+      <div>${escHtml(ev.desc)}</div>
+      ${ev.pecas && ev.pecas.length > 0 ? `<div class="pecas">📦 Peças/Materiais aplicados: ${escHtml(ev.pecas.join(' • '))}</div>` : ''}
+    </div>
+  `).join('')}
+
+  <div class="foot">
+    <span>KLIMATEK Climatização &amp; Sistemas HVAC — Garantia Digital Autenticada</span>
+    <span>Consulte sempre pelo QR Code colado no equipamento</span>
+  </div>
+  <script>window.onload = function(){ setTimeout(() => window.print(), 400); };<\/script>
+</body>
+</html>`;
+      const win = window.open('', '_blank');
+      if (!win) { alert('Permita pop-ups para imprimir o comprovante de garantia.'); return; }
+      win.document.open();
+      win.document.write(htmlDoc);
+      win.document.close();
+    }
+
+    /* ============================================================
+       AVALIAÇÃO DO ATENDIMENTO (1 A 5 ESTRELAS) VIA QR CODE + RANKING
+    ============================================================ */
+    let notaEstrelaSelecionada = 5;
+
+    function inicializarBancoAvaliacoes() {
+      if (localStorage.getItem('klimatek_modo_producao') === 'true') return;
+      if (!localStorage.getItem('klimatek_avaliacoes_db')) {
+        const seedAval = [
+          {
+            id: 'AVAL-101',
+            laudoNum: 'KTK-2024-892110',
+            cliente: 'Nexus Tech Brasil',
+            tecnico: 'Ana Ferreira',
+            nota: 5,
+            comentario: 'Higienização impecável no CPD, equipe super pontual e laudo PMOC entregue na hora!',
+            dataHora: new Date().toLocaleDateString('pt-BR')
+          },
+          {
+            id: 'AVAL-102',
+            laudoNum: 'OS-2024-101',
+            cliente: 'Roberto Mendes',
+            tecnico: 'Carlos Oliveira',
+            nota: 5,
+            comentario: 'Instalação muito limpa, sem sujeira, explicou tudo certinho e deixou o QR Code na máquina.',
+            dataHora: new Date().toLocaleDateString('pt-BR')
+          }
+        ];
+        localStorage.setItem('klimatek_avaliacoes_db', JSON.stringify(seedAval));
+      }
+    }
+
+    function obterAvaliacoes() {
+      inicializarBancoAvaliacoes();
+      try { return JSON.parse(localStorage.getItem('klimatek_avaliacoes_db') || '[]'); } catch (e) { return []; }
+    }
+
+    function salvarAvaliacoes(lista) {
+      localStorage.setItem('klimatek_avaliacoes_db', JSON.stringify(lista));
+      if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_avaliacoes_db', lista);
+    }
+
+    function selecionarEstrelaAvaliacao(n) {
+      notaEstrelaSelecionada = Number(n);
+      const legendas = {
+        1: '1/5 — Precisa melhorar muito',
+        2: '2/5 — Abaixo do esperado',
+        3: '3/5 — Atendimento regular',
+        4: '4/5 — Muito bom!',
+        5: '5/5 — Excelente atendimento!'
+      };
+      document.querySelectorAll('#aval-stars-row .aval-star-btn').forEach((btn, i) => {
+        btn.classList.toggle('lit', (i + 1) <= notaEstrelaSelecionada);
+      });
+      const lbl = document.getElementById('aval-nota-label');
+      if (lbl) lbl.textContent = legendas[notaEstrelaSelecionada] || '';
+    }
+
+    function renderizarBoxAvaliacaoLaudo(laudo) {
+      const box = document.getElementById('view-avaliacao-box');
+      if (!box || !laudo) return;
+      const chaveLaudo = laudo.numLaudo || laudo.id || 'LAUDO';
+      const existente = obterAvaliacoes().find(a => a.laudoNum === chaveLaudo);
+
+      if (existente) {
+        const estrelas = '★'.repeat(existente.nota) + '☆'.repeat(5 - existente.nota);
+        box.innerHTML = `
+          <div class="aval-done-card">
+            <div style="font-size:0.78rem;font-weight:800;color:#15803d;text-transform:uppercase;letter-spacing:0.05em;">✅ Avaliação Registrada — Obrigado!</div>
+            <div class="aval-done-stars">${estrelas} <span>(${existente.nota}/5)</span></div>
+            ${existente.comentario ? `<div class="aval-done-comment">"${escHtml(existente.comentario)}"</div>` : ''}
+            <div style="font-size:0.72rem;color:#64748b;margin-top:4px;">Técnico avaliado: <strong>${escHtml(existente.tecnico || laudo.tecnico || 'Equipe KLIMATEK')}</strong> • ${escHtml(existente.dataHora)}</div>
+          </div>
+        `;
+        return;
+      }
+
+      notaEstrelaSelecionada = 5;
+      box.innerHTML = `
+        <div class="aval-form-card">
+          <div class="aval-form-title">⭐ Como foi o atendimento da KLIMATEK?</div>
+          <div class="aval-form-sub">Avalie o serviço realizado por <strong>${escHtml(laudo.tecnico || laudo.tecnicoNome || 'nossa equipe')}</strong> em 1 toque:</div>
+          <div class="aval-stars-row" id="aval-stars-row">
+            ${[1,2,3,4,5].map(n => `<button type="button" class="aval-star-btn lit" onclick="selecionarEstrelaAvaliacao(${n})" aria-label="${n} estrelas">★</button>`).join('')}
+          </div>
+          <div id="aval-nota-label" class="aval-nota-label">5/5 — Excelente atendimento!</div>
+          <input type="text" id="aval-comentario-input" class="aval-comment-input" maxlength="220" placeholder="Deixe um elogio ou sugestão (opcional)..." />
+          <button type="button" class="btn-emitir" style="width:100%;margin-top:10px;padding:10px;font-size:0.86rem;" onclick="enviarAvaliacaoLaudo()">
+            ⭐ Enviar Minha Avaliação
+          </button>
+        </div>
+      `;
+    }
+
+    function enviarAvaliacaoLaudo() {
+      const laudo = laudoVisualizadoAtual;
+      if (!laudo) return;
+      const chaveLaudo = laudo.numLaudo || laudo.id || 'LAUDO';
+      const comentario = (document.getElementById('aval-comentario-input')?.value || '').trim();
+
+      const lista = obterAvaliacoes();
+      const novaAval = {
+        id: 'AVAL-' + String(Date.now()).slice(-5),
+        laudoNum: chaveLaudo,
+        cliente: laudo.cliente || 'Cliente KLIMATEK',
+        tecnico: laudo.tecnico || laudo.tecnicoNome || 'Equipe KLIMATEK',
+        nota: notaEstrelaSelecionada || 5,
+        comentario,
+        dataHora: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      };
+      lista.unshift(novaAval);
+      salvarAvaliacoes(lista);
+      renderizarBoxAvaliacaoLaudo(laudo);
+      if (typeof renderizarAvaliacoesNoDashboard === 'function') renderizarAvaliacoesNoDashboard();
+    }
+
+    function renderizarAvaliacoesNoDashboard() {
+      const box = document.getElementById('dash-avaliacoes-box');
+      const badge = document.getElementById('dash-aval-resumo-badge');
+      if (!box) return;
+      const lista = obterAvaliacoes();
+
+      if (lista.length === 0) {
+        if (badge) badge.textContent = 'Sem avaliações ainda';
+        box.innerHTML = `<div style="font-size:0.82rem;color:#64748b;padding:10px 0;">Quando os clientes escanearem o QR Code do laudo e avaliarem o serviço, o ranking da equipe aparecerá aqui automaticamente.</div>`;
+        return;
+      }
+
+      const mediaGeral = (lista.reduce((s, a) => s + Number(a.nota || 0), 0) / lista.length).toFixed(1);
+      if (badge) badge.textContent = `★ ${mediaGeral} / 5.0 (${lista.length} ${lista.length === 1 ? 'avaliação' : 'avaliações'})`;
+
+      // Agrupar ranking por técnico
+      const mapaTec = {};
+      lista.forEach(a => {
+        const nome = a.tecnico || 'Equipe KLIMATEK';
+        if (!mapaTec[nome]) mapaTec[nome] = { nome, soma: 0, qtd: 0 };
+        mapaTec[nome].soma += Number(a.nota || 0);
+        mapaTec[nome].qtd += 1;
+      });
+      const ranking = Object.values(mapaTec)
+        .map(t => ({ ...t, media: t.soma / t.qtd }))
+        .sort((a, b) => b.media - a.media || b.qtd - a.qtd);
+
+      box.innerHTML = `
+        <div class="dash-aval-grid">
+          <div class="dash-aval-ranking">
+            <div style="font-size:0.75rem;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:8px;">🏆 Ranking de Satisfação por Técnico</div>
+            ${ranking.map((r, idx) => {
+              const pct = Math.round((r.media / 5) * 100);
+              return `
+                <div class="aval-rank-row">
+                  <div class="aval-rank-top">
+                    <span><strong>#${idx + 1} ${escHtml(r.nome)}</strong> <small style="color:#64748b;">(${r.qtd} ${r.qtd === 1 ? 'avaliação' : 'avaliações'})</small></span>
+                    <strong style="color:#b45309;">★ ${r.media.toFixed(1)}</strong>
+                  </div>
+                  <div class="aval-rank-bar"><div style="width:${pct}%;"></div></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="dash-aval-recent">
+            <div style="font-size:0.75rem;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:8px;">💬 Últimas Avaliações Recebidas</div>
+            ${lista.slice(0, 4).map(a => `
+              <div class="aval-recent-item">
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <strong>${escHtml(a.cliente)}</strong>
+                  <span style="color:#d97706;font-weight:800;">${'★'.repeat(a.nota)}${'☆'.repeat(5 - a.nota)}</span>
+                </div>
+                ${a.comentario ? `<div style="font-size:0.78rem;color:#334155;margin:3px 0;">"${escHtml(a.comentario)}"</div>` : ''}
+                <div style="font-size:0.71rem;color:#64748b;">👷 ${escHtml(a.tecnico)} • Ref: ${escHtml(a.laudoNum)} • ${escHtml(a.dataHora)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Auto-detectar QR Code lido pelo celular (URL com ?cloud=..., ?cliente=..., ?laudo=..., ?os=... ou ?d=...)
+    window.addEventListener('load', async () => {
+      inicializarLaudosExemploCliente();
+      const urlParams  = new URLSearchParams(window.location.search);
+      const cloudParam = urlParams.get('cloud');
+      const orcParam   = urlParams.get('orc');
+      const orcData    = urlParams.get('od');
+      const pdfParam   = urlParams.get('pdf');
+      const mpStatus   = urlParams.get('mp_status');
+      const mpRef      = urlParams.get('ref');
+      const mpOsId     = urlParams.get('os');
+      const nfParam    = urlParams.get('nf');
+      const portalCliP = urlParams.get('portal_cliente');
+      const emailPre   = urlParams.get('email');
+
+      // Convite direto para o Portal do Cliente (?portal_cliente=1&email=...)
+      if (portalCliP === '1') {
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+        setTimeout(() => {
+          abrirConsultaGarantia();
+          if (emailPre) {
+            const eL = document.getElementById('pcli-login-email');
+            const eC = document.getElementById('pcli-cad-email');
+            const eR = document.getElementById('pcli-rst-email');
+            if (eL) eL.value = emailPre;
+            if (eC) eC.value = emailPre;
+            if (eR) eR.value = emailPre;
+            trocarAbaLoginCliente('cadastro');
+          }
+        }, 220);
+        return;
+      }
+
+      // Acesso público direto à Nota Fiscal pelo cliente (?nf=OS-2026-XXX)
+      if (nfParam) {
+        try {
+          const chaveId = String(nfParam).replace(/[^a-zA-Z0-9_-]/g, '_');
+          const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+          let pacote = null;
+          if (cfg) {
+            const res = await fetch(montarUrlEndpointNuvem(cfg, `nf_arquivos/${chaveId}`));
+            if (res.ok) pacote = await res.json();
+          }
+          if (pacote && pacote.dataUrl) {
+            const isPdf = (pacote.tipo || '').includes('pdf');
+            const isImg = (pacote.tipo || '').startsWith('image/');
+            document.open();
+            document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Nota Fiscal KLIMATEK — ${nfParam}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,system-ui,sans-serif;background:#0f172a;color:#fff;min-height:100vh;display:flex;flex-direction:column}.bar{background:#0b1324;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #1e293b}.btn{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:700;font-size:13px}.viewer{flex:1;width:100%;border:none;min-height:85vh;background:#fff}</style></head><body><div class="bar"><div><strong>🧾 Nota Fiscal KLIMATEK</strong> • ${nfParam} (${pacote.nome || 'NF'})</div><a class="btn" href="${pacote.dataUrl}" download="${pacote.nome || 'NF-' + nfParam + '.pdf'}">⬇️ Baixar Nota Fiscal</a></div>${isPdf ? `<iframe class="viewer" src="${pacote.dataUrl}"></iframe>` : (isImg ? `<div style="padding:20px;text-align:center;"><img src="${pacote.dataUrl}" style="max-width:100%;border-radius:10px;" /></div>` : `<div style="padding:40px;text-align:center;"><p style="margin-bottom:16px;">Arquivo XML/Fiscal pronto para download:</p><a class="btn" href="${pacote.dataUrl}" download="${pacote.nome || 'NF-' + nfParam + '.xml'}">⬇️ Baixar ${pacote.nome || 'Arquivo NF'}</a></div>`)}</body></html>`);
+            document.close();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // Retorno do Checkout Pro do Mercado Pago (?mp_status=approved|pending|failure)
+      if (mpStatus) {
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+        if (mpStatus === 'approved') {
+          if (typeof marcarPagamentoClienteOS === 'function') {
+            await marcarPagamentoClienteOS(mpOsId, mpRef, '💳 Cartão Mercado Pago (Aprovado)');
+          }
+          alert(`🎉 Pagamento aprovado no Mercado Pago com sucesso!${mpRef ? `\nReferência: ${mpRef}` : ''}\n\nSua Ordem de Serviço já ficou VERDE no painel da KLIMATEK! Obrigado pela preferência!`);
+        } else if (mpStatus === 'pending') {
+          if (typeof marcarPagamentoClienteOS === 'function') {
+            await marcarPagamentoClienteOS(mpOsId, mpRef, '⏳ Cartão Mercado Pago (Em análise)');
+          }
+          alert(`⏳ Seu pagamento no Mercado Pago está em análise/pendente.${mpRef ? `\nReferência: ${mpRef}` : ''}\nAssim que confirmado, nossa equipe será avisada!`);
+        }
+      }
+
+      // Aprovação Digital ou PDF Oficial de Orçamento pelo Cliente (?orc=ORC-2026-XXX [&pdf=1])
+      if (orcParam || orcData) {
+        let orcObj = null;
+        if (orcParam && typeof buscarOrcamentoNuvem === 'function') {
+          orcObj = await buscarOrcamentoNuvem(orcParam);
+        }
+        if (!orcObj && orcParam) {
+          orcObj = obterListaOrcamentos().find(o => o.id === orcParam);
+        }
+        if (!orcObj && orcData) {
+          try { orcObj = JSON.parse(decodeURIComponent(atob(orcData))); } catch (e) {}
+        }
+        if (orcObj) {
+          if (pdfParam === '1') {
+            imprimirOrcamentoPDF(orcObj, true);
+            return;
+          }
+          setTimeout(() => abrirTelaAprovacaoOrcamentoCliente(orcObj), 200);
+          return;
+        }
+      }
+
+      // 0. Pareamento automático de celular via link/QR (?cloud=...)
+      if (cloudParam) {
+        try {
+          const cfgObj = JSON.parse(decodeURIComponent(atob(cloudParam)));
+          if (cfgObj && cfgObj.url) {
+            localStorage.setItem('klimatek_cloud_config', JSON.stringify({
+              url: normalizarUrlFirebase(cfgObj.url),
+              token: cfgObj.token || ''
+            }));
+            await sincronizarDaNuvem(false);
+            iniciarAutoSyncNuvem();
+            // Limpa parâmetro da URL e abre tela de login do técnico
+            window.history.replaceState({}, document.title, window.location.pathname);
+            alert('☁️ Celular conectado ao Banco na Nuvem KLIMATEK com sucesso! Faça login para acessar as O.S. em tempo real.');
+            abrirPortalTecnico();
+            return;
+          }
+        } catch (errCloud) {
+          console.warn('Erro ao parear nuvem via URL:', errCloud);
+        }
+      }
+
+      // Se já tiver nuvem configurada, sincroniza antes de abrir qualquer QR Code de cliente/laudo!
+      if (obterConfigNuvem()) {
+        await sincronizarDaNuvem(false);
+        iniciarAutoSyncNuvem();
+      } else {
+        atualizarIndicadoresNuvem();
+      }
+
+      const codCliente = urlParams.get('cliente');
+      const appParam   = urlParams.get('app');
+
+      // Se abriu pelo ícone do App PWA instalado (ou ?app=portal), exige equipe autorizada e abre direto no Portal Técnico!
+      if ((appParam === 'portal' || estaEmModoStandalonePWA()) && !codCliente && !urlParams.get('laudo') && !urlParams.get('os') && !urlParams.get('d')) {
+        const restaurou = restaurarSessaoPWASeAutorizado();
+        if (!restaurou) {
+          setTimeout(() => abrirPortalTecnico(), 200);
+        }
+        return;
+      }
+      const nomeCliUrl = urlParams.get('cn');
+      const payloadCli = urlParams.get('cd');
+      const codLaudo   = urlParams.get('laudo');
+      const codOS      = urlParams.get('os');
+      const payload    = urlParams.get('d');
+
+      // 1. QR Code Exclusivo do Cliente (Portal com TODOS os laudos)
+      if (codCliente || payloadCli) {
+        let cliLocal = codCliente ? obterListaCRM().find(c => c.id === codCliente) : null;
+        let fallbackObj = null;
+        if (payloadCli) {
+          try {
+            fallbackObj = JSON.parse(decodeURIComponent(atob(payloadCli)));
+          } catch (e) {}
+        }
+        if (cliLocal) {
+          setTimeout(() => abrirPortalDoCliente(cliLocal, fallbackObj?.laudos || null), 300);
+          return;
+        } else if (fallbackObj) {
+          setTimeout(() => abrirPortalDoCliente(fallbackObj, fallbackObj.laudos || []), 300);
+          return;
+        } else if (nomeCliUrl) {
+          const porNome = obterListaCRM().find(c => c.nome.toLowerCase() === nomeCliUrl.toLowerCase());
+          if (porNome) {
+            setTimeout(() => abrirPortalDoCliente(porNome), 300);
+            return;
+          }
+        }
+      }
+
+      if (payload) {
+        try {
+          const jsonStr = decodeURIComponent(atob(payload));
+          const laudoObj = JSON.parse(jsonStr);
+          if (laudoObj && (laudoObj.numLaudo || laudoObj.id)) {
+            salvarLaudoNoBanco(laudoObj); // Salva também no dispositivo que abriu
+            setTimeout(() => renderizarCertificadoDigital(laudoObj), 300);
+            return;
+          }
+        } catch (err) {
+          console.warn('Erro ao decodificar payload da URL:', err);
+        }
+      }
+
+      if (codLaudo) {
+        let laudo = null;
+        if (typeof buscarLaudoPublicoNuvem === 'function') {
+          laudo = await buscarLaudoPublicoNuvem(codLaudo);
+        }
+        if (!laudo) {
+          laudo = buscarLaudoBanco(codLaudo);
+        }
+        if (laudo) {
+          setTimeout(() => abrirLaudoComVerificacaoPrivacidade(laudo), 250);
+          return;
+        }
+      }
+
+      if (codOS) {
+        const todasOS = obterListaOS();
+        const osEncontrada = todasOS.find(o => o.id === codOS.trim().toUpperCase());
+        if (osEncontrada) {
+          setTimeout(() => renderizarCertificadoDigital(osEncontrada), 300);
+        }
+      }
+    });
+
+    /* ============================================================
+       MOTOR CINEMATOGRÁFICO SINCRONIZADO COM O SCROLL
+    ============================================================ */
+    (function initCinemaScroll() {
+      const section = document.getElementById('experiencia-cinema');
+      if (!section) return;
+
+      const slides = Array.from(section.querySelectorAll('.cinema-slide'));
+      const imgs   = slides.map(s => s.querySelector('.cinema-img'));
+      const copies = Array.from(section.querySelectorAll('.cinema-copy'));
+      const btns   = Array.from(section.querySelectorAll('.cinema-step-btn'));
+      const fill   = document.getElementById('cinema-progress-fill');
+      const counter = document.getElementById('cinema-counter');
+      const heroShowcase = document.querySelector('.hero-showcase');
+
+      let activeIdx = 0;
+      let ticking = false;
+
+      function ativarCena(idx) {
+        if (idx === activeIdx) return;
+        activeIdx = idx;
+        slides.forEach((el, i) => el.classList.toggle('active', i === idx));
+        copies.forEach((el, i) => el.classList.toggle('active', i === idx));
+        btns.forEach((el, i) => el.classList.toggle('active', i === idx));
+        if (counter) counter.textContent = `0${idx + 1} / 0${slides.length}`;
+      }
+
+      function atualizarCinema() {
+        ticking = false;
+        const rect = section.getBoundingClientRect();
+        const totalScrollavel = Math.max(1, section.offsetHeight - window.innerHeight);
+        const progresso = Math.min(1, Math.max(0, -rect.top / totalScrollavel));
+
+        if (fill) fill.style.width = `${(progresso * 100).toFixed(1)}%`;
+
+        // Decide qual das 2 cenas está ativa conforme a rolagem
+        const idx = progresso < 0.5 ? 0 : 1;
+        ativarCena(idx);
+
+        // Movimento cinematográfico (Ken Burns + parallax suave na imagem ativa)
+        const fatiaInicio = idx === 0 ? 0 : 0.5;
+        const localProg   = Math.min(1, Math.max(0, (progresso - fatiaInicio) / 0.5));
+
+        const imgAtiva = imgs[idx];
+        if (imgAtiva) {
+          const sc = 1.03 + localProg * 0.11;
+          const tx = (idx === 0 ? -1 : 1) * (localProg * 18);
+          const ty = (localProg - 0.5) * -22;
+          imgAtiva.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+        }
+
+        // Parallax suave no painel direito do Hero no início da página
+        if (heroShowcase && window.innerWidth > 980) {
+          const sy = Math.min(400, window.scrollY || 0);
+          heroShowcase.style.transform = `translate3d(0, ${(sy * 0.06).toFixed(1)}px, 0)`;
+        }
+      }
+
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(atualizarCinema);
+        }
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        if (heroShowcase && window.innerWidth <= 980) heroShowcase.style.transform = '';
+        atualizarCinema();
+      }, { passive: true });
+
+      window.irParaCenaCinema = function(targetIdx) {
+        const totalScrollavel = Math.max(1, section.offsetHeight - window.innerHeight);
+        const alvoProg = targetIdx === 0 ? 0.08 : 0.72;
+        const topAbs = section.getBoundingClientRect().top + window.scrollY + (totalScrollavel * alvoProg);
+        window.scrollTo({ top: topAbs, behavior: 'smooth' });
+      };
+
+      atualizarCinema();
+    })();
+
+    /* ============================================================
+       BOTÃO FLUTUANTE DE WHATSAPP INTELIGENTE (MENU POR ASSUNTO)
+    ============================================================ */
+    const KLIMATEK_WHATSAPP_OFICIAL = '5511998695746';
+
+    function alternarMenuWhatsApp(forcarEstado) {
+      const menu = document.getElementById('wa-smart-menu');
+      if (!menu) return;
+      if (typeof forcarEstado === 'boolean') {
+        menu.classList.toggle('open', forcarEstado);
+      } else {
+        menu.classList.toggle('open');
+      }
+    }
+
+    function abrirWhatsAppAssunto(assunto) {
+      try { if (typeof gtag === 'function') gtag('event', 'clique_whatsapp', { assunto }); } catch (e) {}
+      const msg = `Olá *KLIMATEK Climatização*! ❄️\nVim pelo site e gostaria de falar sobre: *${assunto}*.\nPode me atender por aqui?`;
+      const url = `https://wa.me/${KLIMATEK_WHATSAPP_OFICIAL}?text=${encodeURIComponent(msg)}`;
+      alternarMenuWhatsApp(false);
+      window.open(url, '_blank', 'noopener');
+    }
+
+    document.addEventListener('click', (ev) => {
+      const wrap = document.getElementById('wa-smart-widget');
+      const menu = document.getElementById('wa-smart-menu');
+      if (wrap && menu && menu.classList.contains('open') && !wrap.contains(ev.target)) {
+        menu.classList.remove('open');
+      }
+    });
+
+    /* ============================================================
+       BLINDAGEM DE SEGURANÇA: LOG DE AUDITORIA & AUTO-BLOQUEIO 30 MIN
+    ============================================================ */
+    const INATIVIDADE_LIMITE_MS = 30 * 60 * 1000; // 30 minutos
+    let timerInatividadePortal = null;
+
+    function obterLogAuditoria() {
+      try { return JSON.parse(localStorage.getItem('klimatek_auditoria_db') || '[]'); } catch (e) { return []; }
+    }
+
+    function registrarAuditoria(acao, detalhe, usuarioOverride = null) {
+      try {
+        const lista = obterLogAuditoria();
+        const user = usuarioOverride || (tecnicoLogado ? `${tecnicoLogado.nome} (${tecnicoLogado.usuario})` : 'Sistema / Visitante');
+        lista.unshift({
+          id: 'AUD-' + String(Date.now()).slice(-6),
+          dataHora: new Date().toLocaleString('pt-BR'),
+          usuario: user,
+          acao: String(acao || 'EVENTO'),
+          detalhe: String(detalhe || '')
+        });
+        const cortada = lista.slice(0, 200);
+        localStorage.setItem('klimatek_auditoria_db', JSON.stringify(cortada));
+        if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_auditoria_db', cortada);
+      } catch (e) {}
+    }
+
+    function renderizarLogAuditoria() {
+      const box = document.getElementById('audit-log-container');
+      if (!box) return;
+      const lista = obterLogAuditoria();
+      if (lista.length === 0) {
+        box.innerHTML = `<div class="os-empty-state"><span>🛡️</span>Nenhum evento de auditoria registrado ainda.</div>`;
+        return;
+      }
+      box.innerHTML = lista.slice(0, 60).map(ev => {
+        const cor = ev.acao.includes('FALHA') || ev.acao.includes('BLOQUEIO') || ev.acao.includes('EXCLUIR') ? '#dc2626'
+                  : ev.acao.includes('LOGIN') ? '#16a34a' : '#0284c7';
+        return `
+          <div class="audit-row">
+            <span class="audit-badge" style="background:${cor}18;color:${cor};border-color:${cor}44;">${escHtml(ev.acao)}</span>
+            <div class="audit-info">
+              <strong>${escHtml(ev.usuario)}</strong> — ${escHtml(ev.detalhe)}
+            </div>
+            <span class="audit-time">${escHtml(ev.dataHora)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportarAuditoriaCSV() {
+      const lista = obterLogAuditoria();
+      if (lista.length === 0) { alert('Não há registros de auditoria para exportar.'); return; }
+      const linhas = [['ID', 'Data/Hora', 'Usuario', 'Acao', 'Detalhe']];
+      lista.forEach(ev => linhas.push([ev.id, ev.dataHora, ev.usuario, ev.acao, ev.detalhe]));
+      const csv = '\uFEFF' + linhas.map(r => r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `KLIMATEK_Auditoria_${obterHojeISO()}.csv`;
+      a.click();
+    }
+
+    function resetarTimerInatividade() {
+      if (!tecnicoLogado) return;
+      if (timerInatividadePortal) clearTimeout(timerInatividadePortal);
+      timerInatividadePortal = setTimeout(() => {
+        if (!tecnicoLogado) return;
+        registrarAuditoria('AUTO_BLOQUEIO_INATIVIDADE', 'Sessão encerrada automaticamente após 30 minutos sem atividade.');
+        if (typeof fazerLogout === 'function') fazerLogout();
+        alert('🔒 Sessão encerrada automaticamente por inatividade (30 minutos) para proteger os dados da KLIMATEK. Faça login novamente para continuar.');
+      }, INATIVIDADE_LIMITE_MS);
+    }
+
+    function iniciarMonitorInatividade() {
+      resetarTimerInatividade();
+    }
+
+    ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'].forEach(evt => {
+      window.addEventListener(evt, () => {
+        if (tecnicoLogado) resetarTimerInatividade();
+      }, { passive: true });
+    });

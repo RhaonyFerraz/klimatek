@@ -1,0 +1,1537 @@
+    /* ============================================================
+       MÓDULO GESTÃO DE TÉCNICOS + EXPORTAÇÃO EXCEL & BACKUP JSON
+    ============================================================ */
+    function abrirDiretoBackupExcel() {
+      trocarAbaPortal('equipe');
+      trocarSubAbaEquipe('backup', document.getElementById('subtab-btn-backup'));
+    }
+
+    function trocarSubAbaEquipe(sub, btnEl) {
+      document.querySelectorAll('#tab-content-equipe .fin-subtab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#tab-content-equipe .fin-panel').forEach(p => p.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      const panel = document.getElementById('eq-panel-' + sub);
+      if (panel) panel.classList.add('active');
+      if (sub === 'backup') atualizarResumoBackup();
+      if (sub === 'nuvem') {
+        atualizarIndicadoresNuvem();
+        if (typeof atualizarStatusServidorFotos === 'function') atualizarStatusServidorFotos();
+        if (typeof atualizarPainelVPSHostinger === 'function') atualizarPainelVPSHostinger();
+      }
+      if (sub === 'auditoria') renderizarLogAuditoria();
+    }
+
+    function renderizarEquipeEBackup() {
+      const tecnicos = obterListaTecnicos();
+      const todasOS  = obterListaOS();
+      const container = document.getElementById('eq-tecnicos-list');
+      const countEl   = document.getElementById('count-sub-tec');
+      if (countEl) countEl.textContent = tecnicos.length;
+
+      if (container) {
+        container.innerHTML = tecnicos.map(t => {
+          const isGerente = t.cargo === 'gerente';
+          const isRhaony  = t.usuario === 'rhaony';
+          const ativo     = t.ativo !== false;
+          const osCount   = todasOS.filter(o => o.tecnicoId === t.usuario).length;
+          const iniciais  = (t.nome || 'KT').split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase();
+
+          return `
+            <div class="eq-card ${ativo ? '' : 'inativo'}">
+              <div class="eq-card-top">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <div class="eq-avatar ${isGerente ? 'gerente' : ''}">${iniciais}</div>
+                  <div>
+                    <div style="font-weight:800;color:#0b1324;font-size:0.96rem;">${t.nome}</div>
+                    <div style="font-size:0.78rem;color:#64748b;">${t.titulo || (isGerente ? 'Gerente' : 'Técnico')}</div>
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+                  <span class="crm-funil-badge ${isGerente ? 'badge-orcamento' : 'badge-contrato'}">${isGerente ? '👑 Gerente' : '👷 Técnico'}</span>
+                  <span class="crm-funil-badge ${ativo ? 'badge-ativo' : 'pub-urgente'}" style="font-size:0.65rem;">${ativo ? '🟢 Ativo' : '🔴 Inativo'}</span>
+                </div>
+              </div>
+
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:0.78rem;color:#475569;display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <div>👤 Login: <strong style="color:#0f172a;">${t.usuario}</strong></div>
+                <div>📋 O.S.: <strong style="color:#0284c7;">${osCount} vinculadas</strong></div>
+                <div>📞 Tel: <strong style="color:#0f172a;">${t.telefone || '—'}</strong></div>
+                <div>🏅 CREA: <strong style="color:#0f172a;">${t.crea || '—'}</strong></div>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;">
+                <button class="crm-action-btn primary" onclick="abrirModalFormTecnico('${t.usuario}')">✏️ Editar / Senha</button>
+                ${!isRhaony ? `
+                  <button class="crm-action-btn" onclick="alternarAtivoTecnico('${t.usuario}')">${ativo ? '⏸ Desativar' : '▶ Reativar'}</button>
+                  <button class="crm-action-btn danger" onclick="excluirTecnico('${t.usuario}')">🗑️</button>
+                ` : '<span style="font-size:0.72rem;color:#64748b;font-weight:600;padding:0 6px;">Conta Principal</span>'}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      atualizarResumoBackup();
+    }
+
+    function abrirModalFormTecnico(usuarioOrig) {
+      const form = document.getElementById('form-tecnico');
+      if (form) form.reset();
+
+      const uInput = document.getElementById('tec-usuario');
+      const sInput = document.getElementById('tec-senha');
+      if (usuarioOrig) {
+        const t = obterListaTecnicos().find(item => item.usuario === usuarioOrig);
+        if (t) {
+          document.getElementById('tec-orig-usuario').value = t.usuario;
+          document.getElementById('modal-tec-titulo').textContent = `Editar Técnico — ${t.nome}`;
+          document.getElementById('tec-nome').value = t.nome || '';
+          document.getElementById('tec-titulo').value = t.titulo || '';
+          uInput.value = t.usuario;
+          uInput.readOnly = (t.usuario === 'rhaony');
+          if (sInput) { sInput.value = ''; sInput.required = false; sInput.placeholder = 'Deixe em branco para manter a senha atual'; }
+          document.getElementById('tec-cargo').value = t.cargo || 'tecnico';
+          document.getElementById('tec-crea').value = t.crea || '';
+          document.getElementById('tec-telefone').value = t.telefone || '';
+        }
+      } else {
+        document.getElementById('tec-orig-usuario').value = '';
+        document.getElementById('modal-tec-titulo').textContent = 'Cadastrar Novo Técnico';
+        uInput.readOnly = false;
+        if (sInput) { sInput.value = ''; sInput.required = true; sInput.placeholder = 'Digite a senha (mín. 6 caracteres)'; }
+        document.getElementById('tec-cargo').value = 'tecnico';
+      }
+
+      abrirModal('modal-form-tecnico');
+    }
+
+    async function salvarTecnico(e) {
+      e.preventDefault();
+      const orig     = document.getElementById('tec-orig-usuario').value.trim();
+      const nome     = sanitizarTexto(document.getElementById('tec-nome').value, 80);
+      const titulo   = sanitizarTexto(document.getElementById('tec-titulo').value, 80);
+      const usuario  = document.getElementById('tec-usuario').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      const senha    = document.getElementById('tec-senha').value.trim();
+      const cargo    = document.getElementById('tec-cargo').value;
+      const crea     = sanitizarTexto(document.getElementById('tec-crea').value, 60);
+      const telefone = sanitizarTexto(document.getElementById('tec-telefone').value, 30);
+
+      if (!nome || !usuario || (!orig && !senha)) {
+        alert('Preencha Nome, Usuário de Login e Senha.');
+        return;
+      }
+      if (senha && senha.length < 6) {
+        alert('Por segurança, a senha deve ter no mínimo 6 caracteres.');
+        return;
+      }
+
+      const lista = obterListaTecnicos();
+      const novoHash = senha ? await gerarHashSenha(senha) : null;
+
+      if (orig) {
+        const idx = lista.findIndex(t => t.usuario === orig);
+        if (idx !== -1) {
+          if (orig !== usuario && lista.some(t => t.usuario === usuario)) {
+            alert('Já existe outro técnico com esse usuário de login.');
+            return;
+          }
+          const atualizado = {
+            ...lista[idx],
+            nome, titulo,
+            usuario: orig === 'rhaony' ? 'rhaony' : usuario,
+            senhaHash: novoHash || lista[idx].senhaHash,
+            cargo: orig === 'rhaony' ? 'gerente' : cargo,
+            crea, telefone
+          };
+          delete atualizado.senha;
+          lista[idx] = atualizado;
+        }
+      } else {
+        if (lista.some(t => t.usuario === usuario)) {
+          alert(`O usuário "${usuario}" já está em uso. Escolha outro login.`);
+          return;
+        }
+        lista.push({ usuario, senhaHash: novoHash, nome, cargo, titulo, crea, telefone, ativo: true });
+      }
+
+      salvarListaTecnicos(lista);
+      fecharModal('modal-form-tecnico');
+      renderizarEquipeEBackup();
+    }
+
+    function alternarAtivoTecnico(usuario) {
+      if (usuario === 'rhaony') return;
+      const lista = obterListaTecnicos();
+      const idx = lista.findIndex(t => t.usuario === usuario);
+      if (idx === -1) return;
+      lista[idx].ativo = (lista[idx].ativo === false) ? true : false;
+      salvarListaTecnicos(lista);
+      renderizarEquipeEBackup();
+    }
+
+    function excluirTecnico(usuario) {
+      if (usuario === 'rhaony') {
+        alert('A conta principal do Gerente Geral Rhaony não pode ser removida.');
+        return;
+      }
+      if (!confirm(`Tem certeza que deseja remover o acesso do usuário "${usuario}"?`)) return;
+      const nova = obterListaTecnicos().filter(t => t.usuario !== usuario);
+      salvarListaTecnicos(nova);
+      renderizarEquipeEBackup();
+    }
+
+    /* ================= EXPORTAÇÃO EXCEL (CSV UTF-8) ================= */
+    function escaparCelulaCSV(val) {
+      const s = String(val ?? '').replace(/\r?\n/g, ' ').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function baixarArquivoCSV(nomeArquivo, cabecalhos, linhas) {
+      const conteudo = '\uFEFF' + [
+        cabecalhos.map(escaparCelulaCSV).join(';'),
+        ...linhas.map(row => row.map(escaparCelulaCSV).join(';'))
+      ].join('\r\n');
+
+      const blob = new Blob([conteudo], { type: 'text/csv;charset=utf-8;' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportarExcelCRM() {
+      const lista = obterListaCRM();
+      const headers = ['ID', 'Nome / Empresa', 'Tipo', 'Telefone', 'E-mail', 'Endereço', 'Estágio Funil', 'Equipamento / Interesse', 'Valor Potencial', 'Etiqueta Publicidade (dias)', 'Próxima Publicidade', 'Última Publicidade', 'Origem', 'Data Cadastro', 'O.S. Vinculadas', 'Observações'];
+      const rows = lista.map(c => [
+        c.id, c.nome, c.tipoPessoa || 'PF', c.telefone, c.email, c.endereco,
+        c.statusFunil, c.aparelhos, c.valorPotencial, c.pubCiclo || 0,
+        formatarDataBR(c.pubProximaData), formatarDataBR(c.pubUltimaData),
+        c.origem, formatarDataBR(c.dataCadastro),
+        (c.osHistorico || []).join(', '), c.obs
+      ]);
+      baixarArquivoCSV(`KLIMATEK_CRM_Clientes_${obterHojeISO()}.csv`, headers, rows);
+    }
+
+    function exportarExcelOS() {
+      const lista = obterListaOS();
+      const headers = ['Código O.S.', 'Nº Laudo', 'Cliente', 'CPF/CNPJ', 'Telefone', 'Endereço', 'Marca', 'Modelo', 'BTU', 'Tipo Serviço', 'Técnico', 'Prioridade', 'Data Agendada', 'Status', 'Descrição'];
+      const rows = lista.map(o => [
+        o.id, o.numLaudo || o.laudoNum || '', o.cliente, o.cpf, o.telefone, o.endereco,
+        o.marca, o.modelo, o.btu, o.tipoServ, o.tecnicoNome, o.prioridade,
+        formatarDataBR(o.dataAgendada), o.status, o.desc
+      ]);
+      baixarArquivoCSV(`KLIMATEK_Ordens_Servico_${obterHojeISO()}.csv`, headers, rows);
+    }
+
+    function exportarExcelFinanceiro() {
+      const lista = obterListaFinanceiro();
+      const headers = ['ID', 'Tipo', 'Status', 'Descrição', 'Cliente / Fornecedor', 'Valor (R$)', 'Forma de Pagamento', 'Data'];
+      const rows = lista.map(f => [
+        f.id, f.tipo === 'receita' ? 'Receita' : 'Despesa',
+        f.status === 'pago' ? 'Pago / Recebido' : 'Pendente',
+        f.desc, f.cliente, Number(f.valor || 0).toFixed(2).replace('.', ','),
+        f.forma, formatarDataBR(f.data)
+      ]);
+      baixarArquivoCSV(`KLIMATEK_Financeiro_${obterHojeISO()}.csv`, headers, rows);
+    }
+
+    function exportarExcelLaudos() {
+      inicializarLaudosExemploCliente();
+      const db = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+      const unicos = new Map();
+      Object.values(db).forEach(l => {
+        if (l && l.numLaudo) unicos.set(l.numLaudo, l);
+      });
+      const headers = ['Nº Laudo', 'O.S.', 'Cliente', 'Telefone', 'Marca', 'Modelo', 'BTU', 'Serviço', 'Data Serviço', 'Validade Garantia', 'Técnico', 'Status'];
+      const rows = Array.from(unicos.values()).map(l => [
+        l.numLaudo, l.os, l.cliente, l.telefone, l.marca, l.modelo, l.btu,
+        l.tipoServ, l.dataServFmt || formatarDataBR(l.dataServ), l.dataFimFmt, l.tecnico, l.status || 'finalizado'
+      ]);
+      baixarArquivoCSV(`KLIMATEK_Laudos_Garantia_${obterHojeISO()}.csv`, headers, rows);
+    }
+
+    /* ================= BACKUP & RESTAURAÇÃO COMPLETA (.JSON) ================= */
+    function atualizarResumoBackup() {
+      const el = document.getElementById('backup-resumo-dados');
+      if (!el) return;
+      const nOS   = obterListaOS().length;
+      const nCRM  = obterListaCRM().length;
+      const nOrc  = obterListaOrcamentos().length;
+      const nFin  = obterListaFinanceiro().length;
+      const nTec  = obterListaTecnicos().length;
+      const dbL   = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+      const nLau  = new Set(Object.values(dbL).map(l => l.numLaudo).filter(Boolean)).size;
+      el.innerHTML = `Banco atual: <strong>${nCRM} clientes</strong> • <strong>${nOS} O.S.</strong> • <strong>${nLau} laudos</strong> • <strong>${nOrc} orçamentos</strong> • <strong>${nFin} lançamentos</strong> • <strong>${nTec} técnicos</strong>.`;
+    }
+
+    function baixarBackupCompletoJSON() {
+      const backup = {
+        sistema: 'KLIMATEK Climatização',
+        versao: '2.0',
+        dataBackup: new Date().toISOString(),
+        dados: {
+          klimatek_os_db:         obterListaOS(),
+          klimatek_crm_db:        obterListaCRM(),
+          klimatek_laudos_db:     JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}'),
+          klimatek_orcamentos_db: obterListaOrcamentos(),
+          klimatek_fin_db:        obterListaFinanceiro(),
+          klimatek_tecnicos_db:   obterListaTecnicos()
+        }
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = `KLIMATEK_Backup_Completo_${obterHojeISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function restaurarBackupJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const dados = parsed.dados || parsed;
+          if (!dados || (!dados.klimatek_os_db && !dados.klimatek_crm_db)) {
+            alert('❌ Arquivo inválido. Selecione um arquivo de backup (.json) gerado pela KLIMATEK.');
+            return;
+          }
+          if (!confirm('⚠️ Restaurar este backup substituirá os dados atuais do navegador pelos dados do arquivo. Deseja continuar?')) {
+            return;
+          }
+          ['klimatek_os_db','klimatek_crm_db','klimatek_laudos_db','klimatek_orcamentos_db','klimatek_fin_db','klimatek_tecnicos_db'].forEach(k => {
+            if (typeof dados[k] !== 'undefined') {
+              localStorage.setItem(k, JSON.stringify(dados[k]));
+            }
+          });
+          sincronizarSelectsTecnicos();
+          renderizarQuadroOS();
+          renderizarCRM();
+          renderizarModuloFinanceiro();
+          renderizarEquipeEBackup();
+          alert('✅ Backup restaurado com sucesso! Todos os dados foram carregados.');
+        } catch (err) {
+          alert('❌ Erro ao ler arquivo de backup: ' + err.message);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function limparDadosDemonstracao() {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
+        alert('Apenas o Gerente Geral Rhaony pode ativar o Modo Produção.');
+        return;
+      }
+      if (!confirm('🚀 ATIVAR MODO PRODUÇÃO?\n\nIsso vai limpar todas as O.S., clientes, orçamentos, laudos e lançamentos financeiros de teste.\n\nSua equipe técnica (Rhaony) e a configuração da Nuvem serão mantidas.\n\nDeseja continuar?')) {
+        return;
+      }
+      localStorage.setItem('klimatek_modo_producao', 'true');
+      localStorage.setItem('klimatek_os_db', '[]');
+      localStorage.setItem('klimatek_crm_db', '[]');
+      localStorage.setItem('klimatek_laudos_db', '{}');
+      localStorage.setItem('klimatek_orcamentos_db', '[]');
+      localStorage.setItem('klimatek_fin_db', '[]');
+      localStorage.setItem('klimatek_contratos_pmoc_db', '[]');
+      localStorage.setItem('klimatek_estoque_db', '[]');
+      localStorage.setItem('klimatek_estoque_mov_db', '[]');
+      localStorage.setItem('klimatek_avaliacoes_db', '[]');
+
+      if (typeof enviarTudoParaNuvem === 'function' && obterConfigNuvem()) {
+        enviarTudoParaNuvem(true);
+      }
+
+      renderizarQuadroOS();
+      renderizarCRM();
+      renderizarModuloFinanceiro();
+      renderizarDashboardGerencial();
+      renderizarEquipeEBackup();
+      alert('✅ Modo Produção ativado! O sistema foi zerado e está pronto para cadastrar seus clientes reais.');
+    }
+
+    /* ============================================================
+       BANCO DE DADOS NA NUVEM — FIREBASE REALTIME SYNC (MULTI-CELULAR)
+    ============================================================ */
+    const CLOUD_KEYS = [
+      'klimatek_os_db',
+      'klimatek_crm_db',
+      'klimatek_laudos_db',
+      'klimatek_orcamentos_db',
+      'klimatek_fin_db',
+      'klimatek_tecnicos_db',
+      'klimatek_emergencias_db',
+      'klimatek_contratos_pmoc_db',
+      'klimatek_estoque_db',
+      'klimatek_estoque_mov_db',
+      'klimatek_avaliacoes_db',
+      'klimatek_auditoria_db',
+      'klimatek_pagamentos_cfg'
+    ];
+    let cloudSyncInterval = null;
+    let cloudUltimaSinc = '';
+    let cloudIgnorarPush = false;
+
+    const DEFAULT_CLOUD_CONFIG = {
+      url: 'https://klimatek-pro-default-rtdb.firebaseio.com',
+      token: ''
+    };
+
+    function obterConfigNuvem() {
+      if (localStorage.getItem('klimatek_cloud_desconectado') === 'true') return null;
+      try {
+        const cfg = JSON.parse(localStorage.getItem('klimatek_cloud_config') || 'null');
+        return (cfg && cfg.url) ? cfg : DEFAULT_CLOUD_CONFIG;
+      } catch (e) {
+        return DEFAULT_CLOUD_CONFIG;
+      }
+    }
+
+    function normalizarUrlFirebase(rawUrl) {
+      let u = String(rawUrl || '').trim().replace(/\/+$/, '');
+      if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+      return u;
+    }
+
+    function montarUrlEndpointNuvem(cfg, caminho) {
+      const base = normalizarUrlFirebase(cfg.url);
+      const auth = cfg.token ? `?auth=${encodeURIComponent(cfg.token)}` : '';
+      return `${base}/klimatek_cloud${caminho ? '/' + caminho : ''}.json${auth}`;
+    }
+
+    function atualizarIndicadoresNuvem(estado = null) {
+      const cfg = obterConfigNuvem();
+      const pill = document.getElementById('btn-status-nuvem');
+      const banner = document.getElementById('cloud-status-banner');
+      const titulo = document.getElementById('cloud-status-titulo');
+      const desc = document.getElementById('cloud-status-desc');
+      const last = document.getElementById('cloud-last-sync');
+      const pairBox = document.getElementById('cloud-pair-box');
+      const urlInput = document.getElementById('cloud-db-url');
+      const tokInput = document.getElementById('cloud-db-token');
+
+      if (cfg && urlInput && !urlInput.value) urlInput.value = cfg.url;
+      if (cfg && tokInput && !tokInput.value && cfg.token) tokInput.value = cfg.token;
+
+      if (!cfg) {
+        if (pill) { pill.className = 'cloud-pill'; pill.textContent = '💾 Modo Local'; }
+        if (banner) banner.classList.remove('online');
+        if (titulo) titulo.textContent = '💾 Modo Local (Apenas este dispositivo)';
+        if (desc) desc.textContent = 'Conecte um banco Firebase Realtime Database gratuito para sincronizar O.S., CRM, Laudos e Financeiro em tempo real entre PC e vários celulares.';
+        if (last) last.textContent = 'Não conectado';
+        if (pairBox) pairBox.classList.remove('show');
+        return;
+      }
+
+      if (estado === 'syncing') {
+        if (pill) { pill.className = 'cloud-pill syncing'; pill.textContent = '🔄 Sincronizando...'; }
+        return;
+      }
+
+      if (pill) { pill.className = 'cloud-pill online'; pill.textContent = '☁️ Nuvem Online'; }
+      if (banner) banner.classList.add('online');
+      if (titulo) titulo.textContent = '☁️ Conectado à Nuvem em Tempo Real';
+      if (desc) desc.textContent = `Banco ativo: ${cfg.url} — Todas as alterações são sincronizadas automaticamente entre PC e celulares.`;
+      if (last) last.textContent = cloudUltimaSinc ? `Última sinc.: ${cloudUltimaSinc}` : 'Conectado';
+
+      if (pairBox) {
+        pairBox.classList.add('show');
+        const linkPair = gerarLinkPareamentoNuvem(cfg);
+        const qrImg = document.getElementById('cloud-pair-qr');
+        if (qrImg) {
+          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=6&data=${encodeURIComponent(linkPair)}`;
+        }
+      }
+    }
+
+    function abrirDiretoNuvem() {
+      if (!tecnicoLogado) return;
+      if (tecnicoLogado.cargo !== 'gerente') {
+        const cfg = obterConfigNuvem();
+        alert(cfg
+          ? `☁️ Nuvem KLIMATEK Online!\nSincronizando automaticamente com: ${cfg.url}`
+          : '💾 Sistema rodando em Modo Local. Peça ao Gerente Rhaony o link de pareamento da nuvem.');
+        return;
+      }
+      trocarAbaPortal('equipe');
+      trocarSubAbaEquipe('nuvem', document.getElementById('subtab-btn-nuvem'));
+      atualizarIndicadoresNuvem();
+    }
+
+    function gerarLinkPareamentoNuvem(cfg) {
+      const urlBase = window.location.origin + window.location.pathname;
+      const payload = btoa(encodeURIComponent(JSON.stringify({ url: cfg.url, token: cfg.token || '' })));
+      return `${urlBase}?cloud=${encodeURIComponent(payload)}`;
+    }
+
+    function copiarLinkPareamentoNuvem() {
+      const cfg = obterConfigNuvem();
+      if (!cfg) return;
+      const link = gerarLinkPareamentoNuvem(cfg);
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(link).then(() => alert('✅ Link de conexão copiado! Envie para o celular dos técnicos.'));
+      } else {
+        prompt('Copie o link de pareamento para os celulares:', link);
+      }
+    }
+
+    function enviarLinkPareamentoWhatsApp() {
+      const cfg = obterConfigNuvem();
+      if (!cfg) return;
+      const link = gerarLinkPareamentoNuvem(cfg);
+      const msg = `👷 *KLIMATEK — Acesso ao Sistema na Nuvem*\n\nAbra este link no celular para conectar automaticamente ao nosso banco de dados em tempo real (O.S., CRM e Laudos):\n\n🔗 ${link}\n\nDepois é só entrar no *Portal Técnico* com seu login e senha!`;
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    /* ============================================================
+       PAINEL AO VIVO DA VPS HOSTINGER 100 GB NVMe (/api/vps/*)
+    ============================================================ */
+    async function atualizarPainelVPSHostinger() {
+      const badge = document.getElementById('vps-live-badge');
+      const elCol = document.getElementById('vps-stat-colecoes');
+      const elFot = document.getElementById('vps-stat-fotos');
+      const elAut = document.getElementById('vps-stat-auth');
+      if (badge) badge.textContent = '⏳ Verificando...';
+
+      try {
+        const res = await fetch('/api/vps/status', { cache: 'no-store' });
+        const data = await res.json();
+        if (res.ok && data && data.vpsOnline) {
+          if (badge) {
+            badge.textContent = '🟢 ONLINE • HTTPS Seguro';
+            badge.style.background = 'rgba(34,197,94,0.2)';
+            badge.style.borderColor = '#4ade80';
+            badge.style.color = '#bbf7d0';
+          }
+          if (elCol) elCol.textContent = `${data.health?.colecoesNoBanco ?? 0} coleções`;
+          if (elFot) elFot.textContent = `${data.health?.fotosArmazenadas ?? 0} fotos`;
+          if (elAut) elAut.textContent = data.configured ? '🔐 Chave Criptografada OK' : '⚠️ Chave não configurada';
+        } else {
+          if (badge) {
+            badge.textContent = '🔴 VPS Offline';
+            badge.style.background = 'rgba(239,68,68,0.2)';
+            badge.style.borderColor = '#f87171';
+            badge.style.color = '#fecaca';
+          }
+          if (elAut) elAut.textContent = 'Sem resposta da Hostinger';
+        }
+      } catch (e) {
+        if (badge) badge.textContent = '⚠️ Erro de conexão';
+      }
+    }
+
+    async function sincronizarTudoParaHostingerVPS(btnEl) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const orig = btnEl ? btnEl.textContent : '';
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Enviando p/ Hostinger...'; }
+      try {
+        const pacote = {
+          klimatek_os_db:         obterListaOS(),
+          klimatek_crm_db:        obterListaCRM(),
+          klimatek_laudos_db:     JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}'),
+          klimatek_orcamentos_db: obterListaOrcamentos(),
+          klimatek_financeiro_db: obterListaFinanceiro(),
+          klimatek_estoque_db:    typeof obterListaEstoque === 'function' ? obterListaEstoque() : [],
+          klimatek_contratos_db:  typeof obterListaContratos === 'function' ? obterListaContratos() : [],
+          klimatek_tecnicos_db:   obterListaTecnicos(),
+          klimatek_emergencias_db: typeof obterEmergencias === 'function' ? obterEmergencias() : [],
+          klimatek_avaliacoes_db:  typeof obterAvaliacoes === 'function' ? obterAvaliacoes() : [],
+          klimatek_auditoria_db:   JSON.parse(localStorage.getItem('klimatek_auditoria_db') || '[]'),
+          _ultimaAtualizacao:     new Date().toISOString()
+        };
+        const res = await fetch('/api/vps/db', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(pacote)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        await atualizarPainelVPSHostinger();
+        alert('✅ Todos os dados da KLIMATEK foram sincronizados com sucesso para os 100 GB NVMe da sua VPS Hostinger!');
+      } catch (err) {
+        alert('❌ Falha ao sincronizar com a Hostinger: ' + err.message);
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = orig; }
+      }
+    }
+
+    async function restaurarDaHostingerVPS(btnEl) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      if (!confirm('📥 Deseja puxar todos os dados salvos na VPS Hostinger para este dispositivo agora?')) return;
+      const orig = btnEl ? btnEl.textContent : '';
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Restaurando...'; }
+      try {
+        const res = await fetch('/api/vps/db', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const dados = await res.json();
+        if (!dados || typeof dados !== 'object') {
+          alert('O banco na Hostinger ainda está vazio.');
+          return;
+        }
+        cloudIgnorarPush = true;
+        ['klimatek_os_db','klimatek_crm_db','klimatek_laudos_db','klimatek_orcamentos_db','klimatek_financeiro_db','klimatek_estoque_db','klimatek_contratos_db','klimatek_tecnicos_db','klimatek_emergencias_db','klimatek_avaliacoes_db','klimatek_auditoria_db'].forEach(k => {
+          if (dados[k] !== undefined && dados[k] !== null) {
+            localStorage.setItem(k, JSON.stringify(dados[k]));
+          }
+        });
+        cloudIgnorarPush = false;
+        renderizarQuadroOS();
+        renderizarCRM();
+        renderizarModuloFinanceiro();
+        if (typeof renderizarDashboardGerencial === 'function') renderizarDashboardGerencial();
+        alert('✅ Dados restaurados da VPS Hostinger com sucesso!');
+      } catch (err) {
+        alert('❌ Falha ao restaurar da Hostinger: ' + err.message);
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = orig; }
+      }
+    }
+
+    async function enviarChaveNuvem(chave, dados) {
+      if (cloudIgnorarPush) return;
+      const cfg = obterConfigNuvem();
+      if (!cfg) return;
+      try {
+        atualizarIndicadoresNuvem('syncing');
+        const res = await fetch(montarUrlEndpointNuvem(cfg, chave), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(dados)
+        });
+        if (res.ok) {
+          cloudUltimaSinc = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+        // Espelha automaticamente toda coleção nos 100 GB NVMe da VPS Hostinger
+        if (/^[a-zA-Z0-9_-]+$/.test(String(chave || ''))) {
+          fetch(`/api/vps/db/${encodeURIComponent(chave)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dados)
+          }).catch(() => {});
+        }
+      } catch (err) {
+        console.warn('Falha ao enviar para nuvem (salvo localmente):', err);
+      } finally {
+        atualizarIndicadoresNuvem();
+      }
+    }
+
+    async function enviarTudoParaNuvem(silencioso = false) {
+      const cfg = obterConfigNuvem();
+      if (!cfg) {
+        if (!silencioso) alert('Conecte primeiro a URL do banco na nuvem.');
+        return;
+      }
+      try {
+        atualizarIndicadoresNuvem('syncing');
+        const pacote = {
+          klimatek_os_db:         obterListaOS(),
+          klimatek_crm_db:        obterListaCRM(),
+          klimatek_laudos_db:     JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}'),
+          klimatek_orcamentos_db: obterListaOrcamentos(),
+          klimatek_fin_db:        obterListaFinanceiro(),
+          klimatek_tecnicos_db:   obterListaTecnicos(),
+          klimatek_emergencias_db:obterEmergencias(),
+          _atualizadoEm:          new Date().toISOString()
+        };
+        const res = await fetch(montarUrlEndpointNuvem(cfg, ''), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(pacote)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        cloudUltimaSinc = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        atualizarIndicadoresNuvem();
+        if (!silencioso) alert('☁️ Todos os dados (O.S., CRM, Laudos, Orçamentos, Financeiro e Equipe) foram enviados para a nuvem com sucesso!');
+      } catch (err) {
+        atualizarIndicadoresNuvem();
+        if (!silencioso) alert('❌ Erro ao enviar dados para a nuvem: ' + err.message + '\nVerifique a URL e as permissões do Firebase.');
+      }
+    }
+
+    async function sincronizarDaNuvem(mostrarAlerta = false) {
+      const cfg = obterConfigNuvem();
+      if (!cfg) return false;
+      try {
+        atualizarIndicadoresNuvem('syncing');
+        const res = await fetch(montarUrlEndpointNuvem(cfg, ''));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const dados = await res.json();
+
+        if (!dados) {
+          // Banco na nuvem ainda vazio — faz upload inicial automático dos dados locais
+          await enviarTudoParaNuvem(true);
+          if (mostrarAlerta) alert('☁️ Banco conectado! Seus dados atuais foram enviados como carga inicial.');
+          return true;
+        }
+
+        cloudIgnorarPush = true;
+        let mudou = false;
+        CLOUD_KEYS.forEach(k => {
+          if (typeof dados[k] !== 'undefined' && dados[k] !== null) {
+            const novoStr = JSON.stringify(dados[k]);
+            if (localStorage.getItem(k) !== novoStr) {
+              localStorage.setItem(k, novoStr);
+              mudou = true;
+            }
+          }
+        });
+        cloudIgnorarPush = false;
+
+        cloudUltimaSinc = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        atualizarIndicadoresNuvem();
+
+        if (mudou) {
+          sincronizarSelectsTecnicos();
+          if (tecnicoLogado) {
+            renderizarQuadroOS();
+            if (document.getElementById('tab-content-crm')?.classList.contains('active')) renderizarCRM();
+            if (document.getElementById('tab-content-financeiro')?.classList.contains('active')) renderizarModuloFinanceiro();
+            if (document.getElementById('tab-content-dashboard')?.classList.contains('active')) renderizarDashboardGerencial();
+            if (document.getElementById('tab-content-equipe')?.classList.contains('active')) renderizarEquipeEBackup();
+            if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente();
+            if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(false);
+            if (document.getElementById('tab-content-escalacao')?.classList.contains('active')) renderizarEscalacaoTecnicos();
+            if (document.getElementById('tab-content-contratos')?.classList.contains('active')) renderizarContratosPMOC();
+            if (document.getElementById('tab-content-estoque')?.classList.contains('active')) renderizarModuloEstoque();
+          }
+        }
+        if (mostrarAlerta) alert('✅ Dados sincronizados da nuvem com sucesso!');
+        return true;
+      } catch (err) {
+        cloudIgnorarPush = false;
+        atualizarIndicadoresNuvem();
+        if (mostrarAlerta) alert('❌ Não foi possível conectar ao banco na nuvem: ' + err.message);
+        return false;
+      }
+    }
+
+    function iniciarAutoSyncNuvem() {
+      if (cloudSyncInterval) clearInterval(cloudSyncInterval);
+      const cfg = obterConfigNuvem();
+      if (!cfg) return;
+      atualizarIndicadoresNuvem();
+      // Sincroniza automaticamente a cada 10 segundos para manter vários celulares atualizados em tempo real
+      cloudSyncInterval = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          sincronizarDaNuvem(false);
+        }
+      }, 10000);
+    }
+
+    async function conectarBancoNuvem() {
+      const urlRaw = document.getElementById('cloud-db-url')?.value || '';
+      const token  = (document.getElementById('cloud-db-token')?.value || '').trim();
+      const url    = normalizarUrlFirebase(urlRaw);
+
+      if (!url || !url.includes('firebaseio.com') && !url.includes('firebasedatabase.app')) {
+        if (!confirm('A URL informada não parece ser um Firebase Realtime Database padrão (.firebaseio.com ou .firebasedatabase.app). Deseja testar mesmo assim?')) {
+          return;
+        }
+      }
+
+      const cfgTeste = { url, token };
+      try {
+        atualizarIndicadoresNuvem('syncing');
+        const res = await fetch(montarUrlEndpointNuvem(cfgTeste, ''));
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' — Verifique se o Realtime Database está em modo de teste ou se o token está correto.');
+
+        localStorage.removeItem('klimatek_cloud_desconectado');
+        localStorage.setItem('klimatek_cloud_config', JSON.stringify(cfgTeste));
+        const remoto = await res.json();
+        if (!remoto) {
+          await enviarTudoParaNuvem(true);
+        } else {
+          await sincronizarDaNuvem(false);
+        }
+        iniciarAutoSyncNuvem();
+        atualizarIndicadoresNuvem();
+        alert('🎉 Banco de Dados na Nuvem CONECTADO! Agora use o QR Code abaixo para conectar o celular dos técnicos em 1 clique.');
+      } catch (err) {
+        atualizarIndicadoresNuvem();
+        alert('❌ Falha ao testar conexão: ' + err.message);
+      }
+    }
+
+    function desconectarBancoNuvem() {
+      if (!confirm('Deseja desconectar este dispositivo do banco na nuvem? (Os dados já baixados continuam salvos localmente.)')) return;
+      localStorage.setItem('klimatek_cloud_desconectado', 'true');
+      localStorage.removeItem('klimatek_cloud_config');
+      if (cloudSyncInterval) { clearInterval(cloudSyncInterval); cloudSyncInterval = null; }
+      const u = document.getElementById('cloud-db-url');
+      const t = document.getElementById('cloud-db-token');
+      if (u) u.value = '';
+      if (t) t.value = '';
+      atualizarIndicadoresNuvem();
+    }
+
+    /* ============================================================
+       PWA EXCLUSIVO — APENAS TÉCNICOS E GERENTE AUTENTICADOS
+    ============================================================ */
+    let deferredInstallPrompt = null;
+
+    function estaEmModoStandalonePWA() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    // Intercepta o prompt de instalação do navegador: bloqueia para visitantes públicos!
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      if (tecnicoLogado && (tecnicoLogado.cargo === 'gerente' || tecnicoLogado.cargo === 'tecnico')) {
+        deferredInstallPrompt = e;
+        const btn = document.getElementById('btn-instalar-pwa');
+        if (btn && !estaEmModoStandalonePWA()) btn.style.display = 'inline-flex';
+      } else {
+        deferredInstallPrompt = null;
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('btn-instalar-pwa');
+      if (btn) btn.style.display = 'none';
+    });
+
+    function ativarModoPWAAutorizado(usuarioObj) {
+      if (!usuarioObj || (usuarioObj.cargo !== 'gerente' && usuarioObj.cargo !== 'tecnico')) return;
+
+      // Salva sessão autorizada com expiração automática de 7 dias (sem armazenar senha!)
+      try {
+        localStorage.setItem('klimatek_sessao_pwa', JSON.stringify({
+          usuario: usuarioObj.usuario,
+          cargo: usuarioObj.cargo,
+          expiraEm: Date.now() + (7 * 24 * 60 * 60 * 1000)
+        }));
+      } catch (e) {}
+
+      // Injeta o manifest PWA dinamicamente SOMENTE para equipe autorizada
+      if (!document.getElementById('klimatek-pwa-manifest')) {
+        const link = document.createElement('link');
+        link.id = 'klimatek-pwa-manifest';
+        link.rel = 'manifest';
+        link.href = 'site.webmanifest';
+        document.head.appendChild(link);
+      }
+
+      // Registra o Service Worker (suporte offline em campo)
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service Worker não registrado:', err);
+        });
+      }
+
+      // Exibe o botão "📲 Instalar App" dentro do Portal Técnico (se ainda não estiver instalado)
+      const btn = document.getElementById('btn-instalar-pwa');
+      if (btn) {
+        btn.style.display = estaEmModoStandalonePWA() ? 'none' : 'inline-flex';
+      }
+    }
+
+    function desativarModoPWA() {
+      try { localStorage.removeItem('klimatek_sessao_pwa'); } catch (e) {}
+      const link = document.getElementById('klimatek-pwa-manifest');
+      if (link) link.remove();
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('btn-instalar-pwa');
+      if (btn) btn.style.display = 'none';
+    }
+
+    async function instalarAppPWA() {
+      if (!tecnicoLogado || (tecnicoLogado.cargo !== 'gerente' && tecnicoLogado.cargo !== 'tecnico')) {
+        alert('🔒 O aplicativo PWA é exclusivo para Técnicos e Gerente autenticados.');
+        return;
+      }
+      if (estaEmModoStandalonePWA()) {
+        alert('✅ O aplicativo KlimaTek Pro já está instalado neste aparelho!');
+        return;
+      }
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          const btn = document.getElementById('btn-instalar-pwa');
+          if (btn) btn.style.display = 'none';
+        }
+      } else {
+        abrirModal('modal-guia-pwa');
+      }
+    }
+
+    function restaurarSessaoPWASeAutorizado() {
+      try {
+        const raw = localStorage.getItem('klimatek_sessao_pwa');
+        if (!raw) return false;
+        const sess = JSON.parse(raw);
+        if (!sess || !sess.usuario || (sess.expiraEm && Date.now() > sess.expiraEm)) {
+          localStorage.removeItem('klimatek_sessao_pwa');
+          return false;
+        }
+        const tec = obterListaTecnicos().find(t => t.usuario === sess.usuario && t.ativo !== false);
+        if (!tec) {
+          localStorage.removeItem('klimatek_sessao_pwa');
+          return false;
+        }
+        completarSessaoAutenticada(tec);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function copiarRegrasSegurancaFirebase() {
+      const regras = JSON.stringify({
+        rules: {
+          klimatek_cloud: {
+            klimatek_laudos_db: { ".read": true, ".write": "auth != null" },
+            klimatek_emergencias_db: { ".read": "auth != null", ".write": true },
+            ".read": "auth != null",
+            ".write": "auth != null"
+          }
+        }
+      }, null, 2);
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(regras).then(() => {
+          alert('✅ Regras de Segurança do Firebase copiadas! Cole em Realtime Database → Regras no console do Firebase.');
+        });
+      } else {
+        prompt('Copie as Regras de Segurança do Firebase:', regras);
+      }
+    }
+
+    /* ============================================================
+       DASHBOARD GERENCIAL COM GRÁFICOS SVG & BARRAS (EXCLUSIVO RHAONY)
+    ============================================================ */
+    /* ============================================================
+       RADAR DE RETORNO 6 MESES / 1 ANO (FATURAMENTO RECORRENTE)
+    ============================================================ */
+    let filtroRadarRetornoAtual = 'radar';
+
+    function parseDataQualquerBR(str) {
+      if (!str) return null;
+      const s = String(str).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const d = new Date(s.slice(0, 10) + 'T12:00:00');
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) {
+        const d = new Date(`${m[3]}-${m[2]}-${m[1]}T12:00:00`);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function coletarClientesRadarRetorno() {
+      const hoje = new Date();
+      const mapa = new Map();
+
+      const registrar = (nome, tel, email, dataObj, serv, eq, crmId) => {
+        if (!nome || !dataObj) return;
+        const chave = nome.trim().toLowerCase();
+        const ts = dataObj.getTime();
+        const prev = mapa.get(chave);
+        if (!prev || ts > prev.ts) {
+          mapa.set(chave, {
+            crmId: crmId || (prev && prev.crmId) || '',
+            nome: nome.trim(),
+            telefone: tel || (prev && prev.telefone) || '',
+            email: email || (prev && prev.email) || '',
+            ts,
+            dataFmt: dataObj.toLocaleDateString('pt-BR'),
+            servico: serv || (prev && prev.servico) || 'Higienização / Manutenção',
+            equipamento: eq || (prev && prev.equipamento) || 'Ar-Condicionado'
+          });
+        } else if (prev) {
+          if (!prev.crmId && crmId) prev.crmId = crmId;
+          if (!prev.telefone && tel) prev.telefone = tel;
+          if (!prev.email && email) prev.email = email;
+        }
+      };
+
+      const crmList = obterListaCRM();
+      const crmPorNome = {};
+      crmList.forEach(c => {
+        if (c && c.nome) crmPorNome[c.nome.trim().toLowerCase()] = c;
+      });
+
+      // 1. Laudos PMOC
+      try {
+        const dbL = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+        Object.values(dbL).forEach(l => {
+          if (!l || !l.cliente) return;
+          const dt = parseDataQualquerBR(l.dataServStr || l.dataServFmt);
+          const crm = crmPorNome[l.cliente.trim().toLowerCase()];
+          registrar(l.cliente, l.telefone || crm?.telefone, l.email || crm?.email, dt, l.tipoServ, `${l.marca || ''} ${l.btu || ''}`.trim(), crm?.id);
+        });
+      } catch (e) {}
+
+      // 2. Ordens de Serviço
+      obterListaOS().forEach(os => {
+        if (!os || !os.cliente) return;
+        const dt = parseDataQualquerBR(os.dataAgendada || os.dataCriacao);
+        const crm = crmPorNome[os.cliente.trim().toLowerCase()];
+        registrar(os.cliente, os.telefone || crm?.telefone, os.email || crm?.email, dt, os.tipoServ, `${os.marca || ''} ${os.btu || ''}`.trim(), crm?.id);
+      });
+
+      // 3. Clientes do CRM sem O.S./Laudo (usa dataCadastro)
+      crmList.forEach(c => {
+        if (!c || !c.nome) return;
+        const dt = parseDataQualquerBR(c.dataCadastro);
+        if (dt && !mapa.has(c.nome.trim().toLowerCase())) {
+          registrar(c.nome, c.telefone, c.email, dt, c.aparelhos || 'Manutenção Preventiva', c.aparelhos || 'Ar-Condicionado', c.id);
+        }
+      });
+
+      const lembretesMap = JSON.parse(localStorage.getItem('klimatek_radar_lembretes') || '{}');
+      return Array.from(mapa.values()).map(item => {
+        const dias = Math.max(0, Math.floor((hoje.getTime() - item.ts) / 86400000));
+        const faixa = dias >= 365 ? 'ano' : (dias >= 180 ? 'seis_meses' : (dias >= 150 ? 'breve' : 'em_dia'));
+        return {
+          ...item,
+          dias,
+          faixa,
+          lembreteEm: lembretesMap[item.nome.toLowerCase()] || ''
+        };
+      }).sort((a, b) => b.dias - a.dias);
+    }
+
+    function filtrarRadarRetorno(faixa) {
+      filtroRadarRetornoAtual = faixa;
+      renderizarRadarRetornoNoDashboard();
+    }
+
+    function enviarLembreteRetornoWhatsApp(nome, tel, serv, eq, dias) {
+      if (!usuarioPodeEnviarWhatsAppCliente()) return;
+      const tempoTxt = dias >= 365
+        ? `mais de 1 ano (${dias} dias)`
+        : (dias >= 180 ? `cerca de ${Math.round(dias / 30)} meses (${dias} dias)` : `${dias} dias`);
+
+      const msg =
+        `Olá ${nome}! Tudo bem?\n\n` +
+        `Aqui é da *KLIMATEK Climatização*.\n` +
+        `Nosso sistema registrou que já faz *${tempoTxt}* desde o último atendimento do seu equipamento (*${eq || 'Ar-Condicionado'}* — ${serv || 'Manutenção'}).\n\n` +
+        `Para manter o ar puro, evitar proliferação de fungos/bactérias e economizar até 30% na conta de energia, recomendamos a *higienização preventiva a cada 6 meses*!\n\n` +
+        `Gostaria de agendar uma revisão ou receber um orçamento especial de retorno?`;
+
+      const mapaL = JSON.parse(localStorage.getItem('klimatek_radar_lembretes') || '{}');
+      mapaL[String(nome || '').trim().toLowerCase()] = new Date().toLocaleDateString('pt-BR');
+      localStorage.setItem('klimatek_radar_lembretes', JSON.stringify(mapaL));
+      renderizarRadarRetornoNoDashboard();
+      abrirWhatsAppOficialCliente(tel, msg, `Radar Retorno (${nome} • ${dias}d)`);
+    }
+
+    function renderizarRadarRetornoNoDashboard() {
+      const box = document.getElementById('dash-radar-retorno-box');
+      if (!box) return;
+
+      const todos = coletarClientesRadarRetorno();
+      const cAno   = todos.filter(x => x.faixa === 'ano').length;
+      const c6m    = todos.filter(x => x.faixa === 'seis_meses').length;
+      const cBreve = todos.filter(x => x.faixa === 'breve').length;
+      const cRadar = cAno + c6m + cBreve;
+      const potencial = cRadar * 250;
+
+      let exib = todos;
+      if (filtroRadarRetornoAtual === 'radar') exib = todos.filter(x => x.faixa !== 'em_dia');
+      else if (filtroRadarRetornoAtual === 'ano') exib = todos.filter(x => x.faixa === 'ano');
+      else if (filtroRadarRetornoAtual === 'seis_meses') exib = todos.filter(x => x.faixa === 'seis_meses');
+      else if (filtroRadarRetornoAtual === 'breve') exib = todos.filter(x => x.faixa === 'breve');
+
+      const pill = (id, label, ativo) =>
+        `<button type="button" class="os-filter-btn${ativo ? ' active' : ''}" onclick="filtrarRadarRetorno('${id}')" style="font-size:0.72rem;padding:4px 10px;">${label}</button>`;
+
+      const linhas = exib.slice(0, 12).map(x => {
+        const badgeStyle = x.faixa === 'ano'
+          ? 'background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;'
+          : (x.faixa === 'seis_meses'
+            ? 'background:#ffedd5;color:#c2410c;border:1px solid #fdba74;'
+            : (x.faixa === 'breve'
+              ? 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;'
+              : 'background:#dcfce7;color:#15803d;border:1px solid #86efac;'));
+        const badgeTxt = x.faixa === 'ano'
+          ? `🔴 1 Ano+ (${x.dias}d)`
+          : (x.faixa === 'seis_meses'
+            ? `🟠 6 Meses (${x.dias}d)`
+            : (x.faixa === 'breve'
+              ? `🟡 Quase 6m (${x.dias}d)`
+              : `🟢 Em dia (${x.dias}d • faltam ${Math.max(0, 180 - x.dias)}d p/ 6m)`));
+
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 12px;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;">
+            <div style="min-width:210px;flex:1;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="font-size:0.84rem;color:#0b1324;">👤 ${escHtml(x.nome)}</strong>
+                <span style="font-size:0.68rem;font-weight:800;padding:2px 7px;border-radius:6px;${badgeStyle}">${badgeTxt}</span>
+                ${x.lembreteEm ? `<span style="font-size:0.66rem;color:#0284c7;font-weight:700;">✓ Avisado em ${escHtml(x.lembreteEm)}</span>` : ''}
+              </div>
+              <div style="font-size:0.74rem;color:#64748b;margin-top:2px;">
+                Último serviço: <strong>${escHtml(x.dataFmt)}</strong> • ${escHtml(x.servico)} (${escHtml(x.equipamento || 'Ar-Condicionado')})
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn-os-mini btn-os-wa" onclick="enviarLembreteRetornoWhatsApp('${escHtml(x.nome).replace(/'/g, '')}','${escHtml(x.telefone)}','${escHtml(x.servico).replace(/'/g, '')}','${escHtml(x.equipamento).replace(/'/g, '')}',${x.dias})">
+                💬 Enviar Lembrete
+              </button>
+              ${x.crmId ? `<button type="button" class="btn-os-mini" style="background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;" onclick="criarOrcamentoParaClienteCRM('${escHtml(x.crmId)}')">📝 Orçamento</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      box.innerHTML = `
+        <div style="background:linear-gradient(135deg,#fffbeb 0%,#f0f9ff 100%);border:1.5px solid #bae6fd;border-radius:14px;padding:14px 16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <div>
+              <div style="font-family:var(--font-heading);font-size:0.9rem;font-weight:800;color:#0b1324;">🔁 Radar de Retorno — Manutenção 6 Meses / 1 Ano</div>
+              <div style="font-size:0.76rem;color:#475569;">
+                ${cRadar > 0 ? `<strong>${cRadar} cliente(s)</strong> no ponto de retorno • Receita recorrente estimada: <strong style="color:#15803d;">${formatarMoedaBR(potencial)}</strong>` : `Todos os ${todos.length} clientes estão em dia! Clique em "Todos" para ver a contagem regressiva de 6 meses.`}
+              </div>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              ${pill('radar', `🔥 No Radar (${cRadar})`, filtroRadarRetornoAtual === 'radar')}
+              ${pill('ano', `🔴 1 Ano+ (${cAno})`, filtroRadarRetornoAtual === 'ano')}
+              ${pill('seis_meses', `🟠 6 Meses (${c6m})`, filtroRadarRetornoAtual === 'seis_meses')}
+              ${pill('breve', `🟡 Quase 6m (${cBreve})`, filtroRadarRetornoAtual === 'breve')}
+              ${pill('todos', `📋 Todos (${todos.length})`, filtroRadarRetornoAtual === 'todos')}
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            ${linhas || `<div style="padding:14px;text-align:center;background:#ffffff;border-radius:10px;border:1px dashed #cbd5e1;font-size:0.8rem;color:#64748b;">Nenhum cliente nesta faixa no momento. Clique em <strong>📋 Todos (${todos.length})</strong> para ver quantos dias faltam para cada cliente completar 6 meses!</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderizarDashboardGerencial() {
+      if (typeof renderizarEmergenciasNoDashboard === 'function') renderizarEmergenciasNoDashboard();
+      if (typeof renderizarRadarRetornoNoDashboard === 'function') renderizarRadarRetornoNoDashboard();
+      if (typeof renderizarAvaliacoesNoDashboard === 'function') renderizarAvaliacoesNoDashboard();
+      const osList  = obterListaOS();
+      const crmList = obterListaCRM();
+      const orcList = obterListaOrcamentos();
+      const finList = obterListaFinanceiro();
+      const tecList = obterListaTecnicos();
+
+      // 1. Cálculos Financeiros
+      const recPaga  = finList.filter(f => f.tipo === 'receita' && f.status === 'pago').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const recPend  = finList.filter(f => f.tipo === 'receita' && f.status === 'pendente').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const despesas = finList.filter(f => f.tipo === 'despesa').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const lucro    = recPaga - despesas;
+
+      // 2. Cálculos O.S.
+      const osTotal = osList.length;
+      const osFin   = osList.filter(o => o.status === 'finalizado').length;
+      const osTaxa  = osTotal > 0 ? Math.round((osFin / osTotal) * 100) : 0;
+
+      // 3. Cálculos Orçamentos
+      const orcTotal = orcList.length;
+      const orcAprov = orcList.filter(o => o.status === 'aprovado').length;
+      const orcTaxa  = orcTotal > 0 ? Math.round((orcAprov / orcTotal) * 100) : 0;
+
+      // 4. Radar Publicidade 7 dias
+      const pub7d = crmList.filter(c => c.pubCiclo && c.pubProximaData && calcularDiffDiasHoje(c.pubProximaData) <= 7).length;
+
+      const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+      setT('dash-kpi-receita', formatarMoedaBR(recPaga));
+      setT('dash-kpi-lucro', `Lucro líquido: ${formatarMoedaBR(lucro)}`);
+      setT('dash-kpi-os-taxa', `${osTaxa}%`);
+      setT('dash-kpi-os-det', `${osFin} de ${osTotal} O.S. finalizadas`);
+      setT('dash-kpi-orc-taxa', `${orcTaxa}%`);
+      setT('dash-kpi-orc-det', `${orcAprov} aprovados de ${orcTotal}`);
+      setT('dash-kpi-pub-7d', pub7d);
+      setT('dash-kpi-crm-tot', `${crmList.length} contatos no CRM`);
+
+      // GRÁFICO 1: Financeiro (Barras comparativas)
+      const finBox = document.getElementById('dash-chart-financeiro');
+      if (finBox) {
+        const maxFin = Math.max(recPaga, recPend, despesas, Math.max(0, lucro), 1);
+        const linhasFin = [
+          { lbl: '🟢 Recebido em Caixa', val: recPaga, cor: 'linear-gradient(90deg,#16a34a,#22c55e)' },
+          { lbl: '🟡 A Receber (Pendente)', val: recPend, cor: 'linear-gradient(90deg,#eab308,#f59e0b)' },
+          { lbl: '🔴 Despesas & Materiais', val: despesas, cor: 'linear-gradient(90deg,#dc2626,#ef4444)' },
+          { lbl: '🔵 Saldo / Lucro Líquido', val: Math.max(0, lucro), rawVal: lucro, cor: 'linear-gradient(90deg,#0284c7,#2563eb)' }
+        ];
+        finBox.innerHTML = linhasFin.map(it => {
+          const pct = Math.max(4, Math.round((it.val / maxFin) * 100));
+          const txtVal = formatarMoedaBR(typeof it.rawVal !== 'undefined' ? it.rawVal : it.val);
+          return `
+            <div class="dash-bar-item">
+              <div class="dash-bar-meta">
+                <span>${it.lbl}</span>
+                <strong style="color:#0b1324;">${txtVal}</strong>
+              </div>
+              <div class="dash-bar-track">
+                <div class="dash-bar-fill" style="width:${pct}%;background:${it.cor};"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // GRÁFICO 2: Funil CRM (SVG Donut Chart)
+      const donutBox = document.getElementById('dash-chart-crm-donut');
+      if (donutBox) {
+        const segs = [
+          { lbl: 'Leads / Prospects', qtd: crmList.filter(c => c.statusFunil === 'lead').length,      cor: '#a855f7' },
+          { lbl: 'Em Orçamento',      qtd: crmList.filter(c => c.statusFunil === 'orcamento').length, cor: '#eab308' },
+          { lbl: 'Clientes Ativos',   qtd: crmList.filter(c => c.statusFunil === 'ativo').length,     cor: '#22c55e' },
+          { lbl: 'Contratos PMOC',    qtd: crmList.filter(c => c.statusFunil === 'contrato').length,  cor: '#0ea5e9' }
+        ];
+        const tot = crmList.length || 1;
+        const r = 52;
+        const circ = 2 * Math.PI * r;
+        let offset = 0;
+        const circles = segs.map(s => {
+          const len = (s.qtd / tot) * circ;
+          const el = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${s.cor}" stroke-width="20" stroke-dasharray="${len.toFixed(2)} ${(circ - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 70 70)" />`;
+          offset += len;
+          return el;
+        }).join('');
+
+        donutBox.innerHTML = `
+          <svg width="140" height="140" viewBox="0 0 140 140" style="flex-shrink:0;">
+            <circle cx="70" cy="70" r="${r}" fill="none" stroke="#f1f5f9" stroke-width="20" />
+            ${circles}
+            <text x="70" y="66" text-anchor="middle" style="font-family:Orbitron,sans-serif;font-size:20px;font-weight:900;fill:#0b1324;">${crmList.length}</text>
+            <text x="70" y="83" text-anchor="middle" style="font-family:Inter,sans-serif;font-size:9px;font-weight:700;fill:#64748b;text-transform:uppercase;">Contatos</text>
+          </svg>
+          <div class="dash-donut-legend">
+            ${segs.map(s => `
+              <div class="dash-legend-row">
+                <span><span class="dash-legend-dot" style="background:${s.cor};"></span>${s.lbl}</span>
+                <strong>${s.qtd} (${Math.round((s.qtd / tot) * 100)}%)</strong>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // GRÁFICO 3: Produtividade por Técnico (Barras empilhadas)
+      const tecBox = document.getElementById('dash-chart-tecnicos');
+      if (tecBox) {
+        const statsTec = tecList.map(t => {
+          const minhas = osList.filter(o => o.tecnicoId === t.usuario);
+          return {
+            nome: t.nome,
+            total: minhas.length,
+            aberto: minhas.filter(o => o.status === 'aberto').length,
+            andamento: minhas.filter(o => o.status === 'andamento').length,
+            finalizado: minhas.filter(o => o.status === 'finalizado').length
+          };
+        }).filter(t => t.total > 0 || t.nome === 'Rhaony');
+
+        const maxTec = Math.max(...statsTec.map(t => t.total), 1);
+        tecBox.innerHTML = statsTec.map(t => {
+          const wFin = Math.round((t.finalizado / maxTec) * 100);
+          const wAnd = Math.round((t.andamento / maxTec) * 100);
+          const wAbe = Math.round((t.aberto / maxTec) * 100);
+          return `
+            <div class="dash-bar-item">
+              <div class="dash-bar-meta">
+                <span>👷 ${t.nome}</span>
+                <span style="font-size:0.72rem;color:#64748b;">
+                  <strong style="color:#15803d;">${t.finalizado} ✓</strong> •
+                  <strong style="color:#0284c7;">${t.andamento} 🔧</strong> •
+                  <strong style="color:#a16207;">${t.aberto} ⏳</strong>
+                </span>
+              </div>
+              <div class="dash-bar-track">
+                ${wFin > 0 ? `<div style="width:${wFin}%;background:#22c55e;height:100%;"></div>` : ''}
+                ${wAnd > 0 ? `<div style="width:${wAnd}%;background:#0ea5e9;height:100%;"></div>` : ''}
+                ${wAbe > 0 ? `<div style="width:${wAbe}%;background:#eab308;height:100%;"></div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // GRÁFICO 4: Serviços Mais Solicitados
+      const srvBox = document.getElementById('dash-chart-servicos');
+      if (srvBox) {
+        const contagem = {};
+        osList.forEach(o => {
+          const k = o.tipoServ || 'Outros';
+          contagem[k] = (contagem[k] || 0) + 1;
+        });
+        const ordenado = Object.entries(contagem).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        const maxSrv = ordenado[0] ? ordenado[0][1] : 1;
+        const cores = ['#0284c7', '#2563eb', '#7c3aed', '#0d9488', '#ea580c'];
+
+        srvBox.innerHTML = ordenado.length === 0
+          ? '<div style="font-size:0.82rem;color:#64748b;text-align:center;padding:18px;">Nenhuma O.S. cadastrada ainda.</div>'
+          : ordenado.map(([nome, qtd], idx) => {
+              const pct = Math.max(8, Math.round((qtd / maxSrv) * 100));
+              const share = osTotal > 0 ? Math.round((qtd / osTotal) * 100) : 0;
+              return `
+                <div class="dash-bar-item">
+                  <div class="dash-bar-meta">
+                    <span>${nome}</span>
+                    <strong style="color:#0b1324;">${qtd} (${share}%)</strong>
+                  </div>
+                  <div class="dash-bar-track">
+                    <div class="dash-bar-fill" style="width:${pct}%;background:${cores[idx % cores.length]};"></div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+      }
+    }
+
+    function imprimirRelatorioGerencial() {
+      const osList  = obterListaOS();
+      const crmList = obterListaCRM();
+      const orcList = obterListaOrcamentos();
+      const finList = obterListaFinanceiro();
+      const tecList = obterListaTecnicos();
+
+      const recPaga  = finList.filter(f => f.tipo === 'receita' && f.status === 'pago').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const recPend  = finList.filter(f => f.tipo === 'receita' && f.status === 'pendente').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const despesas = finList.filter(f => f.tipo === 'despesa').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const lucro    = recPaga - despesas;
+
+      const logoAbsUrl = new URL('img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png', window.location.href).href;
+      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+
+      const linhasTec = tecList.map(t => {
+        const m = osList.filter(o => o.tecnicoId === t.usuario);
+        return `<tr><td><strong>${t.nome}</strong></td><td>${t.titulo}</td><td style="text-align:center;">${m.filter(o => o.status === 'aberto').length}</td><td style="text-align:center;">${m.filter(o => o.status === 'andamento').length}</td><td style="text-align:center;color:#15803d;font-weight:700;">${m.filter(o => o.status === 'finalizado').length}</td><td style="text-align:center;font-weight:800;">${m.length}</td></tr>`;
+      }).join('');
+
+      const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Relatório Gerencial KLIMATEK — ${formatarDataBR(obterHojeISO())}</title>
+<link rel="icon" type="image/svg+xml" href="${faviconAbsUrl}">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:#fff;color:#0f172a;font-size:12.5px;line-height:1.5}
+  .page{max-width:820px;margin:0 auto;padding:28px 34px}
+  .hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #0284c7;padding-bottom:14px;margin-bottom:20px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+  .kpi{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;text-align:center}
+  .kpi span{display:block;font-size:9.5px;text-transform:uppercase;color:#64748b;font-weight:700}
+  .kpi strong{font-family:'Orbitron',sans-serif;font-size:15px;color:#0b1324}
+  h3{font-family:'Orbitron',sans-serif;font-size:12px;color:#0284c7;text-transform:uppercase;letter-spacing:0.06em;margin:18px 0 8px}
+  table{width:100%;border-collapse:collapse;margin-bottom:16px}
+  th{background:#0b1324;color:#fff;padding:8px;font-size:10px;text-transform:uppercase;text-align:left}
+  td{padding:8px;border-bottom:1px solid #e2e8f0}
+  @media print{body{background:#fff}-webkit-print-color-adjust:exact;print-color-adjust:exact}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="hdr">
+    <img src="${logoAbsUrl}" alt="KlimaTek" style="height:44px;width:auto;" />
+    <div style="text-align:right;">
+      <div style="font-family:'Orbitron',sans-serif;font-size:14px;font-weight:900;color:#0284c7;">RELATÓRIO GERENCIAL</div>
+      <div style="font-size:11px;color:#64748b;">Emitido em ${formatarDataBR(obterHojeISO())} • Gerência: Rhaony</div>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>Recebido</span><strong style="color:#15803d;">${formatarMoedaBR(recPaga)}</strong></div>
+    <div class="kpi"><span>A Receber</span><strong style="color:#a16207;">${formatarMoedaBR(recPend)}</strong></div>
+    <div class="kpi"><span>Despesas</span><strong style="color:#dc2626;">${formatarMoedaBR(despesas)}</strong></div>
+    <div class="kpi"><span>Lucro Líquido</span><strong style="color:#0284c7;">${formatarMoedaBR(lucro)}</strong></div>
+  </div>
+  <h3>Produtividade da Equipe Técnica</h3>
+  <table>
+    <thead><tr><th>Técnico</th><th>Cargo</th><th style="text-align:center;">Abertas</th><th style="text-align:center;">Andam.</th><th style="text-align:center;">Finaliz.</th><th style="text-align:center;">Total</th></tr></thead>
+    <tbody>${linhasTec}</tbody>
+  </table>
+  <h3>Resumo Comercial (CRM & Orçamentos)</h3>
+  <p>Total de contatos no CRM: <strong>${crmList.length}</strong> (Leads: ${crmList.filter(c=>c.statusFunil==='lead').length} • Orçamentos: ${crmList.filter(c=>c.statusFunil==='orcamento').length} • Ativos: ${crmList.filter(c=>c.statusFunil==='ativo').length} • Contratos PMOC: ${crmList.filter(c=>c.statusFunil==='contrato').length}).</p>
+  <p style="margin-top:6px;">Propostas comerciais emitidas: <strong>${orcList.length}</strong> (Aprovadas: <strong>${orcList.filter(o=>o.status==='aprovado').length}</strong> • Em aberto: <strong>${orcList.filter(o=>o.status==='aberto').length}</strong>).</p>
+</div>
+<script>window.onload = function(){ setTimeout(() => window.print(), 400); };<\/script>
+</body>
+</html>`;
+      const win = window.open('', '_blank', 'width=900,height=740');
+      if (!win) { alert('Permita pop-ups para imprimir o relatório gerencial.'); return; }
+      win.document.open(); win.document.write(html); win.document.close();
+    }
+
+    /* ============================================================
+       AGENDA / CALENDÁRIO VISUAL DOS TÉCNICOS (SEMANA & DIA)
+    ============================================================ */
+    let agendaModoAtual = 'semana';
+    let agendaDataRefISO = '';
+
+    function obterHoraOS(os, idxFallback = 0) {
+      if (os && os.horaAgendada) return os.horaAgendada;
+      const padroes = ['09:00', '11:00', '14:00', '16:00', '10:30', '15:00'];
+      return padroes[idxFallback % padroes.length];
+    }
+
+    function trocarModoAgenda(modo, btnEl) {
+      agendaModoAtual = modo;
+      document.querySelectorAll('#tab-content-agenda .fin-subtab-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderizarAgendaTecnicos();
+    }
+
+    function irAgendaHoje() {
+      agendaDataRefISO = obterHojeISO();
+      renderizarAgendaTecnicos();
+    }
+
+    function navegarAgenda(direcao) {
+      if (!agendaDataRefISO) agendaDataRefISO = obterHojeISO();
+      const passo = agendaModoAtual === 'semana' ? 7 : 1;
+      agendaDataRefISO = somarDiasISO(agendaDataRefISO, direcao * passo);
+      renderizarAgendaTecnicos();
+    }
+
+    function reagendarOSRapido(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
+        trocarAbaPortal('os');
+        return;
+      }
+      const lista = obterListaOS();
+      const idx = lista.findIndex(o => o.id === osId);
+      if (idx === -1) return;
+      const os = lista[idx];
+
+      const novaData = prompt(`📅 Reagendar O.S. #${os.id} (${os.cliente})\n\nNova data (AAAA-MM-DD):`, os.dataAgendada || obterHojeISO());
+      if (!novaData || !/^\d{4}-\d{2}-\d{2}$/.test(novaData.trim())) return;
+
+      const novaHora = prompt(`🕐 Novo horário (HH:MM):`, os.horaAgendada || '09:00');
+      if (!novaHora || !/^\d{2}:\d{2}$/.test(novaHora.trim())) return;
+
+      lista[idx].dataAgendada = novaData.trim();
+      lista[idx].horaAgendada = novaHora.trim();
+      salvarListaOS(lista);
+      renderizarAgendaTecnicos();
+      renderizarQuadroOS();
+    }
+
+    function renderizarAgendaTecnicos() {
+      if (!tecnicoLogado) return;
+      if (!agendaDataRefISO) agendaDataRefISO = obterHojeISO();
+
+      const isGerente = tecnicoLogado.cargo === 'gerente';
+      const boxFlt = document.getElementById('box-agenda-filtro-tecnico');
+      if (boxFlt) boxFlt.style.display = isGerente ? 'flex' : 'none';
+
+      const selTec = document.getElementById('agenda-filtro-tecnico');
+      const filtroTec = isGerente ? (selTec?.value || 'todos') : tecnicoLogado.usuario;
+
+      const todasOS = obterListaOS().map((o, i) => ({ ...o, horaAgendada: obterHoraOS(o, i) }));
+      const osFiltradas = todasOS.filter(o => filtroTec === 'todos' ? true : o.tecnicoId === filtroTec);
+
+      const container = document.getElementById('agenda-visual-container');
+      const labelEl   = document.getElementById('agenda-period-label');
+      if (!container) return;
+
+      const hojeISO = obterHojeISO();
+      const diasSemanaNome = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+      if (agendaModoAtual === 'semana') {
+        const dias = [];
+        for (let i = 0; i < 7; i++) {
+          dias.push(somarDiasISO(agendaDataRefISO, i));
+        }
+        if (labelEl) labelEl.textContent = `${formatarDataBR(dias[0])} — ${formatarDataBR(dias[6])}`;
+
+        container.innerHTML = `<div class="agenda-week-grid">${dias.map(dISO => {
+          const dt = new Date(dISO + 'T12:00:00');
+          const dNome = diasSemanaNome[dt.getDay()];
+          const dNum  = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
+          const isToday = dISO === hojeISO;
+
+          const doDia = osFiltradas
+            .filter(o => o.dataAgendada === dISO)
+            .sort((a, b) => String(a.horaAgendada).localeCompare(String(b.horaAgendada)));
+
+          const eventosHtml = doDia.length === 0
+            ? `<div style="font-size:0.72rem;color:#94a3b8;text-align:center;padding:18px 4px;">Livre</div>`
+            : doDia.map(o => `
+                <div class="agenda-event-pill st-${o.status}" title="${isGerente ? 'Clique para reagendar data/horário' : o.desc}" onclick="reagendarOSRapido('${o.id}')">
+                  <div class="agenda-ev-time">
+                    <span>🕐 ${o.horaAgendada}</span>
+                    <span>${o.status === 'finalizado' ? '✅' : o.status === 'andamento' ? '🔧' : '⏳'}</span>
+                  </div>
+                  <div class="agenda-ev-cli">${o.cliente}</div>
+                  <div class="agenda-ev-sub">❄️ ${o.marca || ''} ${o.btu || ''} • ${o.tipoServ || ''}</div>
+                  <div class="agenda-ev-sub" style="color:#0284c7;font-weight:700;">👷 ${o.tecnicoNome || o.tecnicoId}</div>
+                </div>
+              `).join('');
+
+          return `
+            <div class="agenda-day-col ${isToday ? 'is-today' : ''}">
+              <div class="agenda-day-hdr">
+                <div class="agenda-day-name">${dNome} ${isToday ? '• HOJE' : ''}</div>
+                <div class="agenda-day-num">${dNum}</div>
+              </div>
+              ${eventosHtml}
+            </div>
+          `;
+        }).join('')}</div>`;
+      } else {
+        // VISÃO DO DIA POR TÉCNICO (Colunas separadas por técnico para organizar rotas)
+        const dISO = agendaDataRefISO;
+        const dt = new Date(dISO + 'T12:00:00');
+        if (labelEl) labelEl.textContent = `${diasSemanaNome[dt.getDay()]}, ${formatarDataBR(dISO)} ${dISO === hojeISO ? '(HOJE)' : ''}`;
+
+        let tecnicosExibir = obterListaTecnicos().filter(t => t.ativo !== false);
+        if (!isGerente) {
+          tecnicosExibir = tecnicosExibir.filter(t => t.usuario === tecnicoLogado.usuario);
+        } else if (filtroTec !== 'todos') {
+          tecnicosExibir = tecnicosExibir.filter(t => t.usuario === filtroTec);
+        }
+
+        container.innerHTML = `<div class="agenda-tech-grid">${tecnicosExibir.map(tec => {
+          const minhas = todasOS
+            .filter(o => o.tecnicoId === tec.usuario && o.dataAgendada === dISO)
+            .sort((a, b) => String(a.horaAgendada).localeCompare(String(b.horaAgendada)));
+
+          const cards = minhas.length === 0
+            ? `<div style="font-size:0.8rem;color:#94a3b8;text-align:center;padding:22px 10px;background:#f8fafc;border-radius:8px;border:1px dashed #cbd5e1;">Sem atendimentos agendados para este dia</div>`
+            : minhas.map(o => {
+                const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.endereco || '')}`;
+                const tel = (o.telefone || '').replace(/\D/g, '');
+                const waUrl = tel.length >= 10 ? `https://wa.me/55${tel}` : '#';
+                return `
+                  <div class="agenda-event-pill st-${o.status}" style="padding:10px 12px;gap:5px;">
+                    <div class="agenda-ev-time">
+                      <span style="font-size:0.82rem;">🕐 ${o.horaAgendada} • ${o.id}</span>
+                      <span>${o.status === 'finalizado' ? '✅ Concluída' : o.status === 'andamento' ? '🔧 Em Andam.' : '⏳ Aberta'}</span>
+                    </div>
+                    <div class="agenda-ev-cli" style="font-size:0.9rem;">${o.cliente}</div>
+                    <div class="agenda-ev-sub">❄️ ${o.marca || ''} ${o.btu || ''} — ${o.tipoServ || ''}</div>
+                    <div class="agenda-ev-sub">📍 ${o.endereco || 'Endereço não informado'}</div>
+                    <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;">
+                      <a href="${mapUrl}" target="_blank" class="crm-action-btn" style="padding:4px 8px;font-size:0.72rem;min-height:auto;">🗺️ Rota</a>
+                      ${tel.length >= 10 ? `<a href="${waUrl}" target="_blank" class="crm-wa-btn" style="margin-left:0;">💬 WhatsApp</a>` : ''}
+                      ${isGerente ? `<button class="crm-action-btn" style="padding:4px 8px;font-size:0.72rem;min-height:auto;" onclick="reagendarOSRapido('${o.id}')">📅 Reagendar</button>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('');
+
+          return `
+            <div class="agenda-tech-col">
+              <div class="agenda-tech-hdr">
+                <div>
+                  <div style="font-weight:800;color:#0b1324;font-size:0.95rem;">${tec.cargo === 'gerente' ? '👑' : '👷'} ${tec.nome}</div>
+                  <div style="font-size:0.74rem;color:#64748b;">${tec.titulo || 'Técnico'}</div>
+                </div>
+                <span class="tab-badge-count">${minhas.length} O.S.</span>
+              </div>
+              ${cards}
+            </div>
+          `;
+        }).join('')}</div>`;
+      }
+    }

@@ -1,7 +1,8 @@
 /**
  * KLIMATEK — Build & Verificação de Integridade (Zero Dependências)
- * Monta index.html a partir de src/index.template.html + src/partials/*.html
- * e valida a sintaxe de js/app.js, worker.js e IDs críticos antes do deploy.
+ * 1) Monta index.html a partir de src/index.template.html + src/partials/*.html
+ * 2) Monta js/app.js a partir dos módulos ordenados em src/js/*.js
+ * 3) Valida sintaxe de js/app.js, worker.js e IDs críticos antes do deploy.
  */
 const fs = require('fs');
 const path = require('path');
@@ -9,7 +10,9 @@ const { execFileSync } = require('child_process');
 
 const ROOT = __dirname;
 const TEMPLATE_PATH = path.join(ROOT, 'src', 'index.template.html');
-const OUTPUT_PATH = path.join(ROOT, 'index.html');
+const OUTPUT_HTML_PATH = path.join(ROOT, 'index.html');
+const SRC_JS_DIR = path.join(ROOT, 'src', 'js');
+const OUTPUT_JS_PATH = path.join(ROOT, 'js', 'app.js');
 
 function buildHtml() {
   if (!fs.existsSync(TEMPLATE_PATH)) {
@@ -27,7 +30,6 @@ function buildHtml() {
     return fs.readFileSync(fullPath, 'utf8');
   });
 
-  // Verificação de IDs críticos do ERP e Portais
   const criticalIds = [
     'modal-login',
     'modal-portal',
@@ -46,8 +48,28 @@ function buildHtml() {
     throw new Error(`IDs críticos ausentes no HTML montado: ${missing.join(', ')}`);
   }
 
-  fs.writeFileSync(OUTPUT_PATH, html, 'utf8');
-  console.log(`✅ index.html montado com sucesso (${includedCount} módulos em src/partials/, ${html.length} bytes).`);
+  fs.writeFileSync(OUTPUT_HTML_PATH, html, 'utf8');
+  console.log(`✅ index.html montado (${includedCount} módulos em src/partials/, ${html.length} bytes).`);
+}
+
+function buildJs() {
+  if (!fs.existsSync(SRC_JS_DIR)) {
+    throw new Error(`Diretório não encontrado: ${SRC_JS_DIR}`);
+  }
+  const files = fs.readdirSync(SRC_JS_DIR)
+    .filter(f => f.endsWith('.js'))
+    .sort((a, b) => a.localeCompare(b));
+
+  if (files.length === 0) {
+    throw new Error('Nenhum módulo .js encontrado em src/js/');
+  }
+
+  const contents = files.map(f => fs.readFileSync(path.join(SRC_JS_DIR, f), 'utf8'));
+  const eol = contents[0].includes('\r\n') ? '\r\n' : '\n';
+  const merged = contents.join(eol);
+
+  fs.writeFileSync(OUTPUT_JS_PATH, merged, 'utf8');
+  console.log(`✅ js/app.js montado (${files.length} módulos em src/js/, ${merged.length} bytes).`);
 }
 
 function checkJsSyntax(relFile) {
@@ -60,6 +82,7 @@ function checkJsSyntax(relFile) {
 try {
   const t0 = Date.now();
   buildHtml();
+  buildJs();
   checkJsSyntax('js/app.js');
   checkJsSyntax('worker.js');
   console.log(`🚀 Build KLIMATEK validado em ${Date.now() - t0} ms.`);

@@ -1,0 +1,930 @@
+    /* ============ PARTICLE / SNOW CANVAS ============ */
+    (function () {
+      const canvas = document.getElementById('hero-canvas');
+      const ctx = canvas.getContext('2d');
+      let W, H, particles = [];
+      const COUNT = 90;
+
+      function resize() {
+        W = canvas.width  = canvas.offsetWidth;
+        H = canvas.height = canvas.offsetHeight;
+      }
+
+      class Particle {
+        constructor() { this.reset(true); }
+        reset(initial = false) {
+          this.x    = Math.random() * W;
+          this.y    = initial ? Math.random() * H : -10;
+          this.r    = Math.random() * 2.5 + 0.5;
+          this.vy   = Math.random() * 0.5 + 0.2;
+          this.vx   = (Math.random() - 0.5) * 0.3;
+          this.alpha= Math.random() * 0.5 + 0.1;
+          this.twinkle = Math.random() * Math.PI * 2;
+        }
+        update() {
+          this.twinkle += 0.03;
+          this.y += this.vy;
+          this.x += this.vx;
+          if (this.y > H + 10) this.reset();
+        }
+        draw() {
+          ctx.save();
+          ctx.globalAlpha = this.alpha * (0.7 + 0.3 * Math.sin(this.twinkle));
+          ctx.fillStyle = '#38bdf8';
+          ctx.shadowBlur = 6;
+          ctx.shadowColor = '#0ea5e9';
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function init() {
+        resize();
+        particles = Array.from({ length: COUNT }, () => new Particle());
+        window.addEventListener('resize', resize);
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, W, H);
+        particles.forEach(p => { p.update(); p.draw(); });
+        requestAnimationFrame(loop);
+      }
+
+      init();
+      loop();
+    })();
+
+    /* ============ INTERSECTION OBSERVER (reveal) ============ */
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    reveals.forEach(el => observer.observe(el));
+
+    /* ============ COUNTER ANIMATION ============ */
+    function animateCounter(el, target, suffix = '') {
+      const duration = 2000;
+      const start = performance.now();
+      function step(now) {
+        const progress = Math.min((now - start) / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 4);
+        el.textContent = Math.round(ease * target) + suffix;
+        if (progress < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    const counterObserver = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          const el = e.target;
+          const target = parseInt(el.dataset.target, 10);
+          const suffix = el.id === 'stat1' ? '+' : el.id === 'stat3' ? '%' : '';
+          animateCounter(el, target, suffix);
+          counterObserver.unobserve(el);
+        }
+      });
+    }, { threshold: 0.5 });
+
+    ['stat1', 'stat2', 'stat3'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) counterObserver.observe(el);
+    });
+
+    /* ============ NAV: STICKY SCROLL STYLE ============ */
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) {
+        navbar.style.background = 'rgba(11,19,36,0.97)';
+        navbar.style.boxShadow  = '0 8px 28px rgba(11,19,36,0.4)';
+      } else {
+        navbar.style.background = '#0b1324';
+        navbar.style.boxShadow  = '';
+      }
+    });
+
+    /* ============ HAMBURGER MENU ============ */
+    const hamburger  = document.getElementById('hamburger');
+    const navMobile  = document.getElementById('nav-mobile');
+    hamburger.addEventListener('click', () => {
+      hamburger.classList.toggle('open');
+      navMobile.classList.toggle('open');
+    });
+
+    // Close mobile menu on link click
+    navMobile.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        hamburger.classList.remove('open');
+        navMobile.classList.remove('open');
+      });
+    });
+
+    /* ============ SMOOTH SCROLL FOR NAV LINKS ============ */
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          e.preventDefault();
+          const offset = document.querySelector('.nav').offsetHeight + 16;
+          const top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+          window.scrollTo({ top, behavior: 'smooth' });
+        }
+      });
+    });
+
+    /* ============ CONTACT FORM (INTEGRADO AO CRM) ============ */
+    document.getElementById('contact-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const nome = sanitizarTexto(document.getElementById('nome').value, 100);
+      const email = sanitizarTexto(document.getElementById('email').value, 120);
+      const telefone = sanitizarTexto(document.getElementById('telefone').value, 30);
+      const servico = sanitizarTexto(document.getElementById('servico') ? document.getElementById('servico').value : '', 80);
+      const mensagem = sanitizarTexto(document.getElementById('mensagem') ? document.getElementById('mensagem').value : '', 500);
+
+      if (!nome || !email || !telefone) {
+        alert('Por favor, preencha os campos obrigatórios: Nome, Telefone e E-mail.');
+        return;
+      }
+
+      // Sincroniza automaticamente como novo LEAD no CRM Klimatek
+      try {
+        const listaCRM = (typeof obterListaCRM === 'function') ? obterListaCRM() : [];
+        const telLimpo = telefone.replace(/\D/g, '');
+        const jaExiste = listaCRM.find(c => (telLimpo && (c.telefone || '').replace(/\D/g, '') === telLimpo) || c.nome.toLowerCase() === nome.toLowerCase());
+        if (!jaExiste) {
+          const novoLead = {
+            id: 'CRM-LEAD-' + Date.now(),
+            nome: nome,
+            tipoPessoa: 'PF',
+            telefone: telefone,
+            email: email,
+            endereco: '',
+            statusFunil: 'lead',
+            aparelhos: servico || 'Interesse via Site',
+            valorPotencial: 'A avaliar',
+            origem: 'Formulário do Site',
+            dataCadastro: new Date().toISOString().split('T')[0],
+            obs: mensagem ? `Mensagem enviada pelo site: "${mensagem}"` : 'Lead cadastrado via formulário de contato do site.',
+            osHistorico: [],
+            pubCiclo: 30,
+            pubProximaData: (typeof somarDiasISO === 'function') ? somarDiasISO(obterHojeISO(), 30) : '',
+            pubUltimaData: '',
+            pubHistorico: []
+          };
+          listaCRM.unshift(novoLead);
+          salvarListaCRM(listaCRM);
+          if (typeof atualizarBadgeCRM === 'function') atualizarBadgeCRM();
+      if (typeof atualizarBadgeFinanceiro === 'function') atualizarBadgeFinanceiro();
+        }
+      } catch (errCRM) {
+        console.warn('Erro ao registrar lead no CRM:', errCRM);
+      }
+
+      // Feedback visual ao cliente
+      this.style.display = 'none';
+      document.getElementById('form-success').classList.add('show');
+    });
+
+    /* ============ PHONE MASK ============ */
+    document.getElementById('telefone').addEventListener('input', function () {
+      let v = this.value.replace(/\D/g, '').slice(0, 11);
+      if (v.length > 10) {
+        v = v.replace(/^(\d{2})(\d{5})(\d{4}).*/, '($1) $2-$3');
+      } else if (v.length > 6) {
+        v = v.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');
+      } else if (v.length > 2) {
+        v = v.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+      } else if (v.length > 0) {
+        v = v.replace(/^(\d{0,2})/, '($1');
+      }
+      this.value = v;
+    });
+
+    /* ============================================================
+       SISTEMA OPERACIONAL KLIMATEK — GESTÃO DE O.S. & TÉCNICOS
+    ============================================================ */
+
+    /* ============================================================
+       SEGURANÇA REAL: HASH SHA-256, ANTI-XSS & BLOQUEIO FORÇA BRUTA
+    ============================================================ */
+    const AUTH_SALT = 'KLIMATEK-PRO-2026::';
+    const LOGIN_MAX_TENTATIVAS = 5;
+    const LOGIN_BLOQUEIO_MS    = 120000; // 2 minutos
+
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function sanitizarTexto(str, maxLen = 400) {
+      return String(str ?? '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/javascript:/gi, '')
+        .trim()
+        .slice(0, maxLen);
+    }
+
+    // Fallback SHA-256 puro em JS (para funcionar mesmo fora de HTTPS/localhost)
+    function sha256Sync(ascii) {
+      const rightRotate = (v, a) => (v >>> a) | (v << (32 - a));
+      const maxWord = Math.pow(2, 32);
+      let result = '';
+      const words = [], asciiBitLength = ascii.length * 8;
+      const hash = [], k = [];
+      let primeCounter = 0, isComposite = {};
+      for (let cand = 2; primeCounter < 64; cand++) {
+        if (!isComposite[cand]) {
+          for (let i = 0; i < 313; i += cand) isComposite[i] = cand;
+          hash[primeCounter] = (Math.pow(cand, 0.5) * maxWord) | 0;
+          k[primeCounter++]  = (Math.pow(cand, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += '\x80';
+      while ((ascii.length % 64) - 56) ascii += '\x00';
+      for (let i = 0; i < ascii.length; i++) {
+        const j = ascii.charCodeAt(i);
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words.length] = ((asciiBitLength / maxWord) | 0);
+      words[words.length] = (asciiBitLength);
+      for (let j = 0; j < words.length;) {
+        const w = words.slice(j, j += 16);
+        const oldHash = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 = hash[7]
+            + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+            + ((e & hash[5]) ^ ((~e) & hash[6]))
+            + k[i]
+            + (w[i] = (i < 16) ? w[i] : (
+                w[i - 16]
+                + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                + w[i - 7]
+                + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+              ) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+            + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((temp1 + temp2) | 0);
+          hash[4] = (hash[4] + temp1) | 0;
+          hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += ((b < 16) ? 0 : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    async function gerarHashSenha(senhaPlana) {
+      const texto = AUTH_SALT + String(senhaPlana || '');
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          const bytes = new TextEncoder().encode(texto);
+          const buf = await window.crypto.subtle.digest('SHA-256', bytes);
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (e) {}
+      return sha256Sync(unescape(encodeURIComponent(texto)));
+    }
+
+    /* ============================================================
+       PADRONIZAÇÃO DO WHATSAPP OFICIAL KLIMATEK (+55 11 99869-5746)
+       Somente a Gerência (+55 11 99869-5746) envia WhatsApp direto ao cliente.
+       Técnicos acionam exclusivamente a Central KLIMATEK (+55 11 99869-5746).
+    ============================================================ */
+    const KLIMATEK_WA_NUM_OFICIAL = '5511998695746';
+    const KLIMATEK_WA_FORMATADO   = '+55 11 99869-5746';
+    const KLIMATEK_WA_CONTADOR    = '5511994500277';
+
+    function usuarioPodeEnviarWhatsAppCliente() {
+      return !!(typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.cargo === 'gerente');
+    }
+
+    function normalizarTelWhatsAppBR(tel) {
+      let d = String(tel || '').replace(/\D/g, '');
+      if (d.length < 10) return '';
+      if (!d.startsWith('55')) d = '55' + d;
+      return d;
+    }
+
+    function padronizarMensagemWhatsApp(msg) {
+      const txt = String(msg || '').trim();
+      if (!txt) return '';
+      if (txt.includes('99869-5746')) return txt;
+      return `${txt}\n\n—\n*KLIMATEK Climatização & Sistemas HVAC*\n📲 Canal Oficial: ${KLIMATEK_WA_FORMATADO}\n🌐 https://klimatek.com.br`;
+    }
+
+    function montarUrlWhatsAppPadrao(telDestino, msg, opcoes = {}) {
+      const somenteCentral = !!opcoes.somenteCentral || !usuarioPodeEnviarWhatsAppCliente();
+      if (somenteCentral) {
+        const nomeTec = (typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : 'Equipe KLIMATEK';
+        const textoCentral = opcoes.mensagemCentral
+          ? String(opcoes.mensagemCentral)
+          : `Olá Central KLIMATEK (${KLIMATEK_WA_FORMATADO})! ❄️\nSolicitação enviada por *${nomeTec}* para encaminhamento oficial ao cliente:\n\n${msg}`;
+        return `https://wa.me/${KLIMATEK_WA_NUM_OFICIAL}?text=${encodeURIComponent(textoCentral)}`;
+      }
+      const telNorm = normalizarTelWhatsAppBR(telDestino);
+      const msgPadrao = padronizarMensagemWhatsApp(msg);
+      return telNorm
+        ? `https://wa.me/${telNorm}?text=${encodeURIComponent(msgPadrao)}`
+        : `https://api.whatsapp.com/send?text=${encodeURIComponent(msgPadrao)}`;
+    }
+
+    function abrirWhatsAppOficialCliente(telDestino, msg, contexto = '') {
+      if (!usuarioPodeEnviarWhatsAppCliente()) {
+        alert(`🔒 Canal Oficial KLIMATEK\n\nO envio de WhatsApp para clientes é exclusivo do número oficial ${KLIMATEK_WA_FORMATADO} (Gerência).\n\nVamos abrir a conversa com a Central KLIMATEK para você encaminhar esta mensagem.`);
+        const urlCentral = montarUrlWhatsAppPadrao(KLIMATEK_WA_NUM_OFICIAL, msg, { somenteCentral: true });
+        window.open(urlCentral, '_blank', 'noopener');
+        return;
+      }
+      if (typeof registrarAuditoria === 'function' && contexto) {
+        registrarAuditoria('WHATSAPP_OFICIAL', `${contexto} (via ${KLIMATEK_WA_FORMATADO})`);
+      }
+      const url = montarUrlWhatsAppPadrao(telDestino, msg);
+      window.open(url, '_blank', 'noopener');
+    }
+
+    // Equipe técnica padrão (APENAS HASH SHA-256 — ZERO SENHAS EM TEXTO PURO — CONTA ADMIN REMOVIDA)
+    const TECNICOS_PADRAO = [
+      { usuario: 'rhaony',   senhaHash: '155d21f40886e243564a634dfc46fd3aff459f623a06db89bd8f0bd2ef1289bb', nome: 'Rhaony',          cargo: 'gerente', titulo: 'Gerente Geral',         crea: 'CREA-SP Autorizado', telefone: '(11) 99869-5746', ativo: true },
+      { usuario: 'tecnico1', senhaHash: '3835a906e0f5b9ebeefdaf862a6097102f1bb2028fc4eecb0b0c95347b139c45', nome: 'Carlos Oliveira', cargo: 'tecnico', titulo: 'Técnico de Instalação', crea: 'NR-10 / NR-35',      telefone: '(11) 98888-1111', ativo: true },
+      { usuario: 'tecnico2', senhaHash: 'a6784c4f33dcf27c8c5064dea9f3cd4885cf32bdf3403ac6a29268af30337664', nome: 'Ana Ferreira',    cargo: 'tecnico', titulo: 'Técnica de Manutenção', crea: 'CREA-SP 506912/D',   telefone: '(11) 98888-2222', ativo: true }
+    ];
+
+    function obterListaTecnicos() {
+      if (!localStorage.getItem('klimatek_tecnicos_db')) {
+        localStorage.setItem('klimatek_tecnicos_db', JSON.stringify(TECNICOS_PADRAO));
+      }
+      try {
+        const lista = JSON.parse(localStorage.getItem('klimatek_tecnicos_db') || '[]');
+        if (!Array.isArray(lista) || lista.length === 0) return TECNICOS_PADRAO;
+        // Migração automática de segurança: converte senhas legadas em texto puro para SHA-256
+        let migrou = false;
+        lista.forEach(t => {
+          if (t.senha && !t.senhaHash) {
+            t.senhaHash = sha256Sync(unescape(encodeURIComponent(AUTH_SALT + t.senha)));
+            delete t.senha;
+            migrou = true;
+          } else if (t.senha) {
+            delete t.senha;
+            migrou = true;
+          }
+        });
+        if (migrou) localStorage.setItem('klimatek_tecnicos_db', JSON.stringify(lista));
+        // Blindagem: remove conta genérica 'admin' de teste caso ainda exista no localStorage antigo
+        const semAdmin = lista.filter(t => String(t.usuario || '').toLowerCase() !== 'admin');
+        if (semAdmin.length !== lista.length) {
+          localStorage.setItem('klimatek_tecnicos_db', JSON.stringify(semAdmin));
+          return semAdmin;
+        }
+        return lista;
+      } catch (e) {
+        return TECNICOS_PADRAO;
+      }
+    }
+
+    function salvarListaTecnicos(lista) {
+      localStorage.setItem('klimatek_tecnicos_db', JSON.stringify(lista));
+      sincronizarSelectsTecnicos();
+      if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_tecnicos_db', lista);
+    }
+
+    function sincronizarSelectsTecnicos() {
+      const lista = obterListaTecnicos();
+      const ativos = lista.filter(t => t.ativo !== false);
+
+      const selCad = document.getElementById('cad-tecnico');
+      if (selCad) {
+        const valAtual = selCad.value;
+        selCad.innerHTML = ativos.map(t =>
+          `<option value="${t.usuario}">${t.nome} (${t.cargo === 'gerente' ? t.titulo : 'Técnico'})</option>`
+        ).join('');
+        if (valAtual && ativos.some(t => t.usuario === valAtual)) selCad.value = valAtual;
+      }
+
+      const selFlt = document.getElementById('os-filtro-tecnico');
+      if (selFlt) {
+        const valFlt = selFlt.value || 'todos';
+        selFlt.innerHTML = '<option value="todos">Todos os Técnicos</option>' +
+          lista.map(t => `<option value="${t.usuario}">${t.nome}</option>`).join('');
+        selFlt.value = valFlt;
+      }
+
+      const selAg = document.getElementById('agenda-filtro-tecnico');
+      if (selAg) {
+        const valAg = selAg.value || 'todos';
+        selAg.innerHTML = '<option value="todos">Todos os Técnicos</option>' +
+          lista.map(t => `<option value="${t.usuario}">${t.nome}</option>`).join('');
+        selAg.value = valAg;
+      }
+    }
+
+    let tecnicoLogado = null;
+    let filtroStatusOSAtual = 'todos';
+    let modoCampoOSAtivo = false;
+
+    function alternarModoCampoOS() {
+      modoCampoOSAtivo = false;
+      renderizarQuadroOS();
+    }
+
+    // Banco de O.S. inicial
+    function inicializarBancoOS() {
+      if (localStorage.getItem('klimatek_modo_producao') === 'true') return;
+      if (!localStorage.getItem('klimatek_os_db')) {
+        const hojeFmt = new Date().toISOString().split('T')[0];
+        const dadosIniciais = [
+          {
+            id: 'OS-2024-101',
+            cliente: 'Roberto Mendes',
+            cpf: '123.456.789-00',
+            telefone: '(11) 98765-4321',
+            email: 'roberto.mendes@email.com',
+            endereco: 'Rua Oscar Freire, 1200, Apto 82 - Cerqueira César, São Paulo - SP',
+            marca: 'Daikin',
+            modelo: 'FTKM35',
+            btu: '12.000 BTU',
+            tipoEq: 'Split Hi-Wall',
+            tipoServ: 'Instalação de Ar Condicionado',
+            desc: 'Instalação completa de Split Daikin Inverter novo na suíte principal. Tubulação de cobre embutida pronta.',
+            tecnicoId: 'tecnico1',
+            tecnicoNome: 'Carlos Oliveira',
+            prioridade: 'normal',
+            dataAgendada: hojeFmt,
+            status: 'aberto',
+            dataCriacao: new Date().toLocaleString('pt-BR')
+          },
+          {
+            id: 'OS-2024-102',
+            cliente: 'Dra. Camila Prado',
+            cpf: '234.567.890-11',
+            telefone: '(11) 99123-8877',
+            email: 'camila.prado@clinica.com.br',
+            endereco: 'Av. Brigadeiro Faria Lima, 3500, Sala 1402 - Itaim Bibi, São Paulo - SP',
+            marca: 'LG',
+            modelo: 'Dual Inverter Voice',
+            btu: '24.000 BTU',
+            tipoEq: 'Cassete',
+            tipoServ: 'Manutenção Corretiva / Reparo',
+            desc: 'Equipamento do consultório médico não está gelando e apresenta gotejamento na bandeja de condensado.',
+            tecnicoId: 'rhaony',
+            tecnicoNome: 'Rhaony (Gerente Geral)',
+            prioridade: 'alta',
+            dataAgendada: hojeFmt,
+            status: 'andamento',
+            dataCriacao: new Date().toLocaleString('pt-BR')
+          },
+          {
+            id: 'OS-2024-103',
+            cliente: 'Nexus Tech Brasil',
+            cpf: '12.345.678/0001-90',
+            telefone: '(11) 97654-1122',
+            email: 'facilities@nexustech.com',
+            endereco: 'Av. Paulista, 1000, 10º Andar - Bela Vista, São Paulo - SP',
+            marca: 'Midea',
+            modelo: 'V6 VRF System',
+            btu: '60.000 BTU',
+            tipoEq: 'Central (VRF/VRV)',
+            tipoServ: 'Higienização e Limpeza',
+            desc: 'Higienização completa dos dutos e serpentinas do CPD e sala de servidores com aplicação de bactericida.',
+            tecnicoId: 'tecnico2',
+            tecnicoNome: 'Ana Ferreira',
+            prioridade: 'urgente',
+            dataAgendada: hojeFmt,
+            status: 'finalizado',
+            laudoNum: 'KTK-2024-892110',
+            dataCriacao: new Date().toLocaleString('pt-BR')
+          },
+          {
+            id: 'OS-2024-104',
+            cliente: 'Marcos Vinicius Silva',
+            cpf: '345.678.901-22',
+            telefone: '(11) 98234-9900',
+            email: 'marcos.v@gmail.com',
+            endereco: 'Rua dos Pinheiros, 450, Casa 2 - Pinheiros, São Paulo - SP',
+            marca: 'Fujitsu',
+            modelo: 'Airstage Inverter',
+            btu: '18.000 BTU',
+            tipoEq: 'Split Hi-Wall',
+            tipoServ: 'Recarga de Gás Refrigerante',
+            desc: 'Ar parou de refrigerar repentinamente após queda de energia. Possível micro vazamento na porca flange.',
+            tecnicoId: 'rhaony',
+            tecnicoNome: 'Rhaony (Gerente Geral)',
+            prioridade: 'urgente',
+            dataAgendada: hojeFmt,
+            status: 'aberto',
+            dataCriacao: new Date().toLocaleString('pt-BR')
+          }
+        ];
+        localStorage.setItem('klimatek_os_db', JSON.stringify(dadosIniciais));
+      }
+
+      // Garante exemplos reais na Escalação (Hoje + Próximos dias) para visualização imediata em modo demonstração
+      if (!localStorage.getItem('klimatek_demo_escalacao_v1')) {
+        try {
+          const listaAtual = JSON.parse(localStorage.getItem('klimatek_os_db') || '[]');
+          const hojeISO = obterHojeISO();
+          const amanhaISO = somarDiasISO(hojeISO, 1);
+          const depoisAmanhaISO = somarDiasISO(hojeISO, 2);
+          const demosEsc = [
+            {
+              id: 'OS-2026-801',
+              cliente: 'Fernanda Costa (Residencial Jardins)',
+              cpf: '321.654.987-00',
+              telefone: '(11) 98812-3456',
+              email: 'fernanda.costa@email.com',
+              endereco: 'Alameda Lorena, 1420, Apto 114 - Jardins, São Paulo - SP',
+              marca: 'Daikin',
+              modelo: 'EcoSwing Smart R-32',
+              btu: '18.000 BTU',
+              tipoEq: 'Split Hi-Wall',
+              tipoServ: 'Instalação de Ar Condicionado',
+              desc: 'Instalação completa de Split Inverter 18.000 BTU na sala de estar com infraestrutura pronta, teste de vácuo e estanqueidade.',
+              tecnicoId: 'tecnico1',
+              tecnicoNome: 'Carlos Oliveira',
+              prioridade: 'alta',
+              dataAgendada: hojeISO,
+              horaAgendada: '10:30',
+              status: 'aberto',
+              dataCriacao: new Date().toLocaleString('pt-BR')
+            },
+            {
+              id: 'OS-2026-802',
+              cliente: 'Clínica Vida & Saúde',
+              cpf: '45.678.912/0001-34',
+              telefone: '(11) 97455-2211',
+              email: 'adm@clinicavidaesaude.com.br',
+              endereco: 'Av. Paulista, 1842, Conj. 95 - Bela Vista, São Paulo - SP',
+              marca: 'LG',
+              modelo: 'Cassete 4 Vias Inverter',
+              btu: '36.000 BTU',
+              tipoEq: 'Cassete',
+              tipoServ: 'Sistemas HVAC (Climatização, Ventilação e Exaustão)',
+              desc: 'Manutenção preventiva PMOC mensal com limpeza química das serpentinas, conferência da renovação de ar e emissão de laudo ANVISA.',
+              tecnicoId: 'tecnico2',
+              tecnicoNome: 'Ana Ferreira',
+              prioridade: 'normal',
+              dataAgendada: amanhaISO,
+              horaAgendada: '09:00',
+              status: 'aberto',
+              dataCriacao: new Date().toLocaleString('pt-BR')
+            },
+            {
+              id: 'OS-2026-803',
+              cliente: 'Paulista Corporate Tower',
+              cpf: '22.333.444/0001-55',
+              telefone: '(11) 96321-7788',
+              email: 'manutencao@paulistacorporate.com.br',
+              endereco: 'Av. Brigadeiro Faria Lima, 2277, 8º Andar - Jardim Paulistano, São Paulo - SP',
+              marca: 'Midea',
+              modelo: 'VRF V8 Series',
+              btu: '48.000 BTU',
+              tipoEq: 'Central (VRF/VRV)',
+              tipoServ: 'Manutenção Corretiva / Reparo',
+              desc: 'Diagnóstico de erro de comunicação na evaporadora da sala de reuniões e balanceamento de pressão do sistema VRF.',
+              tecnicoId: 'tecnico1',
+              tecnicoNome: 'Carlos Oliveira',
+              prioridade: 'urgente',
+              dataAgendada: depoisAmanhaISO,
+              horaAgendada: '14:00',
+              status: 'aberto',
+              dataCriacao: new Date().toLocaleString('pt-BR')
+            }
+          ];
+          demosEsc.forEach(d => {
+            if (!listaAtual.some(o => o.id === d.id)) listaAtual.unshift(d);
+          });
+          localStorage.setItem('klimatek_os_db', JSON.stringify(listaAtual));
+          localStorage.setItem('klimatek_demo_escalacao_v1', 'true');
+        } catch (e) {}
+      }
+    }
+
+    function obterListaOS() {
+      inicializarBancoOS();
+      try {
+        return JSON.parse(localStorage.getItem('klimatek_os_db') || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function salvarListaOS(lista) {
+      localStorage.setItem('klimatek_os_db', JSON.stringify(lista));
+      if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_os_db', lista);
+    }
+
+    function alternarMenuPortalMobile() {
+      const drw = document.getElementById('portal-sidebar-drawer');
+      const bg  = document.getElementById('portal-drawer-backdrop');
+      if (!drw) return;
+      const abrir = !drw.classList.contains('drawer-open');
+      drw.classList.toggle('drawer-open', abrir);
+      if (bg) bg.classList.toggle('open', abrir);
+    }
+
+    function fecharMenuPortalMobile() {
+      document.getElementById('portal-sidebar-drawer')?.classList.remove('drawer-open');
+      document.getElementById('portal-drawer-backdrop')?.classList.remove('open');
+    }
+
+    let laudoOSVinculadaAtual = '';
+    let laudoEmRevisaoCentralNum = '';
+
+    /* ================= NAVEGAÇÃO DE ABAS ================= */
+    function trocarAbaPortal(aba) {
+      if (aba === 'crm' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente')) {
+        alert('🔒 O módulo CRM & Clientes é exclusivo da Gerência. Para cadastrar um novo cliente ou possível cliente, use o botão "Indicar Novo Cliente".');
+        return;
+      }
+      if (aba === 'laudo' && (!tecnicoLogado || (tecnicoLogado.cargo !== 'gerente' && !laudoOSVinculadaAtual))) {
+        alert('🔒 Para preencher o Laudo, abra a O.S. que você está executando em andamento e clique em "Preencher Laudo da O.S.".');
+        return;
+      }
+      if (aba !== 'laudo') {
+        laudoOSVinculadaAtual = '';
+        laudoEmRevisaoCentralNum = '';
+        const tabLaudoEl = document.getElementById('tab-content-laudo');
+        if (tabLaudoEl) {
+          tabLaudoEl.classList.remove('modo-tecnico', 'modo-os-vinculada');
+        }
+      }
+      if (aba === 'bot-tecnico' && (!tecnicoLogado || tecnicoLogado.cargo === 'gerente')) {
+        alert('🔒 O Assistente IA de Campo é exclusivo para os Técnicos.');
+        return;
+      }
+      if (aba === 'bot-gerencia' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente')) {
+        alert('🔒 A IA Executiva 360° é exclusiva da Gerência.');
+        return;
+      }
+      fecharMenuPortalMobile();
+      const nomesAbas = {
+        'os': 'Ordens de Serviço',
+        'nova-os': 'Nova O.S.',
+        'escalacao': 'Escalação',
+        'agenda': 'Agenda',
+        'laudo': 'Laudo PMOC',
+        'bot-tecnico': 'Assistente IA',
+        'crm': 'CRM & Clientes',
+        'contratos': 'Contratos PMOC',
+        'estoque': 'Estoque',
+        'financeiro': 'Financeiro & Orç.',
+        'dashboard': 'Dashboard',
+        'bot-gerencia': 'IA Gerencial 360°',
+        'equipe': 'Equipe & Nuvem'
+      };
+      const titMob = document.getElementById('portal-mobile-aba-atual');
+      if (titMob) titMob.textContent = nomesAbas[aba] || 'KLIMATEK ERP';
+      document.querySelectorAll('.portal-tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.portal-tab-content').forEach(c => c.classList.remove('active'));
+
+      const btn = document.getElementById('tab-btn-' + aba);
+      const content = document.getElementById('tab-content-' + aba);
+      if (btn) btn.classList.add('active');
+      if (content) content.classList.add('active');
+
+      if (aba === 'os') {
+        renderizarQuadroOS();
+      } else if (aba === 'escalacao') {
+        renderizarEscalacaoTecnicos();
+      } else if (aba === 'crm') {
+        renderizarCRM();
+      } else if (aba === 'contratos') {
+        renderizarContratosPMOC();
+      } else if (aba === 'estoque') {
+        renderizarModuloEstoque();
+      } else if (aba === 'financeiro') {
+        renderizarModuloFinanceiro();
+      } else if (aba === 'equipe') {
+        renderizarEquipeEBackup();
+      } else if (aba === 'dashboard') {
+        renderizarDashboardGerencial();
+      } else if (aba === 'agenda') {
+        renderizarAgendaTecnicos();
+      } else if (aba === 'laudo') {
+        if (typeof atualizarProxDataPMOC === 'function' && !document.getElementById('l-pmoc-prox')?.value) atualizarProxDataPMOC();
+        setTimeout(inicializarCanvasAssinatura, 80);
+      } else if (aba === 'bot-tecnico') {
+        if (typeof inicializarBotTecnico === 'function') inicializarBotTecnico();
+      } else if (aba === 'bot-gerencia') {
+        if (typeof inicializarBotGerencia === 'function') inicializarBotGerencia();
+      }
+    }
+
+    /* ================= GESTÃO DE MODAIS ================= */
+    function abrirZoomSelo(src, titulo, desc) {
+      const img = document.getElementById('zoom-selo-img');
+      const tit = document.getElementById('zoom-selo-titulo');
+      const dsc = document.getElementById('zoom-selo-desc');
+      if (img) img.src = src;
+      if (tit) tit.textContent = titulo || 'Selo INTUIX 2026';
+      if (dsc) dsc.textContent = desc || '';
+      abrirModal('modal-zoom-selo');
+    }
+
+    function abrirModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function fecharModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+      if (id === 'modal-aprovar-orcamento-cliente' && window.location.search.includes('orc=')) {
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+      }
+    }
+
+    // Fechar modais ao clicar no overlay escuro
+    document.addEventListener('click', function(e) {
+      if (e.target && e.target.classList.contains('modal-overlay')) {
+        fecharModal(e.target.id);
+      }
+    });
+
+    // Fechar com a tecla ESC
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.active').forEach(m => fecharModal(m.id));
+      }
+    });
+
+    /* ================= LOGIN & ACESSO ================= */
+    function abrirPortalTecnico(e) {
+      if (e) e.preventDefault();
+      document.getElementById('hamburger').classList.remove('open');
+      document.getElementById('nav-mobile').classList.remove('open');
+
+      if (tecnicoLogado) {
+        abrirModal('modal-portal');
+        renderizarQuadroOS();
+      } else {
+        abrirModal('modal-login');
+        setTimeout(() => document.getElementById('login-user').focus(), 300);
+      }
+    }
+
+    function obterEstadoBloqueioLogin() {
+      try { return JSON.parse(localStorage.getItem('klimatek_login_lock') || '{"tentativas":0,"bloqueadoAte":0}'); }
+      catch (e) { return { tentativas: 0, bloqueadoAte: 0 }; }
+    }
+
+    function completarSessaoAutenticada(encontrado) {
+      tecnicoLogado = encontrado;
+      const erro = document.getElementById('login-error');
+      if (erro) erro.classList.remove('show');
+      const inpP = document.getElementById('login-pass');
+      const inpU = document.getElementById('login-user');
+      if (inpP) inpP.value = '';
+      if (inpU) inpU.value = '';
+
+      const isGerente = (encontrado.cargo === 'gerente');
+      const badge = document.getElementById('tech-badge');
+      if (isGerente) {
+        badge.textContent = `👑 ${encontrado.nome} • ${encontrado.titulo}`;
+        badge.style.background = 'rgba(234, 179, 8, 0.15)';
+        badge.style.borderColor = '#eab308';
+        badge.style.color = '#a16207';
+        document.getElementById('tab-btn-nova-os').style.display = 'inline-flex';
+        const btnLaudoG = document.getElementById('tab-btn-laudo');
+        if (btnLaudoG) btnLaudoG.style.display = 'inline-flex';
+        document.getElementById('tab-btn-crm').style.display = 'inline-flex';
+        document.getElementById('tab-btn-indicar-cliente').style.display = 'none';
+        const btnBotTecG = document.getElementById('tab-btn-bot-tecnico');
+        if (btnBotTecG) btnBotTecG.style.display = 'none';
+        document.getElementById('tab-btn-contratos').style.display = 'inline-flex';
+        document.getElementById('tab-btn-estoque').style.display = 'inline-flex';
+        document.getElementById('tab-btn-financeiro').style.display = 'inline-flex';
+        document.getElementById('tab-btn-dashboard').style.display = 'inline-flex';
+        const btnBotGerG = document.getElementById('tab-btn-bot-gerencia');
+        if (btnBotGerG) btnBotGerG.style.display = 'inline-flex';
+        document.getElementById('tab-btn-equipe').style.display = 'inline-flex';
+        const lblDir = document.getElementById('sidebar-lbl-diretoria');
+        if (lblDir) lblDir.style.display = '';
+        const btnAtalhoBkp = document.getElementById('btn-atalho-backup');
+        if (btnAtalhoBkp) btnAtalhoBkp.style.display = 'inline-flex';
+        document.getElementById('box-filtro-tecnico-gerente').style.display = 'flex';
+      } else {
+        badge.textContent = `👷 ${encontrado.nome} • ${encontrado.titulo}`;
+        badge.style.background = 'var(--cyan-dim)';
+        badge.style.borderColor = 'var(--glass-border)';
+        badge.style.color = 'var(--cyan)';
+        document.getElementById('tab-btn-nova-os').style.display = 'none';
+        const btnLaudoT = document.getElementById('tab-btn-laudo');
+        if (btnLaudoT) btnLaudoT.style.display = 'none';
+        document.getElementById('tab-btn-crm').style.display = 'none';
+        document.getElementById('tab-btn-indicar-cliente').style.display = 'inline-flex';
+        const btnBotTecT = document.getElementById('tab-btn-bot-tecnico');
+        if (btnBotTecT) btnBotTecT.style.display = 'inline-flex';
+        if (typeof resetarEstadoBotTecnico === 'function') resetarEstadoBotTecnico();
+        document.getElementById('tab-btn-contratos').style.display = 'none';
+        document.getElementById('tab-btn-estoque').style.display = 'none';
+        document.getElementById('tab-btn-financeiro').style.display = 'none';
+        document.getElementById('tab-btn-dashboard').style.display = 'none';
+        const btnBotGerT = document.getElementById('tab-btn-bot-gerencia');
+        if (btnBotGerT) btnBotGerT.style.display = 'none';
+        document.getElementById('tab-btn-equipe').style.display = 'none';
+        const lblDir = document.getElementById('sidebar-lbl-diretoria');
+        if (lblDir) lblDir.style.display = 'none';
+        const btnAtalhoBkp = document.getElementById('btn-atalho-backup');
+        if (btnAtalhoBkp) btnAtalhoBkp.style.display = 'none';
+        document.getElementById('box-filtro-tecnico-gerente').style.display = 'none';
+      }
+      sincronizarSelectsTecnicos();
+
+      const lTec = document.getElementById('l-tecnico');
+      if (lTec) lTec.value = encontrado.nome;
+
+      if (typeof ativarModoPWAAutorizado === 'function') ativarModoPWAAutorizado(encontrado);
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+      modoCampoOSAtivo = false;
+      if (isGerente) {
+        setTimeout(() => { if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente(); }, 400);
+      } else {
+        setTimeout(() => { if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(true); }, 300);
+      }
+
+      fecharModal('modal-login');
+      if (typeof registrarAuditoria === 'function') registrarAuditoria('LOGIN_OK', `Acesso ao portal (${encontrado.cargo})`);
+      if (typeof iniciarMonitorInatividade === 'function') iniciarMonitorInatividade();
+      trocarAbaPortal('os');
+      renderizarQuadroOS();
+      setTimeout(() => abrirModal('modal-portal'), 100);
+    }
+
+    async function fazerLogin() {
+      const usuario = document.getElementById('login-user').value.trim().toLowerCase();
+      const senha   = document.getElementById('login-pass').value.trim();
+      const erro    = document.getElementById('login-error');
+
+      // Verifica bloqueio por força bruta
+      const lock = obterEstadoBloqueioLogin();
+      const agora = Date.now();
+      if (lock.bloqueadoAte && agora < lock.bloqueadoAte) {
+        const seg = Math.ceil((lock.bloqueadoAte - agora) / 1000);
+        erro.textContent = `🔒 Muitas tentativas incorretas. Aguarde ${seg}s para tentar novamente.`;
+        erro.classList.add('show');
+        return;
+      }
+
+      const hashDigitado = await gerarHashSenha(senha);
+      const encontrado = obterListaTecnicos().find(t =>
+        t.usuario === usuario &&
+        t.senhaHash === hashDigitado &&
+        t.ativo !== false
+      );
+
+      if (encontrado) {
+        localStorage.removeItem('klimatek_login_lock');
+        erro.textContent = 'Usuário ou senha incorretos. Tente novamente.';
+        completarSessaoAutenticada(encontrado);
+      } else {
+        const novasTentativas = (lock.tentativas || 0) + 1;
+        if (novasTentativas >= LOGIN_MAX_TENTATIVAS) {
+          localStorage.setItem('klimatek_login_lock', JSON.stringify({ tentativas: 0, bloqueadoAte: agora + LOGIN_BLOQUEIO_MS }));
+          erro.textContent = `🔒 5 tentativas inválidas. Login bloqueado por 2 minutos por segurança.`;
+        } else {
+          localStorage.setItem('klimatek_login_lock', JSON.stringify({ tentativas: novasTentativas, bloqueadoAte: 0 }));
+          erro.textContent = `Usuário ou senha incorretos (${novasTentativas}/${LOGIN_MAX_TENTATIVAS}).`;
+        }
+        erro.classList.add('show');
+        document.getElementById('login-pass').value = '';
+        document.getElementById('login-pass').focus();
+        const box = document.querySelector('#modal-login .modal-box');
+        if (box) {
+          box.style.animation = 'none';
+          setTimeout(() => { box.style.animation = ''; }, 10);
+        }
+      }
+    }
+
+    function fazerLogout() {
+      tecnicoLogado = null;
+      if (typeof resetarEstadoBotTecnico === 'function') resetarEstadoBotTecnico();
+      if (typeof resetarEstadoBotGerencia === 'function') resetarEstadoBotGerencia();
+      if (typeof desativarModoPWA === 'function') desativarModoPWA();
+      fecharModal('modal-portal');
+    }
