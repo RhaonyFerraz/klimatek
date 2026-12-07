@@ -643,15 +643,22 @@
       document.getElementById('portal-drawer-backdrop')?.classList.remove('open');
     }
 
+    let laudoOSVinculadaAtual = '';
+    let laudoEmRevisaoCentralNum = '';
+
     /* ================= NAVEGAÇÃO DE ABAS ================= */
     function trocarAbaPortal(aba) {
       if (aba === 'crm' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente')) {
         alert('🔒 O módulo CRM & Clientes é exclusivo da Gerência. Para cadastrar um novo cliente ou possível cliente, use o botão "Indicar Novo Cliente".');
         return;
       }
-      if (aba === 'laudo' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente')) {
-        alert('🔒 A aba Laudo PMOC é exclusiva da Gerência.');
+      if (aba === 'laudo' && (!tecnicoLogado || (tecnicoLogado.cargo !== 'gerente' && !laudoOSVinculadaAtual))) {
+        alert('🔒 Para preencher o Laudo, abra a O.S. que você está executando em andamento e clique em "Preencher Laudo da O.S.".');
         return;
+      }
+      if (aba !== 'laudo') {
+        laudoOSVinculadaAtual = '';
+        laudoEmRevisaoCentralNum = '';
       }
       if (aba === 'bot-tecnico' && (!tecnicoLogado || tecnicoLogado.cargo === 'gerente')) {
         alert('🔒 O Assistente IA de Campo é exclusivo para os Técnicos.');
@@ -1252,18 +1259,49 @@
                       🔵 Em Trajeto${os.inicioAtendimentoEm ? ` • ${escHtml(os.inicioAtendimentoEm)}` : ''}
                     </span>
                   `) : ''}
-                  <button class="btn-os-mini btn-os-concluir" onclick="concluirOSComLaudo('${os.id}')">
-                    ✓ Concluir e Emitir Laudo
-                  </button>
+                  ${isGerente ? `
+                    <button class="btn-os-mini btn-os-concluir" onclick="concluirOSComLaudo('${os.id}')">
+                      ✓ Concluir e Emitir Laudo
+                    </button>
+                  ` : (os.laudoStatusCentral === 'pendente' ? `
+                    <button class="btn-os-mini" style="background:#dbeafe;border:1px solid #3b82f6;color:#1d4ed8;" onclick="concluirOSComLaudo('${os.id}')" title="Laudo enviado à Central — clique para ajustar se necessário">
+                      ✅ Laudo Enviado à Central
+                    </button>
+                  ` : `
+                    <button class="btn-os-mini btn-os-concluir" onclick="concluirOSComLaudo('${os.id}')">
+                      📋 Preencher Laudo da O.S.
+                    </button>
+                  `)}
                 ` : ''}
 
-                ${os.status === 'finalizado' ? `
+                ${os.status === 'finalizado' ? (isGerente ? `
                   <button class="btn-os-mini btn-os-verlaudo" onclick="concluirOSComLaudo('${os.id}')">
                     📄 ${os.laudoNum ? '2ª Via do Laudo' : 'Emitir Laudo'}
                   </button>
-                ` : ''}
+                ` : (os.laudoStatusCentral === 'pendente' ? `
+                  <span class="btn-os-mini" style="background:#fef3c7;border:1px solid #f59e0b;color:#92400e;cursor:default;">
+                    ⏳ Laudo na Central
+                  </span>
+                ` : (os.laudoStatusCentral === 'aprovado' ? `
+                  <span class="btn-os-mini" style="background:#dcfce7;border:1px solid #22c55e;color:#166534;cursor:default;">
+                    ✅ Laudo Aprovado
+                  </span>
+                ` : ''))) : ''}
               </div>
             </div>
+            ${isGerente && os.laudoStatusCentral === 'pendente' ? `
+              <div class="os-laudo-central-banner">
+                <span>📋 <strong>Laudo enviado por ${escHtml(os.laudoEnviadoPor || os.tecnico || 'Técnico')}</strong>${os.laudoEnviadoEm ? ` em ${escHtml(os.laudoEnviadoEm)}` : ''} — aguardando sua verificação para envio ao cliente.</span>
+                <button type="button" class="btn-revisar-laudo-central" onclick="revisarLaudoCentralGerente('${os.id}')">
+                  🔍 Revisar &amp; Enviar ao Cliente
+                </button>
+              </div>
+            ` : ''}
+            ${isGerente && os.laudoStatusCentral === 'aprovado' ? `
+              <div class="os-laudo-central-banner aprovado">
+                <span>✅ Laudo <strong>${escHtml(os.laudoNum || '')}</strong> revisado pela Gerência e liberado para envio ao cliente${os.laudoAprovadoEm ? ` (${escHtml(os.laudoAprovadoEm)})` : ''}.</span>
+              </div>
+            ` : ''}
             ${isGerente && osNfExpandido.has(os.id) ? `
               <div class="os-nf-drawer">
                 <div class="os-nf-drawer-top">
@@ -3691,11 +3729,35 @@
       const os = lista.find(o => o.id === osId);
       if (!os) return;
 
+      const isGerente = Boolean(tecnicoLogado && tecnicoLogado.cargo === 'gerente');
+      if (!isGerente) {
+        const ehMinhaOS = (os.tecnicoId === tecnicoLogado?.usuario) || (os.tecnico && tecnicoLogado?.nome && os.tecnico.toLowerCase() === tecnicoLogado.nome.toLowerCase());
+        if (!ehMinhaOS || os.status !== 'andamento') {
+          alert('🔒 Você só pode preencher o laudo da O.S. que está executando em andamento.');
+          return;
+        }
+        laudoOSVinculadaAtual = os.id;
+      } else {
+        laudoOSVinculadaAtual = '';
+      }
+      laudoEmRevisaoCentralNum = '';
+
       // Preencher o formulário de laudo com os dados da O.S.
       document.getElementById('l-cliente').value  = os.cliente || '';
       document.getElementById('l-cpf').value      = os.cpf || '';
-      document.getElementById('l-telefone').value = os.telefone || '';
-      document.getElementById('l-email').value    = os.email || '';
+      const elTel = document.getElementById('l-telefone');
+      if (elTel) {
+        if (isGerente) {
+          elTel.value = os.telefone || '';
+          elTel.dataset.realTel = os.telefone || '';
+          elTel.readOnly = false;
+        } else {
+          elTel.value = 'Central KLIMATEK';
+          elTel.dataset.realTel = os.telefone || '';
+          elTel.readOnly = true;
+        }
+      }
+      document.getElementById('l-email').value    = isGerente ? (os.email || '') : '';
       document.getElementById('l-endereco').value = os.endereco || '';
 
       if (os.marca)  document.getElementById('l-marca').value   = os.marca;
@@ -3704,7 +3766,6 @@
       if (os.tipoEq) document.getElementById('l-tipo-eq').value = os.tipoEq;
 
       if (os.tipoServ) {
-        // Encontrar correspondente no select de laudo
         const selServ = document.getElementById('l-tipo-serv');
         for (let opt of selServ.options) {
           if (os.tipoServ.includes(opt.value) || opt.value.includes(os.tipoServ)) {
@@ -3715,16 +3776,100 @@
       }
 
       document.getElementById('l-os').value = os.id;
-      document.getElementById('l-desc').value = `Serviço realizado conforme O.S. ${os.id}: ${os.desc}. Testes de estanqueidade, vácuo e rendimento térmico aprovados dentro dos padrões dos fabricantes.`;
+      document.getElementById('l-desc').value = `Serviço realizado conforme O.S. ${os.id}: ${os.desc || ''}. Testes de estanqueidade, vácuo e rendimento térmico aprovados dentro dos padrões dos fabricantes.`;
       document.getElementById('l-tecnico').value = os.tecnicoNome || (tecnicoLogado ? tecnicoLogado.nome : '');
 
-      // Avisar de qual O.S. veio
-      document.getElementById('laudo-origem-info').innerHTML = `
-        <span style="color:var(--cyan);font-weight:700;">✓ Dados carregados da O.S. #${os.id} (${os.cliente}).</span> Revise e gere o Laudo com QR Code:
-      `;
+      const btnTxt = document.getElementById('btn-emitir-laudo-texto');
+      if (btnTxt) {
+        btnTxt.textContent = isGerente
+          ? 'Gerar Laudo PMOC + Garantia e QR Code'
+          : '📤 Enviar Laudo para a Central (Revisão da Gerência)';
+      }
 
-      // Trocar para a aba de Laudo
+      document.getElementById('laudo-origem-info').innerHTML = isGerente
+        ? `<span style="color:var(--cyan);font-weight:700;">✓ Dados carregados da O.S. #${escHtml(os.id)} (${escHtml(os.cliente)}).</span> Revise e gere o Laudo com QR Code:`
+        : `<span style="color:#0369a1;font-weight:800;">📋 Laudo vinculado à O.S. #${escHtml(os.id)} (${escHtml(os.cliente)}).</span> Preencha os dados técnicos, fotos e assinatura e clique em <strong>Enviar Laudo para a Central</strong> para a Gerência conferir e enviar ao cliente.`;
+
       trocarAbaPortal('laudo');
+    }
+
+    function revisarLaudoCentralGerente(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
+        alert('🔒 Apenas a Gerência pode revisar e liberar laudos enviados pelos técnicos.');
+        return;
+      }
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+
+      let laudo = null;
+      try {
+        const db = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+        if (os.laudoNum && db[os.laudoNum]) laudo = db[os.laudoNum];
+        else laudo = Object.values(db).find(l => l && l.os === os.id);
+      } catch (e) {}
+
+      concluirOSComLaudo(osId);
+
+      if (laudo) {
+        laudoEmRevisaoCentralNum = laudo.numLaudo || os.laudoNum || '';
+        const setV = (id, v) => { const el = document.getElementById(id); if (el && v && v !== '—') el.value = v; };
+        setV('l-cliente', laudo.cliente);
+        setV('l-cpf', laudo.cpf);
+        setV('l-telefone', laudo.telefone && laudo.telefone !== 'Central KLIMATEK' ? laudo.telefone : (os.telefone || ''));
+        setV('l-email', laudo.email || os.email || '');
+        setV('l-endereco', laudo.endereco);
+        setV('l-marca', laudo.marca);
+        setV('l-modelo', laudo.modelo);
+        setV('l-btu', laudo.btu);
+        setV('l-tipo-eq', laudo.tipoEq);
+        setV('l-ns-evap', laudo.nsEvap);
+        setV('l-ns-cond', laudo.nsCond);
+        setV('l-tipo-serv', laudo.tipoServ);
+        setV('l-data-serv', laudo.dataServStr || laudo.dataServ);
+        setV('l-garantia', String(laudo.garantiaDias || 90));
+        setV('l-desc', laudo.desc);
+        setV('l-obs', laudo.obs);
+        setV('l-pmoc-ambiente', laudo.pmocAmbiente);
+        setV('l-pmoc-area', laudo.pmocArea);
+        setV('l-pmoc-ocupantes', laudo.pmocOcupantes);
+        setV('l-pmoc-periodicidade', laudo.pmocPeriodicidade);
+        setV('l-pmoc-prox', laudo.pmocProxData);
+        setV('l-pmoc-art', laudo.pmocArt);
+        setV('l-pmoc-temp-ins', laudo.pmocTempIns);
+        setV('l-pmoc-temp-ret', laudo.pmocTempRet);
+        setV('l-pmoc-corrente', laudo.pmocCorrente);
+        setV('l-pmoc-pressao', laudo.pmocPressao);
+        setV('l-tecnico', laudo.tecnico);
+        setV('l-crea', laudo.crea);
+        setV('l-tel-tec', laudo.telTec);
+
+        // Restaura checkboxes do checklist
+        if (Array.isArray(laudo.checklist)) {
+          document.querySelectorAll('.laudo-chk').forEach(chk => {
+            chk.checked = laudo.checklist.includes(chk.value);
+          });
+        }
+        // Restaura fotos enviadas pelo técnico
+        if (Array.isArray(laudo.fotos)) {
+          fotosLaudoTemp = { 1: '', 2: '', 3: '', 4: '' };
+          laudo.fotos.slice(0, 4).forEach((f, idx) => {
+            fotosLaudoTemp[idx + 1] = f;
+            const prev = document.getElementById('preview-foto-' + (idx + 1));
+            if (prev) { prev.src = f; prev.style.display = 'block'; }
+          });
+        }
+      }
+
+      const btnTxt = document.getElementById('btn-emitir-laudo-texto');
+      if (btnTxt) btnTxt.textContent = '✅ Aprovar Laudo & Enviar para o Cliente';
+
+      const info = document.getElementById('laudo-origem-info');
+      if (info) {
+        info.innerHTML = `<div style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:10px 12px;color:#92400e;font-size:0.82rem;">
+          🔍 <strong>Revisão da Gerência:</strong> Laudo preenchido e enviado por <strong>${escHtml(os.laudoEnviadoPor || laudo?.enviadoPorTecnico || 'Técnico')}</strong> (${escHtml(os.laudoEnviadoEm || laudo?.enviadoParaCentralEm || '')}) para a O.S. <strong>#${escHtml(os.id)}</strong>. Confira todos os campos e clique em <strong>Aprovar Laudo &amp; Enviar para o Cliente</strong>.
+        </div>`;
+      }
     }
 
     /* ================= CADASTRAR NOVA O.S. (EXCLUSIVO RHAONY) ================= */
@@ -7833,16 +7978,20 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const dataFim      = new Date(dataServ.getTime() + garantiaDias * 86400000);
       const fmtData      = d => d.toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' });
       const anoAtual     = new Date().getFullYear();
-      const numLaudo     = `PMOC-${anoAtual}-${String(Date.now()).slice(-6)}`;
+      const isGerenteLaudo = Boolean(tecnicoLogado && tecnicoLogado.cargo === 'gerente');
+      const numLaudo     = laudoEmRevisaoCentralNum || `PMOC-${anoAtual}-${String(Date.now()).slice(-6)}`;
       const emissao      = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' });
       const dataFimISO   = `${dataFim.getFullYear()}-${String(dataFim.getMonth() + 1).padStart(2, '0')}-${String(dataFim.getDate()).padStart(2, '0')}`;
+      const elTelReal    = document.getElementById('l-telefone');
+      const telFinalLaudo = (!isGerenteLaudo && elTelReal?.dataset?.realTel) ? elTelReal.dataset.realTel : D('l-telefone');
+      const agoraBRLaudo = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
       laudoAtual = {
         numLaudo:   numLaudo,
         emissao:    emissao,
         cliente:    D('l-cliente'),
         cpf:        D('l-cpf'),
-        telefone:   D('l-telefone'),
+        telefone:   telFinalLaudo,
         email:      D('l-email'),
         endereco:   D('l-endereco'),
         marca:      D('l-marca'),
@@ -7880,11 +8029,47 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         assinaturaCliente: obterDataUrlAssinatura(),
         senhaAcesso: gerarSenhaLaudo4Digitos(),
         acessoPublico: false,
-        status:     'finalizado'
+        statusRevisao: isGerenteLaudo ? 'aprovado_enviado' : 'pendente_central',
+        enviadoPorTecnico: isGerenteLaudo ? '' : (tecnicoLogado ? tecnicoLogado.nome : D('l-tecnico')),
+        enviadoParaCentralEm: isGerenteLaudo ? '' : agoraBRLaudo,
+        status:     isGerenteLaudo ? 'finalizado' : 'pendente_central'
       };
 
       // Salvar no banco local (e sincronizar na nuvem) com checklist, fotos e assinatura
       salvarLaudoNoBanco(laudoAtual);
+
+      // Vincula status do laudo na O.S. correspondente (para notificar a Gerência / registrar aprovação)
+      const osIdVinc = laudoOSVinculadaAtual || (laudoAtual.os && laudoAtual.os !== '—' ? laudoAtual.os : '');
+      if (osIdVinc) {
+        const listaOSVinc = obterListaOS();
+        const osAlvoVinc = listaOSVinc.find(o => o.id === osIdVinc);
+        if (osAlvoVinc) {
+          osAlvoVinc.laudoNum = numLaudo;
+          if (!isGerenteLaudo) {
+            osAlvoVinc.laudoStatusCentral = 'pendente';
+            osAlvoVinc.laudoEnviadoPor = tecnicoLogado ? tecnicoLogado.nome : D('l-tecnico');
+            osAlvoVinc.laudoEnviadoEm = agoraBRLaudo;
+          } else {
+            osAlvoVinc.laudoStatusCentral = 'aprovado';
+            osAlvoVinc.laudoAprovadoEm = agoraBRLaudo;
+          }
+          salvarListaOS(listaOSVinc);
+        }
+      }
+
+      // Fluxo exclusivo do TÉCNICO: envia para a Central (Gerência) e NÃO abre envio direto ao cliente
+      if (!isGerenteLaudo) {
+        laudoOSVinculadaAtual = '';
+        laudoEmRevisaoCentralNum = '';
+        if (typeof registrarAuditoria === 'function') {
+          registrarAuditoria('LAUDO_ENVIADO_CENTRAL', `Laudo ${numLaudo} da O.S. ${osIdVinc} enviado à Central por ${tecnicoLogado?.nome || 'Técnico'}`);
+        }
+        trocarAbaPortal('os');
+        alert(`✅ Laudo ${numLaudo} enviado para a Central KLIMATEK!\n\nA Gerência já recebeu a notificação na O.S. ${osIdVinc} para revisar e encaminhar ao cliente.`);
+        return;
+      }
+
+      laudoEmRevisaoCentralNum = '';
 
       // Gerar payload leve para a URL do QR Code (sem base64 pesado p/ manter o QR nítido e rápido de ler)
       let payload = '';
