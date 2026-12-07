@@ -10,6 +10,8 @@ export default {
     // Blindagem: bloqueia acesso público a arquivos internos de build, código-fonte modular e configs
     if (
       p.startsWith('/src/') ||
+      p.startsWith('/vps-fotos/') ||
+      p.startsWith('/.wrangler') ||
       p.startsWith('/.git') ||
       p.startsWith('/.env') ||
       p.startsWith('/node_modules/') ||
