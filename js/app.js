@@ -1308,6 +1308,14 @@
             ${isGerente && os.laudoStatusCentral === 'aprovado' ? `
               <div class="os-laudo-central-banner aprovado">
                 <span>✅ Laudo <strong>${escHtml(os.laudoNum || '')}</strong> revisado pela Gerência e liberado para envio ao cliente${os.laudoAprovadoEm ? ` (${escHtml(os.laudoAprovadoEm)})` : ''}.</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn-revisar-laudo-central" style="background:linear-gradient(135deg,#16a34a,#15803d);box-shadow:0 3px 10px rgba(22,163,74,0.25);" onclick="abrirLaudoAprovadoGerente('${os.id}')">
+                    📄 Ver Laudo
+                  </button>
+                  <button type="button" class="btn-revisar-laudo-central" style="background:#ffffff;color:#166534;border:1px solid #86efac;box-shadow:none;" onclick="revisarLaudoCentralGerente('${os.id}')">
+                    ✏️ Editar / Reenviar
+                  </button>
+                </div>
               </div>
             ` : ''}
             ${isGerente && osNfExpandido.has(os.id) ? `
@@ -3836,6 +3844,40 @@
         : `<span style="color:#0369a1;font-weight:800;">📋 Laudo vinculado à O.S. #${escHtml(os.id)} (${escHtml(os.cliente)}).</span> Preencha os dados técnicos, checklist e fotos e clique em <strong>Enviar Laudo para a O.S. da Gerência</strong>.`;
 
       trocarAbaPortal('laudo');
+    }
+
+    async function abrirLaudoAprovadoGerente(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const os = obterListaOS().find(o => o.id === osId);
+      if (!os) return;
+      let laudo = null;
+      try {
+        const db = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+        if (os.laudoNum && db[os.laudoNum]) laudo = db[os.laudoNum];
+        else laudo = Object.values(db).find(l => l && l.os === os.id);
+      } catch (e) {}
+      if (!laudo && os.laudoNum) {
+        try {
+          const cfgNuvem = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+          const urlNuvem = cfgNuvem && typeof montarUrlEndpointNuvem === 'function'
+            ? montarUrlEndpointNuvem(cfgNuvem, 'klimatek_laudos_db/' + encodeURIComponent(os.laudoNum))
+            : `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}.json`;
+          const resL = await fetch(urlNuvem);
+          if (resL.ok) {
+            const lCloud = await resL.json();
+            if (lCloud && typeof lCloud === 'object') {
+              laudo = lCloud;
+              salvarLaudoNoBanco(laudo);
+            }
+          }
+        } catch (e) {}
+      }
+      if (!laudo) {
+        alert('⚠️ Laudo não encontrado no banco. Clique em "Editar / Reenviar" para gerar novamente.');
+        return;
+      }
+      laudoAbertoModoPublicoLGPD = false;
+      renderizarCertificadoDigital(laudo);
     }
 
     async function revisarLaudoCentralGerente(osId) {
