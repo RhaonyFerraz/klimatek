@@ -425,6 +425,19 @@
                 `))) : ''}
               </div>
             </div>
+            ${isGerente ? `
+              <div style="margin-top:8px;padding:8px 11px;border-radius:9px;background:#f8fafc;border:1px solid #cbd5e1;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;flex-wrap:wrap;">
+                  <label for="obs-finais-${escHtml(os.id)}" style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#334155;">
+                    📌 Observações Finais (Exclusivo Gerência)${os.obsFinaisGerenteEm ? ` <span style="font-weight:600;color:#64748b;text-transform:none;">• salvo em ${escHtml(os.obsFinaisGerenteEm)}</span>` : ''}
+                  </label>
+                  <button type="button" class="btn-os-mini" style="background:#0f172a;color:#ffffff;border:none;padding:4px 10px;font-size:0.72rem;" onclick="salvarObsFinaisOS('${os.id}', this)">
+                    💾 Salvar Obs.
+                  </button>
+                </div>
+                <textarea id="obs-finais-${escHtml(os.id)}" rows="2" placeholder="Escreva observações finais internas desta O.S. (visível apenas para a Gerência)..." onchange="salvarObsFinaisOS('${os.id}')" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.8rem;color:#0f172a;resize:vertical;font-family:inherit;">${escHtml(os.obsFinaisGerente || '')}</textarea>
+              </div>
+            ` : ''}
             ${isGerente && os.laudoStatusCentral === 'pendente' ? `
               <div class="os-laudo-central-banner">
                 <span>📋 <strong>Laudo enviado por ${escHtml(os.laudoEnviadoPor || os.tecnico || 'Técnico')}</strong>${os.laudoEnviadoEm ? ` em ${escHtml(os.laudoEnviadoEm)}` : ''} — aguardando sua verificação para envio ao cliente.</span>
@@ -1149,6 +1162,25 @@
     }
 
     /* ================= MÓDULO ARQUIVO OS (EXCLUSIVO GERÊNCIA) ================= */
+    function salvarObsFinaisOS(osId, btnEl) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const ta = document.getElementById('obs-finais-' + osId);
+      if (!ta) return;
+      const texto = ta.value.trim();
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+      os.obsFinaisGerente = texto;
+      os.obsFinaisGerenteEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      salvarListaOS(lista);
+      if (typeof registrarAuditoria === 'function') registrarAuditoria('OS_OBS_FINAIS', `${osId} (${os.cliente})`);
+      if (btnEl) {
+        const orig = btnEl.textContent;
+        btnEl.textContent = '✅ Salvo!';
+        setTimeout(() => { btnEl.textContent = orig; }, 1600);
+      }
+    }
+
     function arquivarOS(osId) {
       if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
       const lista = obterListaOS();
@@ -1287,6 +1319,11 @@
               <button type="button" class="btn-os-mini" style="background:#fef2f2;border:1px solid #ef4444;color:#b91c1c;" onclick="excluirOSArquivadaDefinitivo('${os.id}')">🗑️</button>
             </div>
           </div>
+          ${os.obsFinaisGerente ? `
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:7px 11px;font-size:0.76rem;color:#334155;">
+              <strong>📌 Observações Finais (Gerência):</strong> <span style="white-space:pre-wrap;">${escHtml(os.obsFinaisGerente)}</span>
+            </div>
+          ` : ''}
           ${temLaudo ? `
             <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 11px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:0.76rem;color:#166534;">
               <div>
