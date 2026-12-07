@@ -1,0 +1,285 @@
+  <!-- ==================== MODAL CADEADO DE PRIVACIDADE DO LAUDO (SENHA 4 DÍGITOS) ==================== -->
+  <div class="modal-overlay" id="modal-cadeado-laudo" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:420px;text-align:center;">
+      <button class="modal-close" onclick="fecharModal('modal-cadeado-laudo')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /></div>
+      <div style="font-size:2.4rem;margin:6px 0;">🔒</div>
+      <div class="modal-tag" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;">Proteção de Privacidade
+      </div>
+      <h2 class="modal-title" style="font-size:1.15rem;margin-top:6px;">Laudo Protegido por Senha</h2>
+      <p id="cadeado-laudo-sub" style="font-size:0.82rem;color:var(--text-muted);margin:6px 0 14px;">
+        Para sua segurança, este laudo está bloqueado para terceiros. Digite a senha de 4 dígitos enviada pela KLIMATEK
+        no seu WhatsApp ou E-mail:
+      </p>
+      <form onsubmit="desbloquearLaudoComSenha(event)" style="display:flex;flex-direction:column;gap:10px;">
+        <input type="password" id="cadeado-laudo-pin" inputmode="numeric" maxlength="4" autocomplete="off"
+          placeholder="• • • •" required
+          style="text-align:center;font-size:1.5rem;letter-spacing:0.35em;font-weight:800;padding:12px;border-radius:10px;border:2px solid #0284c7;background:#f8fafc;color:#0b1324;" />
+        <div id="cadeado-laudo-erro" style="display:none;color:#dc2626;font-size:0.78rem;font-weight:700;">❌ Senha
+          incorreta. Verifique a senha de 4 dígitos enviada no seu WhatsApp ou E-mail.</div>
+        <button type="submit" class="btn-emitir"
+          style="width:100%;justify-content:center;padding:12px;font-size:0.95rem;">
+          📄 Ver o Laudo
+        </button>
+      </form>
+
+      <div class="laudo-toggle-card" style="margin-top:14px;text-align:left;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div style="font-size:0.8rem;font-weight:800;color:#0f172a;">🔓 Desbloquear Laudo (Link / QR Code)</div>
+            <div id="cadeado-switch-status" style="font-size:0.7rem;font-weight:700;color:#b45309;margin-top:2px;">🔒
+              Bloqueado (exige senha)</div>
+          </div>
+          <label class="kt-switch" title="Ligar/Desligar acesso público sem senha">
+            <input type="checkbox" id="cadeado-switch-publico" onchange="alternarSwitchCadeadoModal(this)" />
+            <span class="kt-switch-slider"></span>
+          </label>
+        </div>
+        <p style="font-size:0.72rem;color:#475569;line-height:1.45;margin:8px 0 0;">
+          Se o laudo estiver desbloqueado, qualquer pessoa pode ver o laudo pelo link ou QR Code, <strong>mas sem as
+            informações pessoais do cliente</strong>. Para ter acesso às informações pessoais, entre no site
+          <strong>www.klimatek.com.br</strong> e acesse o <strong>Portal do Cliente</strong>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL VER LAUDO / CERTIFICADO DIGITAL DO CLIENTE ==================== -->
+  <div class="modal-overlay" id="modal-ver-laudo" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <button class="modal-close" onclick="fecharModal('modal-ver-laudo')" aria-label="Fechar">✕</button>
+
+      <div style="text-align:center;margin-bottom:18px;">
+        <div class="modal-logo"><img
+            src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek"
+            class="modal-logo-img" /></div>
+        <div
+          style="font-size:0.75rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-muted);margin-top:2px;">
+          Certificado Digital de Garantia e Manutenção
+        </div>
+      </div>
+
+      <div style="text-align:center;">
+        <div class="cert-badge active" id="view-cert-badge">✓ Garantia Ativa • Restam 180 dias</div>
+      </div>
+
+      <div id="view-privacidade-bar" style="margin:12px 0;"></div>
+
+      <div style="margin:0 0 14px;">
+        <button type="button" class="btn-emitir"
+          style="width:100%;justify-content:center;padding:11px 16px;font-size:0.88rem;background:linear-gradient(135deg,#0284c7,#2563eb);"
+          onclick="imprimirLaudoA4Visualizado()">
+          ⬇️ Baixar / Imprimir Laudo Completo em PDF
+        </button>
+      </div>
+
+      <div class="cert-card-info">
+        <h4>📋 Identificação do Documento</h4>
+        <div class="cert-info-list">
+          <div class="cert-item"><label>Código do Laudo</label><span id="view-num-laudo">-</span></div>
+          <div class="cert-item"><label>Ordem de Serviço</label><span id="view-os">-</span></div>
+          <div class="cert-item"><label>Data do Serviço</label><span id="view-data-serv">-</span></div>
+          <div class="cert-item"><label>Garantia Válida Até</label><span id="view-data-fim"
+              style="color:var(--cyan);">-</span></div>
+        </div>
+      </div>
+
+      <div class="cert-card-info">
+        <h4>❄️ Dados do Ar Condicionado</h4>
+        <div class="cert-info-list">
+          <div class="cert-item"><label>Marca</label><span id="view-marca">-</span></div>
+          <div class="cert-item"><label>Modelo / Série</label><span id="view-modelo">-</span></div>
+          <div class="cert-item"><label>Capacidade</label><span id="view-btu">-</span></div>
+          <div class="cert-item"><label>Tipo de Equipamento</label><span id="view-tipo-eq">-</span></div>
+          <div class="cert-item"><label>N° Série Evap.</label><span id="view-ns-evap">-</span></div>
+          <div class="cert-item"><label>N° Série Cond.</label><span id="view-ns-cond">-</span></div>
+        </div>
+      </div>
+
+      <div class="cert-card-info">
+        <h4>🔧 Detalhes do Serviço & Técnico</h4>
+        <div class="cert-info-list">
+          <div class="cert-item"><label>Tipo de Serviço</label><span id="view-tipo-serv">-</span></div>
+          <div class="cert-item"><label>Técnico Responsável</label><span id="view-tecnico">-</span></div>
+          <div class="cert-item"><label>CREA / Registro</label><span id="view-crea">-</span></div>
+          <div class="cert-item"><label>Cliente</label><span id="view-cliente">-</span></div>
+        </div>
+        <div class="cert-info-list full" style="margin-top:12px;">
+          <div class="cert-item"><label>Serviços Realizados</label><span id="view-desc"
+              style="font-weight:400;font-size:0.86rem;line-height:1.5;">-</span></div>
+        </div>
+        <div class="cert-info-list full" style="margin-top:10px;" id="view-obs-wrapper">
+          <div class="cert-item"><label>Recomendações Técnicas</label><span id="view-obs"
+              style="font-weight:400;font-size:0.86rem;color:#a16207;">-</span></div>
+        </div>
+        <div id="view-pmoc-wrapper"
+          style="display:none;margin-top:14px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:12px;">
+          <label
+            style="display:block;font-size:0.72rem;color:#0284c7;text-transform:uppercase;margin-bottom:8px;font-weight:800;letter-spacing:0.06em;">📋
+            Dados Técnicos PMOC (Lei 13.589/2018)</label>
+          <div class="cert-info-list" id="view-pmoc-grid"></div>
+        </div>
+        <div id="view-checklist-wrapper" style="display:none;margin-top:14px;">
+          <label
+            style="display:block;font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;font-weight:700;">✅
+            Checklist Técnico Aprovado</label>
+          <div class="view-check-list" id="view-checklist-items"></div>
+        </div>
+        <div id="view-fotos-wrapper" style="display:none;margin-top:14px;">
+          <label
+            style="display:block;font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;font-weight:700;">📸
+            Registro Fotográfico do Serviço</label>
+          <div class="view-fotos-grid" id="view-fotos-grid"></div>
+        </div>
+        <div id="view-assinatura-wrapper"
+          style="display:none;margin-top:14px;text-align:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+          <label
+            style="display:block;font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;font-weight:700;">✍️
+            Assinatura Digital do Cliente</label>
+          <img id="view-assinatura-img" src="" alt="Assinatura do Cliente"
+            style="max-height:85px;margin:0 auto;display:block;" />
+        </div>
+      </div>
+
+      <!-- Comprovante de Garantia Digital & Linha do Tempo do Histórico da Máquina -->
+      <div id="view-garantia-card" class="gar-card-box"></div>
+      <div id="view-timeline-maquina" class="maq-timeline-box" style="display:none;"></div>
+
+      <!-- Avaliação do Atendimento pelo Cliente (1 a 5 Estrelas via QR Code) -->
+      <div id="view-avaliacao-box" class="aval-qr-box"></div>
+
+      <div class="laudo-actions" style="margin-top:20px;flex-direction:column;gap:8px;">
+        <button class="btn-action-qr btn-emergencia-qr" style="width:100%;padding:14px;font-size:0.94rem;"
+          onclick="abrirModalEmergenciaCliente()">
+          🚨 Chamar Técnico de Emergência para Esta Máquina
+        </button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;width:100%;">
+          <button class="btn-action-qr btn-action-wa" style="flex:1;" onclick="acionarGarantiaWhatsApp()">
+            💬 Suporte no WhatsApp
+          </button>
+          <button class="btn-action-qr btn-action-doc" style="flex:1;" onclick="imprimirLaudoA4Visualizado()">
+            ⬇️ Baixar / Imprimir Laudo em PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CHAMADO DE EMERGÊNCIA DO CLIENTE (VIA QR CODE) ==================== -->
+  <div class="modal-overlay" id="modal-emergencia-cliente" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:520px;">
+      <button class="modal-close" onclick="fecharModal('modal-emergencia-cliente')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /></div>
+      <div class="modal-tag" style="background:#fee2e2;border-color:#f87171;color:#b91c1c;">🚨 Plantão de Emergência 24h
+      </div>
+      <h2 class="modal-title" style="font-size:1.25rem;">Chamar Técnico de Emergência</h2>
+      <p class="modal-subtitle" style="margin-bottom:14px;">
+        Seu chamado vai direto com <strong>prioridade URGENTE</strong> para o painel do nosso Gerente Geral na hora!
+      </p>
+
+      <div id="emg-form-wrap">
+        <div
+          style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:0.82rem;color:#7f1d1d;">
+          <div><strong>Equipamento:</strong> <span id="emg-cli-eq">—</span></div>
+          <div><strong>Cliente:</strong> <span id="emg-cli-nome">—</span> • <strong>Laudo:</strong> <span
+              id="emg-cli-laudo">—</span></div>
+        </div>
+
+        <div style="font-size:0.76rem;font-weight:700;color:#334155;margin-bottom:6px;text-transform:uppercase;">O que
+          está acontecendo?</div>
+        <div class="pub-tpl-group" style="margin-bottom:10px;">
+          <button type="button" class="pub-tpl-btn active"
+            onclick="selecionarSintomaEmergencia('Ar-condicionado parou de gelar', this)">❄️ Parou de gelar</button>
+          <button type="button" class="pub-tpl-btn"
+            onclick="selecionarSintomaEmergencia('Equipamento vazando água', this)">💧 Vazando água</button>
+          <button type="button" class="pub-tpl-btn"
+            onclick="selecionarSintomaEmergencia('Aparelho não liga / desarmando disjuntor', this)">⚡ Não liga</button>
+          <button type="button" class="pub-tpl-btn"
+            onclick="selecionarSintomaEmergencia('Barulho forte ou vibração anormal', this)">🔊 Barulho forte</button>
+        </div>
+
+        <div class="laudo-field" style="margin-bottom:10px;">
+          <label for="emg-cli-tel">Seu WhatsApp / Telefone de Contato *</label>
+          <input type="tel" id="emg-cli-tel" placeholder="(11) 99999-9999" required />
+        </div>
+        <div class="laudo-field" style="margin-bottom:14px;">
+          <label for="emg-cli-desc">Detalhes do Problema</label>
+          <textarea id="emg-cli-desc" style="min-height:76px;">Ar-condicionado parou de gelar</textarea>
+        </div>
+
+        <button type="button" class="btn-action-qr btn-emergencia-qr" style="width:100%;padding:14px;font-size:0.95rem;"
+          onclick="enviarChamadoEmergencia()">
+          🚨 ENVIAR CHAMADO DE EMERGÊNCIA AGORA
+        </button>
+      </div>
+
+      <div id="emg-sucesso-wrap" style="display:none;text-align:center;padding:12px 4px;">
+        <div style="font-size:2.4rem;margin-bottom:6px;">🚨✅</div>
+        <h3 style="font-family:var(--font-heading);font-size:1.05rem;color:#15803d;margin-bottom:6px;">Chamado de
+          Emergência Enviado!</h3>
+        <p style="font-size:0.84rem;color:#475569;margin-bottom:12px;">
+          A Ordem de Serviço Urgente <strong id="emg-res-os" style="color:#dc2626;">OS-...</strong> já apareceu em tempo
+          real no aplicativo do nosso Gerente Geral. Entraremos em contato imediatamente!
+        </p>
+        <a id="emg-res-wa" href="#" target="_blank" class="btn-action-qr btn-action-wa"
+          style="width:100%;margin-bottom:8px;">
+          💬 Enviar Foto / Áudio no WhatsApp Agora
+        </a>
+        <button type="button" class="btn-limpar" style="width:100%;"
+          onclick="fecharModal('modal-emergencia-cliente')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ALERTA INSTANTÂNEO DE EMERGÊNCIA NO APP DO GERENTE ==================== -->
+  <div id="alerta-emergencia-gerente" class="emg-toast" role="alert">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:1.5rem;">🚨</span>
+        <div>
+          <div
+            style="font-family:var(--font-heading);font-size:0.86rem;font-weight:900;color:#dc2626;letter-spacing:0.04em;">
+            NOVO CHAMADO DE EMERGÊNCIA (QR CODE)!</div>
+          <div id="toast-emg-hora" style="font-size:0.72rem;color:#64748b;">Agora mesmo</div>
+        </div>
+      </div>
+      <button onclick="document.getElementById('alerta-emergencia-gerente').classList.remove('show')"
+        style="background:#fee2e2;color:#b91c1c;width:28px;height:28px;border-radius:8px;font-weight:800;">✕</button>
+    </div>
+    <div id="toast-emg-body"
+      style="background:#fef2f2;border-radius:8px;padding:10px 12px;font-size:0.82rem;color:#0f172a;margin-bottom:10px;line-height:1.45;">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="crm-action-btn primary"
+        style="flex:1;justify-content:center;background:linear-gradient(135deg,#ef4444,#dc2626);"
+        onclick="atenderEmergenciaToast()">📋 Abrir O.S. Urgente Agora</button>
+      <a id="toast-emg-wa" href="#" target="_blank" class="crm-action-btn"
+        style="background:#dcfce7;border-color:#86efac;color:#15803d;">💬 WhatsApp Cliente</a>
+    </div>
+  </div>
+
+  <!-- ==================== ALERTA INSTANTÂNEO DE NOVA O.S. NO APP DO TÉCNICO ==================== -->
+  <div id="alerta-nova-os-tecnico" class="emg-toast toast-nova-os-tec" role="alert">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:1.45rem;">📋</span>
+        <div>
+          <div
+            style="font-family:var(--font-heading);font-size:0.84rem;font-weight:900;color:#0284c7;letter-spacing:0.04em;">
+            NOVO TRABALHO DESIGNADO PARA VOCÊ!</div>
+          <div id="toast-os-tec-hora" style="font-size:0.72rem;color:#64748b;">Agora mesmo</div>
+        </div>
+      </div>
+      <button onclick="document.getElementById('alerta-nova-os-tecnico').classList.remove('show')"
+        style="background:#e0f2fe;color:#0369a1;width:28px;height:28px;border-radius:8px;font-weight:800;">✕</button>
+    </div>
+    <div id="toast-os-tec-body"
+      style="background:#f0f9ff;border-radius:8px;padding:10px 12px;font-size:0.82rem;color:#0f172a;margin-bottom:10px;line-height:1.45;">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="crm-action-btn primary" style="flex:1;justify-content:center;" onclick="abrirNovaOSToast()">👷 Ver
+        Meus Trabalhos</button>
+    </div>
+  </div>

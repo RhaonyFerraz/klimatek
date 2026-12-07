@@ -1,0 +1,1624 @@
+  <!-- ===================== JAVASCRIPT ===================== -->
+  <!-- ==================== MODAL LOGIN TÉCNICO ==================== -->
+  <div class="modal-overlay" id="modal-login" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="modal-box">
+      <button class="modal-close" onclick="fecharModal('modal-login')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /></div>
+      <div class="modal-tag">🔧 Acesso Restrito</div>
+      <h2 class="modal-title" id="login-title">Portal do Técnico</h2>
+      <p class="modal-subtitle">Faça login com suas credenciais para emitir laudos de garantia.</p>
+
+      <div class="login-error" id="login-error">❌ Usuário ou senha incorretos. Tente novamente.</div>
+
+      <div class="login-field">
+        <label for="login-user">Usuário</label>
+        <input type="text" id="login-user" placeholder="seu.usuario" autocomplete="username" />
+      </div>
+      <div class="login-field">
+        <label for="login-pass">Senha</label>
+        <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <button class="btn-login" onclick="fazerLogin()">Entrar no Portal</button>
+
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(15,23,42,0.08);text-align:center;">
+        <p style="font-size:0.75rem;color:var(--text-muted);line-height:1.45;">
+          🔒 <strong>Acesso Restrito:</strong> exclusivo para técnicos e gerência autorizados da
+          <strong>KLIMATEK</strong>. Em caso de perda de senha, solicite à Gerência.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PORTAL TÉCNICO & GESTÃO DE O.S. ==================== -->
+  <div class="modal-overlay" id="modal-portal" role="dialog" aria-modal="true" aria-labelledby="portal-title">
+    <div class="modal-box wide">
+      <button class="modal-close" onclick="fecharModal('modal-portal')" aria-label="Fechar">✕</button>
+
+      <div class="portal-header">
+        <div class="portal-header-info">
+          <button type="button" id="btn-portal-menu-mobile" class="portal-menu-hamburger"
+            onclick="alternarMenuPortalMobile()" aria-label="Abrir menu do sistema">
+            ☰ <span>Menu</span>
+          </button>
+          <span id="portal-mobile-aba-atual" class="portal-mobile-aba-titulo">Ordens de Serviço</span>
+          <div class="modal-logo portal-desktop-only"><img
+              src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek"
+              class="modal-logo-img" /> <span
+              style="font-family:var(--font-body);font-size:0.8rem;font-weight:400;color:var(--text-muted);">— Sistema
+              Operacional</span></div>
+          <div class="tech-name-badge portal-desktop-only" id="tech-badge">👷 Técnico</div>
+        </div>
+        <div class="portal-header-actions-wrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="btn-instalar-pwa" class="crm-action-btn portal-desktop-only"
+            style="display:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-color:transparent;font-size:0.76rem;box-shadow:0 4px 12px rgba(37,99,235,0.25);"
+            onclick="instalarAppPWA()">
+            📲 Instalar App
+          </button>
+          <button id="btn-status-nuvem" class="cloud-pill" title="Status do Banco de Dados na Nuvem"
+            onclick="abrirDiretoNuvem()">
+            💾 Modo Local
+          </button>
+          <button id="btn-atalho-backup" class="crm-action-btn portal-desktop-only"
+            style="display:none;background:#f0f9ff;border-color:#7dd3fc;color:#0369a1;font-size:0.78rem;"
+            onclick="abrirDiretoBackupExcel()">
+            📊 Excel & Backup
+          </button>
+          <button class="btn-logout" onclick="fazerLogout()">Sair ↩</button>
+        </div>
+      </div>
+
+      <div id="portal-drawer-backdrop" class="portal-drawer-backdrop" onclick="fecharMenuPortalMobile()"></div>
+
+      <!-- ABAS DO SISTEMA (SIDEBAR ENTERPRISE / DRAWER EM TELAS MENORES) -->
+      <div class="portal-tabs" id="portal-sidebar-drawer">
+        <div class="portal-drawer-mobile-head">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek"
+              style="height:26px;width:auto;" />
+            <span
+              style="font-family:var(--font-heading);font-size:0.75rem;font-weight:800;color:#ffffff;letter-spacing:0.06em;">MENU
+              ERP</span>
+          </div>
+          <button type="button" onclick="fecharMenuPortalMobile()"
+            style="width:30px;height:30px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:0.9rem;cursor:pointer;">✕</button>
+        </div>
+        <div class="sidebar-group-label">Operação de Campo</div>
+        <button class="portal-tab-btn active" id="tab-btn-os" onclick="trocarAbaPortal('os')">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+            <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+            <path d="m9 14 2 2 4-4" />
+          </svg> <span>Ordens de Serviço</span> <span class="tab-badge-count" id="badge-os-pendentes">0</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-nova-os" onclick="trocarAbaPortal('nova-os')" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="16" />
+            <line x1="8" y1="12" x2="16" y2="12" />
+          </svg> <span>Nova O.S.</span> <span class="tab-badge-gerencia">GERÊNCIA</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-escalacao" onclick="trocarAbaPortal('escalacao')">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg> <span>Escalação</span> <span class="tab-badge-count" id="badge-escalacao-hoje">0</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-agenda" onclick="trocarAbaPortal('agenda')">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg> <span>Agenda</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-laudo" onclick="trocarAbaPortal('laudo')" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <path d="m9 15 2 2 4-4" />
+          </svg> <span>Laudo PMOC</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-bot-tecnico" onclick="trocarAbaPortal('bot-tecnico')"
+          style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="10" rx="2" />
+            <circle cx="12" cy="5" r="2" />
+            <path d="M12 7v4" />
+            <line x1="8" y1="16" x2="8" y2="16" />
+            <line x1="16" y1="16" x2="16" y2="16" />
+          </svg> <span>Assistente IA</span> <span class="tab-badge-count" id="badge-bot-tec-lembretes">IA</span>
+        </button>
+
+        <div class="sidebar-group-label" id="sidebar-lbl-comercial">Comercial &amp; Gestão</div>
+        <button class="portal-tab-btn" id="tab-btn-crm" onclick="trocarAbaPortal('crm')" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg> <span>CRM &amp; Clientes</span> <span class="tab-badge-count purple" id="badge-crm-total">0</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-indicar-cliente" onclick="abrirModalIndicarClienteTec()"
+          style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="8.5" cy="7" r="4" />
+            <line x1="20" y1="8" x2="20" y2="14" />
+            <line x1="23" y1="11" x2="17" y2="11" />
+          </svg> <span>Indicar Novo Cliente</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-contratos" onclick="trocarAbaPortal('contratos')"
+          style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+          </svg> <span>Contratos PMOC</span> <span class="tab-badge-count" id="badge-contratos-ativos">0</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-estoque" onclick="trocarAbaPortal('estoque')" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+            <line x1="12" y1="22.08" x2="12" y2="12" />
+          </svg> <span>Estoque</span> <span class="tab-badge-count" id="badge-estoque-alerta">0</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-financeiro" onclick="trocarAbaPortal('financeiro')"
+          style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="1" x2="12" y2="23" />
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          </svg> <span>Financeiro</span> <span class="tab-badge-count green" id="badge-orc-abertos">0</span>
+        </button>
+
+        <div class="sidebar-group-label" id="sidebar-lbl-diretoria">Diretoria &amp; Sistema</div>
+        <button class="portal-tab-btn" id="tab-btn-dashboard" onclick="trocarAbaPortal('dashboard')"
+          style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10" />
+            <line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" />
+          </svg> <span>Dashboard</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-bot-gerencia" onclick="trocarAbaPortal('bot-gerencia')"
+          style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M12 2a4 4 0 0 1 4 4v2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2V6a4 4 0 0 1 4-4z" />
+            <circle cx="9" cy="14" r="1" />
+            <circle cx="15" cy="14" r="1" />
+          </svg> <span>IA Gerencial</span> <span class="tab-badge-gerencia">360°</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-equipe" onclick="trocarAbaPortal('equipe')" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg> <span>Equipe &amp; Backup</span>
+        </button>
+
+        <div class="portal-drawer-mobile-foot">
+          <button type="button" class="portal-drawer-foot-btn" onclick="fecharMenuPortalMobile(); abrirDiretoNuvem();">
+            ☁️ Status da Nuvem &amp; VPS
+          </button>
+          <button type="button" class="portal-drawer-foot-btn"
+            onclick="fecharMenuPortalMobile(); abrirDiretoBackupExcel();">
+            📊 Excel &amp; Backup
+          </button>
+          <button type="button" class="portal-drawer-foot-btn"
+            style="color:#fca5a5;border-color:rgba(239,68,68,0.28);background:rgba(239,68,68,0.08);"
+            onclick="fecharMenuPortalMobile(); fazerLogout();">
+            🚪 Trocar Usuário / Sair
+          </button>
+        </div>
+      </div>
+
+      <!-- ÁREA PRINCIPAL DO SISTEMA (FULL-SCREEN WORKSPACE) -->
+      <div class="portal-workspace">
+        <!-- ================= ABA EXCLUSIVA DA GERÊNCIA: IA EXECUTIVA 360° ================= -->
+        <div class="portal-tab-content" id="tab-content-bot-gerencia">
+          <div class="bot-tec-shell bot-ger-shell">
+            <div class="bot-tec-header bot-ger-header">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="bot-tec-avatar bot-ger-avatar">👑</div>
+                <div>
+                  <h3 style="margin:0;font-family:var(--font-heading);font-size:1.05rem;color:#ffffff;">IA Executiva da
+                    Gerência — <span id="bot-ger-nome-titulo">Diretoria</span></h3>
+                  <div style="font-size:0.74rem;color:#fde68a;margin-top:2px;">🔒 Exclusivo da Gerência • Visão 360°:
+                    O.S., Escalação, CRM, PMOC, Estoque, Financeiro e Equipe</div>
+                </div>
+              </div>
+              <button type="button" class="bot-tec-reset-btn" onclick="reiniciarChatBotGerencia()">🔄 Nova
+                Análise</button>
+            </div>
+
+            <div id="bot-ger-resumo-strip" class="bot-ger-resumo-strip"></div>
+
+            <div class="bot-tec-chips">
+              <button type="button" class="bot-tec-chip bot-ger-chip"
+                onclick="enviarPerguntaBotGerencia('Me dê um resumo executivo completo da empresa hoje: O.S., equipe em campo, financeiro e alertas prioritários.')">📊
+                Resumo Geral do Dia</button>
+              <button type="button" class="bot-tec-chip bot-ger-chip"
+                onclick="enviarPerguntaBotGerencia('Como está o Financeiro agora? Liste receitas pagas, valores a receber, O.S. aguardando pagamento e orçamentos abertos.')">💰
+                Financeiro &amp; Cobranças</button>
+              <button type="button" class="bot-tec-chip bot-ger-chip"
+                onclick="enviarPerguntaBotGerencia('Como está a escalação da equipe e a carga de O.S. de cada técnico hoje e nos próximos dias?')">👷
+                Escalação &amp; Equipe</button>
+              <button type="button" class="bot-tec-chip bot-ger-chip"
+                onclick="enviarPerguntaBotGerencia('Quais O.S. estão com Nota Fiscal (NF) pendente e quais itens do Estoque estão em nível crítico ou baixo?')">🧾
+                NFs &amp; Estoque Baixo</button>
+              <button type="button" class="bot-tec-chip bot-ger-chip"
+                onclick="enviarPerguntaBotGerencia('Como está nosso CRM, leads recentes, contratos PMOC ativos e clientes prontos para retorno de manutenção?')">🔁
+                CRM, PMOC &amp; Retornos</button>
+              <button type="button" class="bot-tec-chip bot-ger-chip"
+                onclick="enviarPerguntaBotGerencia('Mostre o comparativo financeiro do mês atual contra o mês anterior, top clientes, produtividade dos técnicos e avaliações 1-5 estrelas.')">⭐
+                Desempenho &amp; NPS</button>
+              <button type="button" class="bot-tec-chip bot-ger-chip"
+                onclick="enviarPerguntaBotGerencia('Redija mensagens prontas e educadas de WhatsApp para cobrar as O.S. aguardando pagamento e acionar os clientes do Radar de Retorno.')">💬
+                Gerar Mensagens WhatsApp</button>
+            </div>
+
+            <div id="bot-ger-mensagens" class="bot-tec-mensagens"></div>
+
+            <form class="bot-tec-form" onsubmit="event.preventDefault(); enviarPerguntaBotGerencia();">
+              <input type="text" id="bot-ger-input"
+                placeholder="Pergunte qualquer coisa sobre O.S., Financeiro, CRM, Estoque, PMOC, Escalação ou Equipe..."
+                autocomplete="off" />
+              <button type="submit" id="bot-ger-btn-enviar" class="bot-ger-send-btn">Analisar ➤</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- ================= ABA EXCLUSIVA DOS TÉCNICOS: ASSISTENTE IA DE CAMPO ================= -->
+        <div class="portal-tab-content" id="tab-content-bot-tecnico">
+          <div class="bot-tec-shell">
+            <div class="bot-tec-header">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="bot-tec-avatar">🤖</div>
+                <div>
+                  <h3 style="margin:0;font-family:var(--font-heading);font-size:1.05rem;color:#ffffff;">Copiloto IA de
+                    Campo — <span id="bot-tec-nome-titulo">Técnico</span></h3>
+                  <div style="font-size:0.74rem;color:#bae6fd;margin-top:2px;">🔒 Exclusivo do técnico logado • Próxima
+                    O.S., calendário e lembretes de campo</div>
+                </div>
+              </div>
+              <button type="button" class="bot-tec-reset-btn" onclick="reiniciarChatBotTecnico()">🔄 Nova
+                Conversa</button>
+            </div>
+
+            <div id="bot-tec-resumo-strip" class="bot-tec-resumo-strip"></div>
+
+            <div class="bot-tec-chips">
+              <button type="button" class="bot-tec-chip"
+                onclick="enviarPerguntaBotTecnico('Qual é a minha próxima O.S. e o que preciso levar ou lembrar nela?')">📋
+                Próxima O.S.</button>
+              <button type="button" class="bot-tec-chip"
+                onclick="enviarPerguntaBotTecnico('Me lembre o que tenho de importante nas minhas O.S. de hoje (observações, urgências ou GPS).')">🔔
+                Lembretes de Hoje</button>
+              <button type="button" class="bot-tec-chip"
+                onclick="enviarPerguntaBotTecnico('Como está o meu calendário de atendimentos para os próximos 7 dias?')">📅
+                Meu Calendário</button>
+              <button type="button" class="bot-tec-chip"
+                onclick="enviarPerguntaBotTecnico('Quais observações técnicas existem nas minhas O.S. abertas ou em andamento?')">📝
+                Obs. das O.S.</button>
+            </div>
+
+            <div id="bot-tec-mensagens" class="bot-tec-mensagens"></div>
+
+            <form class="bot-tec-form" onsubmit="event.preventDefault(); enviarPerguntaBotTecnico();">
+              <input type="text" id="bot-tec-input"
+                placeholder="Pergunte sobre sua próxima O.S., calendário ou lembretes..." autocomplete="off" />
+              <button type="submit" id="bot-tec-btn-enviar">Enviar ➤</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- ================= ABA: ESCALAÇÃO DE TÉCNICOS (HOJE E PRÓXIMOS DIAS) ================= -->
+        <div class="portal-tab-content" id="tab-content-escalacao">
+          <div class="esc-header-bar">
+            <div>
+              <div class="modal-tag" style="margin-bottom:6px;">👷 Escalação Operacional KLIMATEK</div>
+              <h3 style="font-family:var(--font-heading);font-size:1.12rem;color:#0b1324;margin:0;">Escalação de
+                Técnicos — Hoje e Próximos Dias</h3>
+              <p style="font-size:0.8rem;color:var(--text-muted);margin:3px 0 0;">Visualize quem está escalado hoje,
+                quem está disponível e todos os serviços atribuídos nos próximos dias.</p>
+            </div>
+            <div class="esc-controls">
+              <div class="esc-period-pills">
+                <button type="button" class="esc-pill-btn" data-dias="0" onclick="mudarPeriodoEscalacao(0, this)">📅
+                  Hoje</button>
+                <button type="button" class="esc-pill-btn active" data-dias="7"
+                  onclick="mudarPeriodoEscalacao(7, this)">📆 Próx. 7 dias</button>
+                <button type="button" class="esc-pill-btn" data-dias="15" onclick="mudarPeriodoEscalacao(15, this)">🗓️
+                  Próx. 15 dias</button>
+              </div>
+              <button type="button" id="btn-esc-imprimir" class="crm-action-btn primary"
+                style="font-size:0.78rem;padding:7px 12px;display:none;" onclick="abrirModalFolhaTecnico()">
+                🖨️ Imprimir Folha
+              </button>
+            </div>
+          </div>
+
+          <div id="escalacao-hoje-container"></div>
+          <div id="escalacao-proximos-container" style="margin-top:20px;"></div>
+        </div>
+
+        <!-- ================= ABA: CONTRATOS PMOC RECORRENTES ================= -->
+        <div class="portal-tab-content" id="tab-content-contratos">
+          <div class="esc-header-bar">
+            <div>
+              <div class="modal-tag" style="margin-bottom:6px;">🏢 Gestão de Contratos PMOC (Lei 13.589/2018)</div>
+              <h3 style="font-family:var(--font-heading);font-size:1.12rem;color:#0b1324;margin:0;">Contratos PMOC
+                Recorrentes</h3>
+              <p style="font-size:0.8rem;color:var(--text-muted);margin:3px 0 0;">Controle clientes com manutenção
+                periódica, gere as O.S. do mês automaticamente para a escalação e lance mensalidades no financeiro.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="crm-action-btn primary" onclick="abrirModalContratoPMOC()">
+                ➕ Novo Contrato PMOC
+              </button>
+              <button type="button" class="crm-action-btn"
+                style="background:#dcfce7;border-color:#86efac;color:#15803d;font-weight:700;"
+                onclick="gerarOSTodosContratosMes()">
+                ⚡ Gerar O.S. do Mês (Pendentes)
+              </button>
+            </div>
+          </div>
+
+          <div class="pmoc-kpi-grid">
+            <div class="pmoc-kpi-card">
+              <span>Contratos Ativos</span>
+              <strong id="pmoc-kpi-ativos">0</strong>
+            </div>
+            <div class="pmoc-kpi-card green">
+              <span>Receita Mensal (MRR)</span>
+              <strong id="pmoc-kpi-mrr">R$ 0,00</strong>
+            </div>
+            <div class="pmoc-kpi-card">
+              <span>Máquinas sob Contrato</span>
+              <strong id="pmoc-kpi-maquinas">0</strong>
+            </div>
+            <div class="pmoc-kpi-card amber">
+              <span>O.S. Pendentes este Mês</span>
+              <strong id="pmoc-kpi-pendentes">0</strong>
+            </div>
+          </div>
+
+          <div class="os-toolbar" style="margin-bottom:14px;">
+            <div class="os-filter-group">
+              <button class="os-filter-btn active" onclick="filtrarContratosPMOC('todos', this)">Todos</button>
+              <button class="os-filter-btn" onclick="filtrarContratosPMOC('ativo', this)">🟢 Ativos</button>
+              <button class="os-filter-btn" onclick="filtrarContratosPMOC('pendente_mes', this)">🟡 O.S. Pendente no
+                Mês</button>
+              <button class="os-filter-btn" onclick="filtrarContratosPMOC('pausado', this)">⏸️ Pausados</button>
+            </div>
+          </div>
+
+          <div id="lista-contratos-pmoc" class="pmoc-cards-list"></div>
+        </div>
+
+        <!-- ================= ABA: CONTROLE DE ESTOQUE (GÁS, PEÇAS & MATERIAIS) ================= -->
+        <div class="portal-tab-content" id="tab-content-estoque">
+          <div class="esc-header-bar">
+            <div>
+              <div class="modal-tag" style="margin-bottom:6px;">📦 Almoxarifado &amp; Lucro Real KLIMATEK</div>
+              <h3 style="font-family:var(--font-heading);font-size:1.12rem;color:#0b1324;margin:0;">Controle de Estoque
+                — Gás, Peças e Materiais</h3>
+              <p style="font-size:0.8rem;color:var(--text-muted);margin:3px 0 0;">Cadastre itens, envie materiais para
+                cada O.S. identificando o técnico responsável, acompanhe o lucro real e imprima relatórios em A4.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="crm-action-btn primary" onclick="abrirModalItemEstoque()">
+                ➕ Cadastrar Item
+              </button>
+              <button type="button" class="crm-action-btn"
+                style="background:#dcfce7;border-color:#86efac;color:#15803d;font-weight:700;"
+                onclick="abrirModalSaidaEstoque()">
+                📤 Enviar Material p/ O.S.
+              </button>
+              <button type="button" class="crm-action-btn"
+                style="background:#f0f9ff;border-color:#7dd3fc;color:#0369a1;font-weight:700;"
+                onclick="imprimirRelatorioEstoquePDF()">
+                🖨️ Relatório de Estoque
+              </button>
+            </div>
+          </div>
+
+          <div class="pmoc-kpi-grid">
+            <div class="pmoc-kpi-card">
+              <span>Valor em Estoque (Custo)</span>
+              <strong id="est-kpi-valor">R$ 0,00</strong>
+            </div>
+            <div class="pmoc-kpi-card amber">
+              <span>Itens em Estoque Baixo</span>
+              <strong id="est-kpi-baixo">0</strong>
+            </div>
+            <div class="pmoc-kpi-card">
+              <span>Custo Enviado em O.S.</span>
+              <strong id="est-kpi-custo-os">R$ 0,00</strong>
+            </div>
+            <div class="pmoc-kpi-card green">
+              <span>Lucro Real em Materiais</span>
+              <strong id="est-kpi-lucro">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="os-toolbar" style="margin-bottom:14px;">
+            <div class="os-filter-group">
+              <button class="os-filter-btn active" onclick="filtrarEstoque('todos', this)">Todos os Itens</button>
+              <button class="os-filter-btn" onclick="filtrarEstoque('baixo', this)">🔴 Estoque Baixo</button>
+              <button class="os-filter-btn" onclick="filtrarEstoque('Gás Refrigerante', this)">❄️ Gás</button>
+              <button class="os-filter-btn" onclick="filtrarEstoque('Peças & Suportes', this)">🔧 Peças</button>
+              <button class="os-filter-btn" onclick="filtrarEstoque('movimentos', this)">📋 Saídas p/ O.S. &amp;
+                Técnicos</button>
+            </div>
+          </div>
+
+          <div id="estoque-lista-container" class="est-grid"></div>
+          <div id="estoque-movimentos-container" style="display:none;"></div>
+        </div>
+
+        <!-- ================= ABA 1: ORDENS DE SERVIÇO ================= -->
+        <div class="portal-tab-content active" id="tab-content-os">
+          <div id="banner-trabalhos-tecnico" class="tech-jobs-banner" style="display:none;"></div>
+          <div class="os-toolbar">
+            <div class="os-filter-group">
+              <button class="os-filter-btn active" onclick="filtrarStatusOS('todos', this)">Todos (<span
+                  id="count-todos">0</span>)</button>
+              <button class="os-filter-btn" onclick="filtrarStatusOS('aberto', this)">🟡 Abertos (<span
+                  id="count-aberto">0</span>)</button>
+              <button class="os-filter-btn" onclick="filtrarStatusOS('andamento', this)">🔵 Em Andamento (<span
+                  id="count-andamento">0</span>)</button>
+              <button class="os-filter-btn" onclick="filtrarStatusOS('finalizado', this)">🟢 Finalizados (<span
+                  id="count-finalizado">0</span>)</button>
+            </div>
+            <div class="os-manager-select" id="box-filtro-tecnico-gerente" style="display:none;">
+              <label for="os-filtro-tecnico">Filtrar Técnico:</label>
+              <select id="os-filtro-tecnico" onchange="renderizarQuadroOS()">
+                <option value="todos">Todos da Empresa</option>
+                <option value="rhaony">Rhaony</option>
+                <option value="tecnico1">Carlos Oliveira</option>
+                <option value="tecnico2">Ana Ferreira</option>
+              </select>
+              <button type="button" class="crm-action-btn primary"
+                style="padding:7px 12px;font-size:0.78rem;white-space:nowrap;" onclick="abrirModalFolhaTecnico()"
+                title="Imprimir folha A4 com os serviços selecionados para o técnico (1ª via técnico + 2ª via controle)">
+                🖨️ Folha do Técnico
+              </button>
+            </div>
+          </div>
+
+          <div class="os-cards-container" id="os-cards-container">
+            <!-- Os cards de O.S. são gerados dinamicamente via JS -->
+          </div>
+        </div>
+
+        <!-- ================= ABA 2: CADASTRAR NOVA O.S. (EXCLUSIVO RHAONY) ================= -->
+        <div class="portal-tab-content" id="tab-content-nova-os">
+          <div class="modal-tag">👑 Painel do Gerente Geral Rhaony</div>
+          <h3 style="font-family:var(--font-heading);font-size:1.15rem;margin-bottom:6px;color: var(--text);">Cadastrar
+            e Atribuir Nova Ordem de Serviço</h3>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:20px;">
+            Lance os dados do chamado e delegue a execução para você mesmo ou para qualquer técnico da equipe.
+          </p>
+
+          <form id="form-nova-os" onsubmit="salvarNovaOS(event)">
+            <div class="laudo-section-title">Dados do Cliente</div>
+            <div class="laudo-grid">
+              <div class="laudo-field">
+                <label for="cad-cliente">Nome do Cliente *</label>
+                <input type="text" id="cad-cliente" placeholder="Nome completo do cliente" required />
+              </div>
+              <div class="laudo-field">
+                <label for="cad-cpf">CPF / CNPJ</label>
+                <input type="text" id="cad-cpf" placeholder="000.000.000-00" />
+              </div>
+              <div class="laudo-field">
+                <label for="cad-telefone">WhatsApp do Cliente *</label>
+                <input type="tel" id="cad-telefone" placeholder="(11) 99999-9999" required />
+              </div>
+              <div class="laudo-field">
+                <label for="cad-email">E-mail</label>
+                <input type="email" id="cad-email" placeholder="cliente@email.com" />
+              </div>
+            </div>
+            <div class="laudo-grid cols-1" style="margin-top:14px;">
+              <div class="laudo-field">
+                <label for="cad-endereco">Endereço do Serviço *</label>
+                <input type="text" id="cad-endereco" placeholder="Rua, número, apto/sala, bairro, cidade - SP"
+                  required />
+              </div>
+            </div>
+
+            <div class="laudo-section-title">Dados do Aparelho & Serviço</div>
+            <div class="laudo-grid cols-3">
+              <div class="laudo-field">
+                <label for="cad-marca">Marca do Ar</label>
+                <select id="cad-marca">
+                  <option value="">A definir / Qualquer</option>
+                  <option>Daikin</option>
+                  <option>Midea</option>
+                  <option>Samsung</option>
+                  <option>LG</option>
+                  <option>Springer</option>
+                  <option>Fujitsu</option>
+                  <option>Carrier</option>
+                  <option>Hitachi</option>
+                  <option>Electrolux</option>
+                  <option>Consul</option>
+                  <option>Outra</option>
+                </select>
+              </div>
+              <div class="laudo-field">
+                <label for="cad-btu">Capacidade (BTU)</label>
+                <select id="cad-btu">
+                  <option value="">Não informado</option>
+                  <option>7.000 BTU</option>
+                  <option>9.000 BTU</option>
+                  <option>12.000 BTU</option>
+                  <option>18.000 BTU</option>
+                  <option>24.000 BTU</option>
+                  <option>30.000 BTU</option>
+                  <option>36.000 BTU</option>
+                  <option>48.000 BTU</option>
+                  <option>60.000 BTU</option>
+                </select>
+              </div>
+              <div class="laudo-field">
+                <label for="cad-tipo-serv">Tipo de Serviço *</label>
+                <select id="cad-tipo-serv" required>
+                  <option value="">Selecione...</option>
+                  <option>Instalação de Ar Condicionado</option>
+                  <option>Manutenção Preventiva</option>
+                  <option>Manutenção Corretiva / Reparo</option>
+                  <option>Higienização e Limpeza</option>
+                  <option>Recarga de Gás Refrigerante</option>
+                  <option>Troca de Compressor / Placa</option>
+                  <option>Projeto Comercial / Industrial</option>
+                  <option>Sistemas HVAC (Climatização, Ventilação e Exaustão)</option>
+                  <option>Visita Técnica / Diagnóstico</option>
+                </select>
+              </div>
+            </div>
+            <div class="laudo-grid cols-1" style="margin-top:14px;">
+              <div class="laudo-field">
+                <label for="cad-desc">Descrição do Serviço / Relato do Cliente *</label>
+                <textarea id="cad-desc"
+                  placeholder="Ex: Cliente relata que o split liga mas não gela, aparelho pingando água na sala..."
+                  required></textarea>
+              </div>
+            </div>
+
+            <div class="laudo-section-title">Delegação & Agendamento</div>
+            <div class="laudo-grid cols-3">
+              <div class="laudo-field">
+                <label for="cad-tecnico" style="color:var(--cyan);font-weight:700;">Técnico Designado *</label>
+                <select id="cad-tecnico" required style="border-color:var(--cyan);">
+                  <option value="rhaony">Rhaony (Próprio Gerente)</option>
+                  <option value="tecnico1">Carlos Oliveira (Técnico)</option>
+                  <option value="tecnico2">Ana Ferreira (Técnica)</option>
+                </select>
+              </div>
+              <div class="laudo-field">
+                <label for="cad-prioridade">Prioridade *</label>
+                <select id="cad-prioridade" required>
+                  <option value="normal">Normal</option>
+                  <option value="alta">Alta</option>
+                  <option value="urgente">🔴 Urgente (Emergência 24h)</option>
+                </select>
+              </div>
+              <div class="laudo-field">
+                <label for="cad-data">Data Agendada *</label>
+                <input type="date" id="cad-data" required />
+              </div>
+              <div class="laudo-field">
+                <label for="cad-hora">Horário Agendado *</label>
+                <input type="time" id="cad-hora" value="09:00" required />
+              </div>
+            </div>
+
+            <div class="laudo-actions">
+              <button type="submit" class="btn-emitir">
+                ➕ Cadastrar e Delegar Serviço
+              </button>
+              <button type="button" class="btn-limpar" onclick="document.getElementById('form-nova-os').reset()">
+                Limpar
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ================= ABA 3: FORMULÁRIO DE LAUDO (COM QR CODE) ================= -->
+        <div class="portal-tab-content" id="tab-content-laudo">
+          <div class="modal-tag" id="portal-title">📄 Emitir Laudo de Garantia & QR Code</div>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:18px;" id="laudo-origem-info">
+            Preencha os dados abaixo para emitir o laudo de garantia e criar a etiqueta adesiva da máquina.
+          </p>
+
+          <!-- ---- DADOS DO CLIENTE ---- -->
+          <div class="laudo-section-title">Dados do Cliente</div>
+          <div class="laudo-grid">
+            <div class="laudo-field">
+              <label for="l-cliente">Nome do Cliente *</label>
+              <input type="text" id="l-cliente" placeholder="João da Silva" />
+            </div>
+            <div class="laudo-field laudo-gerente-only">
+              <label for="l-cpf">CPF / CNPJ</label>
+              <input type="text" id="l-cpf" placeholder="000.000.000-00" />
+            </div>
+            <div class="laudo-field laudo-gerente-only">
+              <label for="l-telefone">Telefone *</label>
+              <input type="tel" id="l-telefone" placeholder="(11) 99999-9999" />
+            </div>
+            <div class="laudo-field laudo-gerente-only">
+              <label for="l-email">E-mail</label>
+              <input type="email" id="l-email" placeholder="cliente@email.com" />
+            </div>
+          </div>
+          <div class="laudo-grid cols-1" style="margin-top:14px;">
+            <div class="laudo-field">
+              <label for="l-endereco">Endereço completo do serviço *</label>
+              <input type="text" id="l-endereco" placeholder="Rua, número, bairro, cidade – SP" />
+            </div>
+          </div>
+
+          <!-- ---- DADOS DO EQUIPAMENTO ---- -->
+          <div class="laudo-section-title">Dados do Equipamento</div>
+          <div class="laudo-grid cols-3">
+            <div class="laudo-field">
+              <label for="l-marca">Marca *</label>
+              <select id="l-marca">
+                <option value="">Selecione...</option>
+                <option>Daikin</option>
+                <option>Midea</option>
+                <option>Samsung</option>
+                <option>LG</option>
+                <option>Springer</option>
+                <option>Fujitsu</option>
+                <option>Carrier</option>
+                <option>Hitachi</option>
+                <option>Electrolux</option>
+                <option>Consul</option>
+                <option>Otra</option>
+              </select>
+            </div>
+            <div class="laudo-field">
+              <label for="l-modelo">Modelo / Série</label>
+              <input type="text" id="l-modelo" placeholder="Ex: MSY-GL18NA" />
+            </div>
+            <div class="laudo-field">
+              <label for="l-btu">Capacidade (BTU)</label>
+              <select id="l-btu">
+                <option value="">Selecione...</option>
+                <option>7.000 BTU</option>
+                <option>9.000 BTU</option>
+                <option>12.000 BTU</option>
+                <option>18.000 BTU</option>
+                <option>24.000 BTU</option>
+                <option>30.000 BTU</option>
+                <option>36.000 BTU</option>
+                <option>48.000 BTU</option>
+                <option>60.000 BTU</option>
+              </select>
+            </div>
+            <div class="laudo-field">
+              <label for="l-tipo-eq">Tipo de Equipamento</label>
+              <select id="l-tipo-eq">
+                <option value="">Selecione...</option>
+                <option>Split Hi-Wall</option>
+                <option>Multi-Split</option>
+                <option>Cassete</option>
+                <option>Piso-Teto</option>
+                <option>Janela</option>
+                <option>Portátil</option>
+                <option>Central (VRF/VRV)</option>
+                <option>Split Ducto</option>
+              </select>
+            </div>
+            <div class="laudo-field">
+              <label for="l-ns-evap">N° Série Evaporadora</label>
+              <input type="text" id="l-ns-evap" placeholder="SN123456" />
+            </div>
+            <div class="laudo-field">
+              <label for="l-ns-cond">N° Série Condensadora</label>
+              <input type="text" id="l-ns-cond" placeholder="SN789012" />
+            </div>
+          </div>
+
+          <!-- ---- DADOS DO SERVIÇO ---- -->
+          <div class="laudo-section-title">Dados do Serviço</div>
+          <div class="laudo-grid">
+            <div class="laudo-field">
+              <label for="l-tipo-serv">Tipo de Serviço *</label>
+              <select id="l-tipo-serv">
+                <option value="">Selecione...</option>
+                <option>Instalação</option>
+                <option>Manutenção Preventiva</option>
+                <option>Manutenção Corretiva</option>
+                <option>Higienização e Limpeza</option>
+                <option>Recarga de Gás Refrigerante</option>
+                <option>Troca de Peça / Componente</option>
+                <option>Projeto Comercial / Industrial</option>
+                <option>Revisão Geral</option>
+              </select>
+            </div>
+            <div class="laudo-field">
+              <label for="l-data-serv">Data do Serviço *</label>
+              <input type="date" id="l-data-serv" />
+            </div>
+            <div class="laudo-field">
+              <label for="l-garantia">Período de Garantia *</label>
+              <select id="l-garantia">
+                <option value="">Selecione...</option>
+                <option value="90">90 dias</option>
+                <option value="180">6 meses</option>
+                <option value="365">1 ano</option>
+                <option value="730">2 anos</option>
+              </select>
+            </div>
+            <div class="laudo-field">
+              <label for="l-os">Número da O.S.</label>
+              <input type="text" id="l-os" placeholder="OS-2024-001" />
+            </div>
+          </div>
+          <div class="laudo-grid cols-1" style="margin-top:14px;">
+            <div class="laudo-field">
+              <label for="l-desc">Descrição dos Serviços Realizados *</label>
+              <textarea id="l-desc"
+                placeholder="Descreva detalhadamente os serviços realizados, peças trocadas, procedimentos executados..."></textarea>
+            </div>
+            <div class="laudo-field">
+              <label for="l-obs">Observações / Recomendações ao Cliente</label>
+              <textarea id="l-obs"
+                placeholder="Recomendações de uso, próxima manutenção, cuidados especiais..."></textarea>
+            </div>
+          </div>
+
+          <!-- ---- DADOS DO PMOC (LEI 13.589/2018 & ANVISA) ---- -->
+          <div class="laudo-section-title">📋 Dados do PMOC (Lei 13.589/2018 • Portaria MS 3.523/98)</div>
+          <div class="laudo-grid cols-3">
+            <div class="laudo-field">
+              <label for="l-pmoc-ambiente">Ambiente / Setor Climatizado</label>
+              <input type="text" id="l-pmoc-ambiente" placeholder="Ex: Sala Reuniões / Recepção / Suíte" />
+            </div>
+            <div class="laudo-field">
+              <label for="l-pmoc-area">Área Climatizada (m²)</label>
+              <input type="text" id="l-pmoc-area" placeholder="Ex: 35 m²" />
+            </div>
+            <div class="laudo-field">
+              <label for="l-pmoc-ocupantes">Nº de Ocupantes</label>
+              <input type="text" id="l-pmoc-ocupantes" placeholder="Ex: 6 fixos / 4 flutuantes" />
+            </div>
+            <div class="laudo-field">
+              <label for="l-pmoc-periodicidade">Periodicidade PMOC</label>
+              <select id="l-pmoc-periodicidade" onchange="atualizarProxDataPMOC()">
+                <option value="Mensal (30 dias)">Mensal (30 dias)</option>
+                <option value="Bimestral (60 dias)">Bimestral (60 dias)</option>
+                <option value="Trimestral (90 dias)" selected>Trimestral (90 dias)</option>
+                <option value="Semestral (180 dias)">Semestral (180 dias)</option>
+                <option value="Anual (365 dias)">Anual (365 dias)</option>
+                <option value="Atendimento Avulso">Atendimento Avulso</option>
+              </select>
+            </div>
+            <div class="laudo-field">
+              <label for="l-pmoc-prox">Próxima Manutenção PMOC</label>
+              <input type="date" id="l-pmoc-prox" />
+            </div>
+            <div class="laudo-field">
+              <label for="l-pmoc-art">ART / TRT / Registro</label>
+              <input type="text" id="l-pmoc-art" placeholder="Ex: TRT-SP 000123456" />
+            </div>
+          </div>
+
+          <!-- ---- MEDIÇÕES TÉCNICAS DE CAMPO ---- -->
+          <div class="laudo-section-title">📊 Medições Técnicas de Campo (PMOC)</div>
+          <div class="laudo-grid">
+            <div class="laudo-field">
+              <label for="l-pmoc-temp-ins">Temp. Insuflamento (°C)</label>
+              <input type="text" id="l-pmoc-temp-ins" placeholder="Ex: 11,5 °C" />
+            </div>
+            <div class="laudo-field">
+              <label for="l-pmoc-temp-ret">Temp. Retorno (°C)</label>
+              <input type="text" id="l-pmoc-temp-ret" placeholder="Ex: 23,0 °C" />
+            </div>
+            <div class="laudo-field">
+              <label for="l-pmoc-corrente">Corrente Elétrica (A)</label>
+              <input type="text" id="l-pmoc-corrente" placeholder="Ex: 5,2 A" />
+            </div>
+            <div class="laudo-field">
+              <label for="l-pmoc-pressao">Pressão / Fluido Refrigerante</label>
+              <input type="text" id="l-pmoc-pressao" placeholder="Ex: 125 PSI (R-410A / R-32)" />
+            </div>
+          </div>
+
+          <!-- ---- DADOS DO TÉCNICO ---- -->
+          <div class="laudo-section-title">Responsável Técnico (PMOC)</div>
+          <div class="laudo-grid cols-3">
+            <div class="laudo-field">
+              <label for="l-tecnico">Nome do Técnico *</label>
+              <input type="text" id="l-tecnico" placeholder="Nome completo" />
+            </div>
+            <div class="laudo-field laudo-gerente-only">
+              <label for="l-crea">CREA / CRT / Certificação</label>
+              <input type="text" id="l-crea" placeholder="CREA-SP / CRT 123456" />
+            </div>
+            <div class="laudo-field laudo-gerente-only">
+              <label for="l-tel-tec">Telefone do Técnico</label>
+              <input type="tel" id="l-tel-tec" placeholder="(11) 99999-9999" />
+            </div>
+          </div>
+
+          <!-- ---- CHECKLIST DE ROTINAS PMOC & QUALIDADE ---- -->
+          <div class="laudo-section-title"
+            style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span>✅ Checklist de Rotinas PMOC (ANVISA / NBR 13971)</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="orc-preset-chip" onclick="marcarTodosChecklist(true)">✓ Marcar Todos</button>
+              <button type="button" class="orc-preset-chip"
+                style="background:#f1f5f9;color:#475569;border-color:#cbd5e1;"
+                onclick="marcarTodosChecklist(false)">Desmarcar</button>
+            </div>
+          </div>
+          <div class="checklist-grid" id="laudo-checklist-grid">
+            <label class="check-pill"><input type="checkbox" class="laudo-chk"
+                value="Limpeza e higienização dos filtros de ar (PMOC)" checked /> Limpeza e higienização dos filtros de
+              ar</label>
+            <label class="check-pill"><input type="checkbox" class="laudo-chk"
+                value="Higienização bactericida de serpentina, turbina e bandeja" checked /> Higienização bactericida
+              (serpentina e bandeja)</label>
+            <label class="check-pill"><input type="checkbox" class="laudo-chk"
+                value="Verificação e desobstrução da linha de drenagem (sem gotejamento)" checked /> Desobstrução e
+              teste de drenagem</label>
+            <label class="check-pill"><input type="checkbox" class="laudo-chk"
+                value="Teste de vácuo, estanqueidade e pressão do fluido refrigerante" checked /> Vácuo, estanqueidade e
+              pressão do gás</label>
+            <label class="check-pill"><input type="checkbox" class="laudo-chk"
+                value="Medição de rendimento térmico (insuflamento x retorno)" checked /> Rendimento térmico
+              verificado</label>
+            <label class="check-pill"><input type="checkbox" class="laudo-chk"
+                value="Inspeção elétrica, tensão, corrente e aterramento" checked /> Inspeção elétrica, corrente e
+              aterramento</label>
+            <label class="check-pill"><input type="checkbox" class="laudo-chk"
+                value="Verificação de isolamento térmico, suportes e acabamento" checked /> Isolamento térmico e
+              acabamento</label>
+            <label class="check-pill"><input type="checkbox" class="laudo-chk"
+                value="Verificação de ruídos, vibrações e balanceamento do ventilador" /> Ruídos, vibrações e
+              ventiladores OK</label>
+            <label class="check-pill"><input type="checkbox" class="laudo-chk"
+                value="Teste de controle remoto, termostato e funções com o cliente" /> Controle remoto e funções
+              testados</label>
+            <label class="check-pill"><input type="checkbox" class="laudo-chk"
+                value="Etiqueta QR Code KLIMATEK aplicada no equipamento" checked /> Etiqueta QR Code KLIMATEK
+              aplicada</label>
+          </div>
+
+          <!-- ---- FOTOS DO SERVIÇO (ATÉ 4 FOTOS) ---- -->
+          <div class="laudo-section-title">📸 Registro Fotográfico do Serviço (Opcional — até 4 fotos)</div>
+          <div class="fotos-upload-grid">
+            <div class="foto-slot">
+              <img id="preview-foto-laudo-1" class="foto-slot-preview" alt="Foto 1" />
+              <div style="font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:6px;">Foto 1 — Antes /
+                Instalação</div>
+              <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
+                <label class="crm-action-btn primary" style="cursor:pointer;font-size:0.76rem;padding:6px 12px;">
+                  📷 Tirar / Escolher Foto
+                  <input type="file" id="input-foto-laudo-1" accept="image/*" capture="environment"
+                    style="display:none;" onchange="carregarFotoLaudo(1, this)" />
+                </label>
+                <button type="button" id="btn-rem-foto-1" class="crm-action-btn danger"
+                  style="display:none;font-size:0.74rem;padding:6px 10px;" onclick="removerFotoLaudo(1)">✕</button>
+              </div>
+            </div>
+            <div class="foto-slot">
+              <img id="preview-foto-laudo-2" class="foto-slot-preview" alt="Foto 2" />
+              <div style="font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:6px;">Foto 2 — Durante /
+                Componentes</div>
+              <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
+                <label class="crm-action-btn primary" style="cursor:pointer;font-size:0.76rem;padding:6px 12px;">
+                  📷 Tirar / Escolher Foto
+                  <input type="file" id="input-foto-laudo-2" accept="image/*" capture="environment"
+                    style="display:none;" onchange="carregarFotoLaudo(2, this)" />
+                </label>
+                <button type="button" id="btn-rem-foto-2" class="crm-action-btn danger"
+                  style="display:none;font-size:0.74rem;padding:6px 10px;" onclick="removerFotoLaudo(2)">✕</button>
+              </div>
+            </div>
+            <div class="foto-slot">
+              <img id="preview-foto-laudo-3" class="foto-slot-preview" alt="Foto 3" />
+              <div style="font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:6px;">Foto 3 — Evaporadora /
+                Condensadora</div>
+              <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
+                <label class="crm-action-btn primary" style="cursor:pointer;font-size:0.76rem;padding:6px 12px;">
+                  📷 Tirar / Escolher Foto
+                  <input type="file" id="input-foto-laudo-3" accept="image/*" capture="environment"
+                    style="display:none;" onchange="carregarFotoLaudo(3, this)" />
+                </label>
+                <button type="button" id="btn-rem-foto-3" class="crm-action-btn danger"
+                  style="display:none;font-size:0.74rem;padding:6px 10px;" onclick="removerFotoLaudo(3)">✕</button>
+              </div>
+            </div>
+            <div class="foto-slot">
+              <img id="preview-foto-laudo-4" class="foto-slot-preview" alt="Foto 4" />
+              <div style="font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:6px;">Foto 4 — Depois /
+                Finalizado</div>
+              <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
+                <label class="crm-action-btn primary" style="cursor:pointer;font-size:0.76rem;padding:6px 12px;">
+                  📷 Tirar / Escolher Foto
+                  <input type="file" id="input-foto-laudo-4" accept="image/*" capture="environment"
+                    style="display:none;" onchange="carregarFotoLaudo(4, this)" />
+                </label>
+                <button type="button" id="btn-rem-foto-4" class="crm-action-btn danger"
+                  style="display:none;font-size:0.74rem;padding:6px 10px;" onclick="removerFotoLaudo(4)">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ---- ASSINATURA DIGITAL DO CLIENTE (OCULTA EM LAUDO VINCULADO À O.S.) ---- -->
+          <div class="laudo-assinatura-wrap">
+            <div class="laudo-section-title">✍️ Assinatura Digital do Cliente (Celular ou Mouse)</div>
+            <div class="sig-pad-wrap">
+              <canvas id="canvas-assinatura-cliente"></canvas>
+              <div class="sig-pad-footer">
+                <span id="sig-status-label">✍️ Peça para o cliente assinar com o dedo ou mouse no quadro acima</span>
+                <button type="button" class="crm-action-btn danger" style="font-size:0.75rem;padding:5px 10px;"
+                  onclick="limparAssinaturaCliente()">
+                  🗑️ Limpar Assinatura
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="laudo-actions">
+            <button id="btn-emitir-laudo-principal" class="btn-emitir" onclick="emitirLaudo()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+                <polyline points="10 9 9 9 8 9" />
+              </svg>
+              <span id="btn-emitir-laudo-texto">Gerar Laudo PMOC + Garantia e QR Code</span>
+            </button>
+            <button class="btn-limpar" onclick="limparFormLaudo()">🗑 Limpar Formulário</button>
+          </div>
+        </div>
+
+        <!-- ================= ABA 4: CRM & GESTÃO DE CLIENTES ================= -->
+        <div class="portal-tab-content" id="tab-content-crm">
+          <!-- Métricas Rápidas do CRM -->
+          <div class="crm-metrics-grid">
+            <div class="crm-metric-card">
+              <div class="crm-metric-val" id="crm-stat-total">0</div>
+              <div class="crm-metric-label">Total de Contatos</div>
+            </div>
+            <div class="crm-metric-card" style="border-left:3px solid #a855f7;">
+              <div class="crm-metric-val" id="crm-stat-leads" style="color:#7e22ce;">0</div>
+              <div class="crm-metric-label">Leads / Prospects</div>
+            </div>
+            <div class="crm-metric-card" style="border-left:3px solid #eab308;">
+              <div class="crm-metric-val" id="crm-stat-orcamentos" style="color:#a16207;">0</div>
+              <div class="crm-metric-label">Em Orçamento</div>
+            </div>
+            <div class="crm-metric-card" style="border-left:3px solid #22c55e;">
+              <div class="crm-metric-val" id="crm-stat-ativos" style="color:#15803d;">0</div>
+              <div class="crm-metric-label">Clientes Ativos</div>
+            </div>
+          </div>
+
+          <!-- Radar de Publicidade & Reengajamento (Hoje / Semana / Mês) -->
+          <div class="crm-pub-radar">
+            <div class="crm-pub-radar-header">
+              <div class="crm-pub-radar-title">
+                📣 Radar de Publicidade & Reengajamento (30 / 60 / 90 dias)
+              </div>
+              <div class="crm-pub-radar-sub">Filtre quem deve receber campanha hoje, nesta semana ou neste mês:</div>
+            </div>
+            <div class="crm-pub-filters">
+              <button class="crm-pub-btn active" id="pub-filter-todos" onclick="filtrarPublicidadeCRM('todos', this)">
+                Todos <span class="pub-count-pill" id="count-pub-todos">0</span>
+              </button>
+              <button class="crm-pub-btn urgente-pill" id="pub-filter-hoje"
+                onclick="filtrarPublicidadeCRM('hoje', this)">
+                🔥 Hoje / Atrasados <span class="pub-count-pill" id="count-pub-hoje">0</span>
+              </button>
+              <button class="crm-pub-btn" id="pub-filter-semana" onclick="filtrarPublicidadeCRM('semana', this)">
+                📅 Esta Semana (7d) <span class="pub-count-pill" id="count-pub-semana">0</span>
+              </button>
+              <button class="crm-pub-btn" id="pub-filter-mes" onclick="filtrarPublicidadeCRM('mes', this)">
+                🗓️ Este Mês (30d) <span class="pub-count-pill" id="count-pub-mes">0</span>
+              </button>
+              <button class="crm-pub-btn" id="pub-filter-sem" onclick="filtrarPublicidadeCRM('sem', this)">
+                🏷️ Sem Etiqueta <span class="pub-count-pill" id="count-pub-sem">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Barra de Ferramentas do CRM -->
+          <div class="crm-toolbar">
+            <div class="crm-search-box">
+              <span class="crm-search-icon">🔍</span>
+              <input type="text" id="crm-busca" placeholder="Buscar por cliente, telefone, bairro ou aparelho..."
+                oninput="renderizarCRM()" />
+            </div>
+
+            <div class="crm-filter-group">
+              <button class="crm-filter-btn active" onclick="filtrarFunilCRM('todos', this)">Todos (<span
+                  id="count-crm-todos">0</span>)</button>
+              <button class="crm-filter-btn" onclick="filtrarFunilCRM('lead', this)">🟣 Leads (<span
+                  id="count-crm-lead">0</span>)</button>
+              <button class="crm-filter-btn" onclick="filtrarFunilCRM('orcamento', this)">🟡 Orçamento (<span
+                  id="count-crm-orcamento">0</span>)</button>
+              <button class="crm-filter-btn" onclick="filtrarFunilCRM('ativo', this)">🟢 Ativos (<span
+                  id="count-crm-ativo">0</span>)</button>
+              <button class="crm-filter-btn" onclick="filtrarFunilCRM('contrato', this)">🔵 Contrato PMOC (<span
+                  id="count-crm-contrato">0</span>)</button>
+            </div>
+
+            <button class="btn-crm-novo" onclick="abrirModalFormCRM()">
+              ➕ Novo Lead / Cliente
+            </button>
+          </div>
+
+          <!-- Organização: Lista / Cards, Ordenação e Índice A–Z -->
+          <div class="crm-org-bar">
+            <div class="crm-view-toggle">
+              <button class="crm-view-btn" id="crm-view-lista" onclick="trocarVisaoCRM('lista')">📋 Lista de
+                Clientes</button>
+              <button class="crm-view-btn" id="crm-view-cards" onclick="trocarVisaoCRM('cards')">🗂️ Cards</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <label for="crm-ordenacao" style="font-size:0.78rem;font-weight:700;color:#475569;">Ordenar:</label>
+              <select id="crm-ordenacao" class="crm-sort-select" onchange="renderizarCRM()">
+                <option value="nome-asc">Nome (A → Z)</option>
+                <option value="nome-desc">Nome (Z → A)</option>
+                <option value="recentes">Cadastro mais recente</option>
+                <option value="mais-os">Mais serviços (O.S.)</option>
+                <option value="publicidade">Próxima publicidade</option>
+              </select>
+            </div>
+          </div>
+          <div class="crm-az-bar" id="crm-az-bar"></div>
+          <div class="crm-count-info" id="crm-count-info"></div>
+
+          <!-- Container de Cards de Clientes -->
+          <div class="crm-cards-container" id="crm-cards-container">
+            <!-- Gerado dinamicamente via JS -->
+          </div>
+        </div>
+
+        <!-- ================= ABA 5: ORÇAMENTOS EM PDF & FINANCEIRO ================= -->
+        <div class="portal-tab-content" id="tab-content-financeiro">
+          <!-- KPIs Financeiros -->
+          <div class="fin-kpi-grid">
+            <div class="fin-kpi-card" style="border-left:4px solid #22c55e;">
+              <span class="fin-kpi-label">💵 Recebido (Caixa)</span>
+              <span class="fin-kpi-val" id="fin-kpi-recebido" style="color:#15803d;">R$ 0,00</span>
+              <span class="fin-kpi-sub" id="fin-kpi-saldo-sub">Saldo líquido: R$ 0,00</span>
+            </div>
+            <div class="fin-kpi-card" style="border-left:4px solid #eab308;">
+              <span class="fin-kpi-label">⏳ A Receber (Pendente)</span>
+              <span class="fin-kpi-val" id="fin-kpi-pendente" style="color:#a16207;">R$ 0,00</span>
+              <span class="fin-kpi-sub" id="fin-kpi-pendente-qtd">0 lançamentos pendentes</span>
+            </div>
+            <div class="fin-kpi-card" style="border-left:4px solid #0ea5e9;">
+              <span class="fin-kpi-label">📝 Orçamentos Abertos</span>
+              <span class="fin-kpi-val" id="fin-kpi-orc-abertos" style="color:#0369a1;">R$ 0,00</span>
+              <span class="fin-kpi-sub" id="fin-kpi-orc-qtd">0 propostas aguardando</span>
+            </div>
+            <div class="fin-kpi-card" style="border-left:4px solid #ef4444;">
+              <span class="fin-kpi-label">📉 Despesas / Materiais</span>
+              <span class="fin-kpi-val" id="fin-kpi-despesas" style="color:#dc2626;">R$ 0,00</span>
+              <span class="fin-kpi-sub">Gás, cobre, peças e custos</span>
+            </div>
+          </div>
+
+          <!-- Sub-navegação Orçamentos vs Caixa -->
+          <div class="fin-subtabs">
+            <div class="fin-subtab-group">
+              <button class="fin-subtab-btn active" id="subtab-btn-orcamentos"
+                onclick="trocarSubAbaFinanceiro('orcamentos', this)">
+                📝 Orçamentos em PDF (<span id="count-sub-orc">0</span>)
+              </button>
+              <button class="fin-subtab-btn" id="subtab-btn-caixa" onclick="trocarSubAbaFinanceiro('caixa', this)">
+                💵 Controle de Caixa & Pagamentos (<span id="count-sub-fin">0</span>)
+              </button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="crm-action-btn primary" onclick="abrirModalFormOrcamento()">
+                ➕ Novo Orçamento PDF
+              </button>
+              <button class="crm-action-btn" style="background:#dcfce7;border-color:#86efac;color:#15803d;"
+                onclick="abrirModalFormFinanceiro()">
+                💵 Novo Lançamento
+              </button>
+            </div>
+          </div>
+
+          <!-- SUB-PAINEL 1: ORÇAMENTOS -->
+          <div class="fin-panel active" id="fin-panel-orcamentos">
+            <div class="os-filter-group" style="margin-bottom:12px;">
+              <button class="os-filter-btn active" onclick="filtrarOrcamentos('todos', this)">Todos</button>
+              <button class="os-filter-btn" onclick="filtrarOrcamentos('aberto', this)">🟡 Em Aberto</button>
+              <button class="os-filter-btn" onclick="filtrarOrcamentos('aprovado', this)">🟢 Aprovados</button>
+              <button class="os-filter-btn" onclick="filtrarOrcamentos('recusado', this)">🔴 Recusados</button>
+              <button type="button" class="crm-action-btn"
+                style="margin-left:auto;background:#f0f9ff;border-color:#7dd3fc;color:#0369a1;font-weight:700;"
+                onclick="abrirModalConfigPagamentos()">
+                💳 Config Pix &amp; Mercado Pago
+              </button>
+            </div>
+            <div class="orc-list-container" id="orc-list-container"></div>
+          </div>
+
+          <!-- SUB-PAINEL 2: CAIXA / LANÇAMENTOS -->
+          <div class="fin-panel" id="fin-panel-caixa">
+            <div class="os-filter-group" style="margin-bottom:12px;">
+              <button class="os-filter-btn active" onclick="filtrarFinanceiro('todos', this)">Todos</button>
+              <button class="os-filter-btn" onclick="filtrarFinanceiro('pendente', this)">⏳ A Receber</button>
+              <button class="os-filter-btn" onclick="filtrarFinanceiro('pago', this)">✅ Recebidos</button>
+              <button class="os-filter-btn" onclick="filtrarFinanceiro('despesa', this)">📉 Despesas</button>
+            </div>
+            <div class="orc-list-container" id="fin-list-container"></div>
+          </div>
+        </div>
+
+        <!-- ================= ABA 6: GESTÃO DE TÉCNICOS & BACKUP / EXCEL ================= -->
+        <div class="portal-tab-content" id="tab-content-equipe">
+          <div class="fin-subtabs">
+            <div class="fin-subtab-group">
+              <button class="fin-subtab-btn active" id="subtab-btn-tecnicos"
+                onclick="trocarSubAbaEquipe('tecnicos', this)">
+                👷 Equipe Técnica (<span id="count-sub-tec">0</span>)
+              </button>
+              <button class="fin-subtab-btn" id="subtab-btn-backup" onclick="trocarSubAbaEquipe('backup', this)">
+                📊 Exportar Excel & Backup
+              </button>
+              <button class="fin-subtab-btn" id="subtab-btn-nuvem" onclick="trocarSubAbaEquipe('nuvem', this)">
+                ☁️ Nuvem (Vários Celulares)
+              </button>
+              <button class="fin-subtab-btn" id="subtab-btn-auditoria" onclick="trocarSubAbaEquipe('auditoria', this)">
+                🛡️ Segurança &amp; Auditoria
+              </button>
+            </div>
+            <button class="crm-action-btn primary" onclick="abrirModalFormTecnico()">
+              ➕ Cadastrar Novo Técnico
+            </button>
+          </div>
+
+          <!-- SUB-PAINEL 1: EQUIPE TÉCNICA -->
+          <div class="fin-panel active" id="eq-panel-tecnicos">
+            <div class="eq-grid" id="eq-tecnicos-list"></div>
+          </div>
+
+          <!-- SUB-PAINEL 2: EXPORTAÇÃO EXCEL (CSV) & BACKUP JSON -->
+          <div class="fin-panel" id="eq-panel-backup">
+            <div class="export-grid">
+              <div class="export-card" style="border-top:3px solid #a855f7;">
+                <div>
+                  <h4>👥 CRM & Clientes (Excel)</h4>
+                  <p>Exporta todos os contatos, estágio do funil, etiquetas de publicidade (30/60/90d) e observações em
+                    planilha <code>.csv</code> pronta para o Excel.</p>
+                </div>
+                <button class="crm-action-btn primary" onclick="exportarExcelCRM()">📊 Baixar Planilha CRM
+                  (.csv)</button>
+              </div>
+
+              <div class="export-card" style="border-top:3px solid #0ea5e9;">
+                <div>
+                  <h4>📋 Ordens de Serviço (Excel)</h4>
+                  <p>Exporta todas as O.S. cadastradas, técnico responsável, status, prioridade, aparelho e data
+                    agendada.</p>
+                </div>
+                <button class="crm-action-btn primary" onclick="exportarExcelOS()">📊 Baixar Planilha O.S.
+                  (.csv)</button>
+              </div>
+
+              <div class="export-card" style="border-top:3px solid #22c55e;">
+                <div>
+                  <h4>💰 Financeiro & Orçamentos (Excel)</h4>
+                  <p>Exporta todas as receitas, despesas, formas de pagamento, status e valores do controle de caixa.
+                  </p>
+                </div>
+                <button class="crm-action-btn primary" onclick="exportarExcelFinanceiro()">📊 Baixar Planilha Financeiro
+                  (.csv)</button>
+              </div>
+
+              <div class="export-card" style="border-top:3px solid #f59e0b;">
+                <div>
+                  <h4>🛡️ Laudos de Garantia (Excel)</h4>
+                  <p>Exporta o registro de todos os laudos técnicos emitidos, equipamentos, datas e validades de
+                    garantia.</p>
+                </div>
+                <button class="crm-action-btn primary" onclick="exportarExcelLaudos()">📊 Baixar Planilha Laudos
+                  (.csv)</button>
+              </div>
+            </div>
+
+            <div class="backup-box">
+              <div
+                style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:10px;">
+                <div>
+                  <h4 style="font-family:var(--font-heading);font-size:0.95rem;color:#0b1324;margin-bottom:4px;">💾
+                    Backup Completo & Restauração do Sistema</h4>
+                  <p id="backup-resumo-dados" style="font-size:0.8rem;color:#475569;">Carregando resumo do banco de
+                    dados...</p>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="crm-action-btn primary" onclick="baixarBackupCompletoJSON()">💾 Baixar Backup
+                    (.json)</button>
+                  <label class="crm-action-btn"
+                    style="cursor:pointer;background:#ffffff;border-color:#0ea5e9;color:#0284c7;">
+                    📂 Restaurar Backup (.json)
+                    <input type="file" accept=".json" style="display:none;" onchange="restaurarBackupJSON(event)" />
+                  </label>
+                </div>
+              </div>
+              <div style="font-size:0.75rem;color:#64748b;">
+                💡 <strong>Dica:</strong> Baixe o backup periodicamente para guardar seus clientes, O.S., laudos,
+                financeiro e equipe em segurança — ou para transferir os dados para outro computador.
+              </div>
+              <div
+                style="margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                <div style="font-size:0.78rem;color:#475569;">
+                  🚀 <strong>Pronto para operar de verdade?</strong> Limpe os clientes, O.S. e lançamentos de exemplo
+                  (mantendo sua conta <strong>Rhaony</strong> e a Nuvem).
+                </div>
+                <button class="crm-action-btn danger" onclick="limparDadosDemonstracao()">
+                  🧹 Zerar Dados de Teste (Iniciar Produção)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-PAINEL 4: SEGURANÇA & LOG DE AUDITORIA -->
+          <div class="fin-panel" id="eq-panel-auditoria">
+            <div class="sec-shield-banner">
+              <div>
+                <div style="font-family:var(--font-heading);font-size:0.95rem;font-weight:800;color:#0b1324;">🛡️
+                  Blindagem de Segurança Nível Empresa Ativa</div>
+                <div style="font-size:0.78rem;color:#475569;margin-top:3px;">
+                  SHA-256 com Salt • Bloqueio Força Bruta (5 tentativas) • Auto-bloqueio por inatividade (30 min) •
+                  Conta genérica <code>admin</code> removida • CSP &amp; HSTS ativos na Cloudflare.
+                </div>
+              </div>
+              <button type="button" class="crm-action-btn primary" style="font-size:0.78rem;"
+                onclick="exportarAuditoriaCSV()">
+                📥 Exportar Log (CSV)
+              </button>
+            </div>
+
+            <div style="font-size:0.78rem;font-weight:800;color:#334155;text-transform:uppercase;margin:14px 0 8px;">
+              📜 Registro de Auditoria (Últimas Ações Críticas)
+            </div>
+            <div id="audit-log-container" class="audit-log-list"></div>
+          </div>
+
+          <!-- SUB-PAINEL 3: BANCO DE DADOS NA NUVEM (REALTIME MULTI-DISPOSITIVO) -->
+          <div class="fin-panel" id="eq-panel-nuvem">
+            <!-- PAINEL AO VIVO DA VPS HOSTINGER 100 GB NVMe -->
+            <div id="vps-hostinger-live-panel"
+              style="background:linear-gradient(135deg,#0b1324 0%,#0f1e3a 100%);color:#ffffff;border-radius:14px;padding:16px 18px;margin-bottom:16px;border:1px solid rgba(56,189,248,0.35);box-shadow:0 8px 24px rgba(15,23,42,0.12);">
+              <div
+                style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                <div>
+                  <div style="font-family:var(--font-heading);font-size:0.95rem;font-weight:800;color:#ffffff;">💾
+                    Servidor Dedicado Hostinger — 100 GB NVMe</div>
+                  <div style="font-size:0.76rem;color:#94a3b8;margin-top:2px;">Endereço seguro: <strong
+                      style="color:#38bdf8;">https://fotos.klimatek.com.br</strong> • Backup diário automático (15 dias)
+                  </div>
+                </div>
+                <span id="vps-live-badge"
+                  style="padding:5px 11px;border-radius:999px;background:rgba(56,189,248,0.18);border:1px solid #38bdf8;color:#bae6fd;font-size:0.74rem;font-weight:800;">⏳
+                  Verificando...</span>
+              </div>
+
+              <div
+                style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px;">
+                <div
+                  style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px;">
+                  <div style="font-size:0.68rem;color:#94a3b8;text-transform:uppercase;font-weight:700;">🗂️ Coleções no
+                    Banco</div>
+                  <div id="vps-stat-colecoes"
+                    style="font-family:var(--font-heading);font-size:1.3rem;font-weight:900;color:#38bdf8;margin-top:2px;">
+                    —</div>
+                </div>
+                <div
+                  style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px;">
+                  <div style="font-size:0.68rem;color:#94a3b8;text-transform:uppercase;font-weight:700;">📸 Fotos nos
+                    100 GB</div>
+                  <div id="vps-stat-fotos"
+                    style="font-family:var(--font-heading);font-size:1.3rem;font-weight:900;color:#4ade80;margin-top:2px;">
+                    —</div>
+                </div>
+                <div
+                  style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px;">
+                  <div style="font-size:0.68rem;color:#94a3b8;text-transform:uppercase;font-weight:700;">🛡️ Segurança
+                    &amp; Proxy</div>
+                  <div id="vps-stat-auth" style="font-size:0.82rem;font-weight:800;color:#e2e8f0;margin-top:5px;">
+                    Verificando...</div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="crm-action-btn"
+                  style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.22);color:#ffffff;"
+                  onclick="atualizarPainelVPSHostinger()">🔄 Atualizar Status</button>
+                <button type="button" class="crm-action-btn"
+                  style="background:linear-gradient(135deg,#16a34a,#15803d);border:none;color:#ffffff;font-weight:800;"
+                  onclick="sincronizarTudoParaHostingerVPS(this)">☁️ Sincronizar Tudo Agora p/ Hostinger</button>
+                <button type="button" class="crm-action-btn"
+                  style="background:rgba(56,189,248,0.16);border-color:#38bdf8;color:#e0f2fe;font-weight:700;"
+                  onclick="restaurarDaHostingerVPS(this)">📥 Restaurar Banco da Hostinger</button>
+              </div>
+            </div>
+
+            <div class="cloud-status-banner" id="cloud-status-banner">
+              <div>
+                <div id="cloud-status-titulo" style="font-weight:800;font-size:0.95rem;color:#0b1324;">💾 Modo Local
+                  (Apenas este dispositivo)</div>
+                <div id="cloud-status-desc" style="font-size:0.78rem;color:#475569;margin-top:2px;">Conecte um banco
+                  Firebase Realtime Database gratuito para sincronizar O.S., CRM, Laudos e Financeiro em tempo real
+                  entre PC e vários celulares.</div>
+              </div>
+              <span id="cloud-last-sync" style="font-size:0.74rem;font-weight:700;color:#64748b;">Não conectado</span>
+            </div>
+
+            <div style="background:#ffffff;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px;">
+              <div class="laudo-grid">
+                <div class="laudo-field">
+                  <label for="cloud-db-url" style="color:#0284c7;font-weight:700;">URL do Firebase Realtime Database
+                    *</label>
+                  <input type="url" id="cloud-db-url"
+                    placeholder="https://klimatek-sistema-default-rtdb.firebaseio.com" />
+                </div>
+                <div class="laudo-field">
+                  <label for="cloud-db-token">Token / Chave Secreta (opcional)</label>
+                  <input type="text" id="cloud-db-token" placeholder="Deixe em branco se modo teste / regras abertas" />
+                </div>
+              </div>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+                <button class="crm-action-btn primary" onclick="conectarBancoNuvem()">🔌 Testar e Conectar
+                  Nuvem</button>
+                <button class="crm-action-btn" style="background:#dcfce7;border-color:#86efac;color:#15803d;"
+                  onclick="enviarTudoParaNuvem()">⬆️ Enviar Meus Dados p/ Nuvem</button>
+                <button class="crm-action-btn" onclick="sincronizarDaNuvem(true)">⬇️ Puxar Dados da Nuvem</button>
+                <button class="crm-action-btn danger" onclick="desconectarBancoNuvem()">Desconectar</button>
+              </div>
+            </div>
+
+            <!-- Pareamento de Celulares dos Técnicos em 1 Clique -->
+            <div class="cloud-pair-box" id="cloud-pair-box">
+              <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+                <div style="background:#fff;padding:8px;border-radius:10px;border:1.5px solid #bae6fd;flex-shrink:0;">
+                  <img id="cloud-pair-qr" src="" alt="QR Code Conectar Celular"
+                    style="width:128px;height:128px;display:block;" />
+                </div>
+                <div style="flex:1;min-width:220px;">
+                  <div
+                    style="font-family:var(--font-heading);font-size:0.88rem;font-weight:800;color:#0b1324;margin-bottom:4px;">
+                    📱 Conectar Celular dos Técnicos em 1 Clique</div>
+                  <p style="font-size:0.8rem;color:#475569;margin-bottom:10px;line-height:1.45;">
+                    Peça para os técnicos (Carlos, Ana, etc.) apontarem a câmera para este QR Code ou envie o link no
+                    WhatsApp. O celular deles será conectado automaticamente ao mesmo banco em tempo real!
+                  </p>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="crm-action-btn" style="background:#dcfce7;border-color:#86efac;color:#15803d;"
+                      onclick="enviarLinkPareamentoWhatsApp()">💬 Enviar Link p/ Técnico no WhatsApp</button>
+                    <button class="crm-action-btn" onclick="copiarLinkPareamentoNuvem()">🔗 Copiar Link de
+                      Conexão</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Servidor Dedicado de Fotos dos Laudos (VPS Hostinger 100 GB) -->
+            <div style="margin-top:16px;background:#ffffff;border:1.5px solid #bae6fd;border-radius:12px;padding:16px;">
+              <div
+                style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <div>
+                  <div style="font-family:var(--font-heading);font-size:0.88rem;font-weight:800;color:#0b1324;">📸
+                    Servidor de Fotos dos Laudos (VPS 100 GB)</div>
+                  <div style="font-size:0.76rem;color:#475569;">Armazene milhares de fotos de laudos PMOC em alta
+                    qualidade no seu VPS Hostinger — o Firebase guarda só o link leve!</div>
+                </div>
+                <span id="vps-fotos-status-badge"
+                  style="font-size:0.72rem;font-weight:800;padding:4px 10px;border-radius:999px;background:#f1f5f9;color:#475569;">💾
+                  Modo Compacto (Base64)</span>
+              </div>
+              <div class="laudo-grid">
+                <div class="laudo-field">
+                  <label for="vps-fotos-url" style="color:#0284c7;font-weight:700;">URL do Servidor de Fotos
+                    (HTTPS)</label>
+                  <input type="url" id="vps-fotos-url" placeholder="https://fotos.seudominio.com.br" />
+                </div>
+                <div class="laudo-field">
+                  <label for="vps-fotos-key">Chave Secreta de Upload (X-KlimaTek-Key)</label>
+                  <input type="password" id="vps-fotos-key" placeholder="Chave definida no seu VPS" />
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                <button type="button" class="crm-action-btn primary" onclick="salvarServidorFotosVPS()">🔗 Testar &amp;
+                  Salvar Servidor de Fotos</button>
+                <button type="button" class="crm-action-btn danger" onclick="desconectarServidorFotosVPS()">Desconectar
+                  VPS Fotos</button>
+              </div>
+            </div>
+
+            <!-- Guia Rápido de 2 minutos -->
+            <div class="cloud-guide-box">
+              <strong style="color:#0b1324;">🚀 Como criar seu Banco na Nuvem GRATUITO (em 2 minutos):</strong>
+              <ol>
+                <li>Acesse <a href="https://console.firebase.google.com" target="_blank"
+                    style="color:#0284c7;font-weight:700;text-decoration:underline;">console.firebase.google.com</a> com
+                  sua conta Google e clique em <strong>Adicionar projeto</strong> (ex: <code>klimatek-sistema</code>).
+                </li>
+                <li>No menu esquerdo, clique em <strong>Criação → Realtime Database → Criar banco de dados</strong> e
+                  escolha <strong>Iniciar no modo de teste</strong>.</li>
+                <li>Copie o link que aparece no topo do banco (ex:
+                  <code>https://klimatek-sistema-default-rtdb.firebaseio.com</code>).</li>
+                <li>Cole o link no campo acima e clique em <strong>🔌 Testar e Conectar Nuvem</strong>. Pronto! O.S.,
+                  CRM, Laudos, Orçamentos e Financeiro passam a sincronizar automaticamente entre o PC e todos os
+                  celulares!</li>
+              </ol>
+              <div
+                style="margin-top:12px;padding-top:10px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                <span>🔒 <strong>Segurança em Produção:</strong> proteja o banco no Firebase em <em>Realtime Database →
+                    Regras</em> usando nosso modelo seguro:</span>
+                <button type="button" class="crm-action-btn" style="font-size:0.75rem;padding:5px 10px;"
+                  onclick="copiarRegrasSegurancaFirebase()">📋 Copiar Regras Firebase</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= ABA 7: DASHBOARD GERENCIAL COM GRÁFICOS ================= -->
+        <div class="portal-tab-content" id="tab-content-dashboard">
+          <div class="dash-header-bar">
+            <div>
+              <h3 style="font-family:var(--font-heading);font-size:1.05rem;color:#0b1324;margin-bottom:2px;">📈
+                Dashboard Gerencial KLIMATEK</h3>
+              <div style="font-size:0.8rem;color:#64748b;">Visão estratégica em tempo real de faturamento, produtividade
+                da equipe e funil comercial.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="crm-action-btn" onclick="renderizarDashboardGerencial()">🔄 Atualizar</button>
+              <button class="crm-action-btn primary" onclick="imprimirRelatorioGerencial()">🖨️ Imprimir Relatório
+                A4</button>
+            </div>
+          </div>
+
+          <!-- Alerta de Emergências em Tempo Real (QR Code) -->
+          <div id="dash-emergencias-box" class="dash-emg-panel">
+            <div style="font-size:0.84rem;font-weight:700;color:#15803d;">✅ Nenhum chamado de emergência pendente no
+              momento.</div>
+          </div>
+
+          <!-- Radar de Retorno 6 Meses / 1 Ano (Faturamento Recorrente) -->
+          <div id="dash-radar-retorno-box" style="margin-bottom:16px;"></div>
+
+          <!-- 4 KPIs Executivos -->
+          <div class="fin-kpi-grid" style="margin-bottom:16px;">
+            <div class="fin-kpi-card" style="border-left:4px solid #16a34a;">
+              <span class="fin-kpi-label">💰 Receita Recebida</span>
+              <span class="fin-kpi-val" id="dash-kpi-receita" style="color:#15803d;">R$ 0,00</span>
+              <span class="fin-kpi-sub" id="dash-kpi-lucro">Lucro líquido: R$ 0,00</span>
+            </div>
+            <div class="fin-kpi-card" style="border-left:4px solid #0284c7;">
+              <span class="fin-kpi-label">✅ Conclusão de O.S.</span>
+              <span class="fin-kpi-val" id="dash-kpi-os-taxa" style="color:#0369a1;">0%</span>
+              <span class="fin-kpi-sub" id="dash-kpi-os-det">0 de 0 finalizadas</span>
+            </div>
+            <div class="fin-kpi-card" style="border-left:4px solid #a855f7;">
+              <span class="fin-kpi-label">📝 Conversão Orçamentos</span>
+              <span class="fin-kpi-val" id="dash-kpi-orc-taxa" style="color:#7e22ce;">0%</span>
+              <span class="fin-kpi-sub" id="dash-kpi-orc-det">0 aprovados de 0</span>
+            </div>
+            <div class="fin-kpi-card" style="border-left:4px solid #f59e0b;">
+              <span class="fin-kpi-label">📣 Radar Publicidade (7d)</span>
+              <span class="fin-kpi-val" id="dash-kpi-pub-7d" style="color:#c2410c;">0</span>
+              <span class="fin-kpi-sub" id="dash-kpi-crm-tot">0 contatos no CRM</span>
+            </div>
+          </div>
+
+          <!-- Grade 2x2 de Gráficos -->
+          <div class="dash-charts-grid">
+            <!-- Gráfico 1: Financeiro -->
+            <div class="dash-card">
+              <div class="dash-card-title">
+                <span>💵 Resumo Financeiro (Caixa)</span>
+                <span style="font-size:0.7rem;color:#64748b;font-family:var(--font-body);">Valores em R$</span>
+              </div>
+              <div class="dash-bar-list" id="dash-chart-financeiro"></div>
+            </div>
+
+            <!-- Gráfico 2: Funil CRM (Donut SVG) -->
+            <div class="dash-card">
+              <div class="dash-card-title">
+                <span>🎯 Distribuição do Funil CRM</span>
+                <span style="font-size:0.7rem;color:#64748b;font-family:var(--font-body);">Leads x Ativos</span>
+              </div>
+              <div class="dash-donut-wrap" id="dash-chart-crm-donut"></div>
+            </div>
+
+            <!-- Gráfico 3: Produtividade por Técnico -->
+            <div class="dash-card">
+              <div class="dash-card-title">
+                <span>👷 O.S. por Técnico (Produtividade)</span>
+                <span style="font-size:0.7rem;color:#64748b;font-family:var(--font-body);">Aberto / Andam. /
+                  Concl.</span>
+              </div>
+              <div class="dash-bar-list" id="dash-chart-tecnicos"></div>
+            </div>
+
+            <!-- Gráfico 4: Ranking de Serviços -->
+            <div class="dash-card">
+              <div class="dash-card-title">
+                <span>❄️ Serviços Mais Solicitados</span>
+                <span style="font-size:0.7rem;color:#64748b;font-family:var(--font-body);">Por volume de O.S.</span>
+              </div>
+              <div class="dash-bar-list" id="dash-chart-servicos"></div>
+            </div>
+          </div>
+
+          <!-- Satisfação dos Clientes & Ranking de Técnicos (Avaliações via QR Code) -->
+          <div class="dash-card" style="margin-top:16px;">
+            <div class="dash-card-title">
+              <span>⭐ Satisfação dos Clientes &amp; Ranking da Equipe (QR Code)</span>
+              <span id="dash-aval-resumo-badge"
+                style="font-size:0.74rem;color:#b45309;font-weight:800;background:#fef3c7;padding:3px 10px;border-radius:999px;">—</span>
+            </div>
+            <div id="dash-avaliacoes-box"></div>
+          </div>
+        </div>
+
+        <!-- ================= ABA 8: AGENDA / CALENDÁRIO VISUAL DOS TÉCNICOS ================= -->
+        <div class="portal-tab-content" id="tab-content-agenda">
+          <div class="agenda-toolbar">
+            <div class="fin-subtab-group">
+              <button class="fin-subtab-btn active" id="agenda-btn-semana" onclick="trocarModoAgenda('semana', this)">📅
+                Semana (7 dias)</button>
+              <button class="fin-subtab-btn" id="agenda-btn-dia" onclick="trocarModoAgenda('dia', this)">👷 Dia por
+                Técnico</button>
+            </div>
+
+            <div class="agenda-nav-group">
+              <button class="crm-action-btn" onclick="navegarAgenda(-1)" title="Anterior">◀</button>
+              <button class="crm-action-btn" onclick="irAgendaHoje()">Hoje</button>
+              <button class="crm-action-btn" onclick="navegarAgenda(1)" title="Próximo">▶</button>
+              <span class="agenda-period-label" id="agenda-period-label">—</span>
+            </div>
+
+            <div class="os-manager-select" id="box-agenda-filtro-tecnico">
+              <label for="agenda-filtro-tecnico">Técnico:</label>
+              <select id="agenda-filtro-tecnico" onchange="renderizarAgendaTecnicos()">
+                <option value="todos">Todos os Técnicos</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="agenda-visual-container"></div>
+        </div>
+
+      </div><!-- /.portal-workspace -->
+    </div>
+  </div>

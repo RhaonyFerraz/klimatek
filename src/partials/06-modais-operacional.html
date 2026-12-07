@@ -1,0 +1,562 @@
+  <!-- ==================== MODAL ENVIAR NF PARA CLIENTE (WHATSAPP + GMAIL + E-MAIL) ==================== -->
+  <div class="modal-overlay" id="modal-enviar-nf-cliente" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:540px;">
+      <button class="modal-close" onclick="fecharModal('modal-enviar-nf-cliente')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">🧾 Nota Fiscal Pronta para Envio</div>
+      <h3 id="env-nf-titulo" style="font-family:var(--font-heading);font-size:1.05rem;color:#0b1324;margin-bottom:4px;">
+        Enviar Nota Fiscal ao Cliente</h3>
+      <p id="env-nf-sub" style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;">Escolha enviar por
+        WhatsApp, E-mail ou ambos. O link direto da NF já vai pronto na mensagem!</p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+        <label
+          style="display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:8px;border:1.5px solid #86efac;background:#f0fdf4;font-size:0.8rem;font-weight:700;color:#15803d;cursor:pointer;">
+          <input type="checkbox" id="env-nf-chk-wa" checked onchange="atualizarBotoesEnvioNFCliente()" />
+          💬 Enviar por WhatsApp
+        </label>
+        <label
+          style="display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:8px;border:1.5px solid #93c5fd;background:#eff6ff;font-size:0.8rem;font-weight:700;color:#1d4ed8;cursor:pointer;">
+          <input type="checkbox" id="env-nf-chk-email" checked onchange="atualizarBotoesEnvioNFCliente()" />
+          ✉️ Enviar por E-mail
+        </label>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+        <div>
+          <label for="env-nf-tel"
+            style="display:block;font-size:0.7rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:3px;">WhatsApp
+            do Cliente</label>
+          <input type="tel" id="env-nf-tel" placeholder="(11) 99999-9999" oninput="atualizarBotoesEnvioNFCliente()"
+            style="width:100%;padding:7px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.8rem;" />
+        </div>
+        <div>
+          <label for="env-nf-email"
+            style="display:block;font-size:0.7rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:3px;">E-mail
+            do Cliente</label>
+          <input type="email" id="env-nf-email" placeholder="cliente@email.com"
+            oninput="atualizarBotoesEnvioNFCliente()"
+            style="width:100%;padding:7px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.8rem;" />
+        </div>
+      </div>
+
+      <div id="env-nf-acoes" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <div style="margin-top:10px;">
+        <label
+          style="display:block;font-size:0.7rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:4px;">Prévia
+          da Mensagem</label>
+        <textarea id="env-nf-preview" readonly
+          style="width:100%;height:96px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;font-size:0.75rem;color:#334155;resize:none;"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL HISTÓRICO DE HORÁRIOS DA O.S. ==================== -->
+  <div class="modal-overlay" id="modal-historico-os" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:520px;">
+      <button class="modal-close" onclick="fecharModal('modal-historico-os')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">📜 Linha do Tempo da O.S.</div>
+      <h3 id="hist-os-titulo"
+        style="font-family:var(--font-heading);font-size:1.05rem;color:#0b1324;margin-bottom:4px;">Histórico da Ordem de
+        Serviço</h3>
+      <p id="hist-os-sub" style="font-size:0.78rem;color:var(--text-muted);margin-bottom:14px;">Registro cronológico de
+        início, chegada e término do atendimento.</p>
+      <div id="hist-os-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DISPARO DE PROPOSTA (WHATSAPP + GMAIL + E-MAIL) ==================== -->
+  <div class="modal-overlay" id="modal-disparo-proposta" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:520px;">
+      <button class="modal-close" onclick="fecharModal('modal-disparo-proposta')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">🚀 Proposta Pronta para Envio</div>
+      <h3 id="disp-prop-titulo"
+        style="font-family:var(--font-heading);font-size:1.08rem;color:#0b1324;margin-bottom:6px;">Orçamento Salvo com
+        Sucesso!</h3>
+      <p id="disp-prop-sub" style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;">Clique no botão abaixo
+        para abrir o envio com toda a proposta e o link de assinatura digital já preenchidos:</p>
+      <div id="disp-prop-acoes" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div style="margin-top:12px;">
+        <label
+          style="display:block;font-size:0.72rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:4px;">Prévia
+          da Mensagem</label>
+        <textarea id="disp-prop-preview" readonly
+          style="width:100%;height:110px;padding:9px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;font-size:0.76rem;color:#334155;resize:none;"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CONFIGURAR PIX & MERCADO PAGO ==================== -->
+  <div class="modal-overlay" id="modal-config-pagamentos" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:540px;">
+      <button class="modal-close" onclick="fecharModal('modal-config-pagamentos')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">💳 Pagamentos KLIMATEK</div>
+      <h3 style="font-family:var(--font-heading);font-size:1.1rem;color:#0b1324;margin-bottom:6px;">Configurar Pix
+        (Banco Central) &amp; Mercado Pago</h3>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;">
+        Cadastre sua Chave Pix (taxa zero!) e seu link do Mercado Pago para parcelamento no cartão. Tudo sai automático
+        nos orçamentos, cobranças e aprovação digital.
+      </p>
+
+      <form onsubmit="salvarConfigPagamentos(event)">
+        <div class="laudo-grid cols-1" style="gap:12px;">
+          <div class="laudo-field">
+            <label for="cfg-pix-chave">Chave Pix Oficial KLIMATEK (CNPJ, Telefone, E-mail ou Aleatória) *</label>
+            <input type="text" id="cfg-pix-chave" placeholder="26265129000115" required />
+          </div>
+          <div class="laudo-grid">
+            <div class="laudo-field">
+              <label for="cfg-pix-nome">Nome do Recebedor (máx. 25 letras)</label>
+              <input type="text" id="cfg-pix-nome" maxlength="25" placeholder="KLIMATEK CLIMATIZACAO" />
+            </div>
+            <div class="laudo-field">
+              <label for="cfg-pix-cidade">Cidade (máx. 15 letras)</label>
+              <input type="text" id="cfg-pix-cidade" maxlength="15" placeholder="ITOBI" />
+            </div>
+          </div>
+          <div class="laudo-field">
+            <label for="cfg-mp-link">Link de Pagamento / Cartão Mercado Pago (Opcional — ex.:
+              https://mpago.la/...)</label>
+            <input type="url" id="cfg-mp-link" placeholder="https://link.mercadopago.com.br/klimatek" />
+          </div>
+          <div class="laudo-field">
+            <label for="cfg-mp-parcelas">Máximo de Parcelas no Cartão</label>
+            <select id="cfg-mp-parcelas">
+              <option value="3">Até 3x no Cartão</option>
+              <option value="6">Até 6x no Cartão</option>
+              <option value="10">Até 10x no Cartão</option>
+              <option value="12" selected>Até 12x no Cartão (Mercado Pago)</option>
+            </select>
+          </div>
+        </div>
+        <div class="laudo-actions" style="margin-top:16px;">
+          <button type="submit" class="btn-emitir">💾 Salvar Configurações de Pagamento</button>
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-config-pagamentos')">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL COBRANÇA PIX QR CODE + MERCADO PAGO ==================== -->
+  <div class="modal-overlay" id="modal-cobranca-pix" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:480px;text-align:center;">
+      <button class="modal-close" onclick="fecharModal('modal-cobranca-pix')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">💳 Cobrança Instantânea KLIMATEK</div>
+      <h3 id="pix-cob-titulo"
+        style="font-family:var(--font-heading);font-size:1.05rem;color:#0b1324;margin-bottom:4px;">Pagamento via Pix ou
+        Cartão</h3>
+      <div id="pix-cob-valor"
+        style="font-family:var(--font-heading);font-size:1.65rem;font-weight:900;color:#15803d;margin-bottom:10px;">R$
+        0,00</div>
+      <div id="pix-cob-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL APROVAÇÃO DIGITAL DE ORÇAMENTO PELO CLIENTE ==================== -->
+  <div class="modal-overlay" id="modal-aprovar-orcamento-cliente" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:640px;">
+      <button class="modal-close" onclick="fecharModal('modal-aprovar-orcamento-cliente')"
+        aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /></div>
+      <div class="modal-tag">🤝 Proposta Comercial • Aprovação Digital</div>
+      <h3 id="orc-cli-titulo"
+        style="font-family:var(--font-heading);font-size:1.12rem;color:#0b1324;margin-bottom:4px;">Orçamento KLIMATEK
+      </h3>
+      <p id="orc-cli-sub" style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;">Revise os itens abaixo,
+        assine na tela e clique em aprovar para autorizar o serviço.</p>
+
+      <div id="orc-cli-detalhes"></div>
+
+      <div id="orc-cli-form-aprovacao">
+        <div class="laudo-grid" style="margin-top:14px;">
+          <div class="laudo-field">
+            <label for="orc-cli-pref-data">Melhor Data para Execução (Opcional)</label>
+            <input type="date" id="orc-cli-pref-data" />
+          </div>
+          <div class="laudo-field">
+            <label for="orc-cli-pref-obs">Melhor Horário / Observação</label>
+            <input type="text" id="orc-cli-pref-obs" placeholder="Ex: Manhã após 09h / Portaria avisada" />
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <label style="display:block;font-size:0.76rem;font-weight:800;color:#0b1324;margin-bottom:6px;">✍️ Assinatura
+            Digital do Cliente (Assine com o dedo ou mouse)</label>
+          <div class="sig-pad-wrap">
+            <canvas id="canvas-sig-orc-cli"></canvas>
+            <div class="sig-pad-footer">
+              <span id="orc-cli-sig-status">Assine no quadro acima para validar a aprovação</span>
+              <button type="button" class="crm-action-btn danger" style="font-size:0.74rem;padding:4px 10px;"
+                onclick="limparSigOrcCliente()">🗑️ Limpar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="laudo-actions" style="margin-top:16px;">
+          <button type="button" class="btn-emitir"
+            style="width:100%;background:linear-gradient(135deg,#16a34a,#15803d);font-size:0.95rem;padding:14px;"
+            onclick="confirmarAprovacaoDigitalCliente()">
+            ✅ APROVAR ORÇAMENTO &amp; AUTORIZAR SERVIÇO
+          </button>
+        </div>
+      </div>
+
+      <div id="orc-cli-confirmado" style="display:none;margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL INDICAR NOVO CLIENTE / LEAD (EXCLUSIVO TÉCNICO) ==================== -->
+  <div class="modal-overlay" id="modal-indicar-cliente-tec" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:540px;">
+      <button class="modal-close" onclick="fecharModal('modal-indicar-cliente-tec')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">➕ Novo Cliente / Indicação de Campo</div>
+      <h3 style="font-family:var(--font-heading);font-size:1.1rem;color:#0b1324;margin-bottom:6px;">Cadastrar Novo
+        Cliente ou Possível Cliente</h3>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;">
+        Cadastre os dados do interessado abaixo. A indicação será enviada diretamente para o CRM da Gerência com seu
+        nome registrado.
+      </p>
+
+      <form id="form-indicar-cliente-tec" onsubmit="salvarIndicacaoClienteTec(event)">
+        <div class="laudo-grid">
+          <div class="laudo-field">
+            <label for="ind-cli-nome">Nome do Cliente / Empresa *</label>
+            <input type="text" id="ind-cli-nome" placeholder="Ex: Maria Silva ou Clínica Central" required />
+          </div>
+          <div class="laudo-field">
+            <label for="ind-cli-tipo">Tipo</label>
+            <select id="ind-cli-tipo">
+              <option value="PF">Pessoa Física (Residencial)</option>
+              <option value="PJ">Pessoa Jurídica (Empresa / Condomínio)</option>
+            </select>
+          </div>
+          <div class="laudo-field">
+            <label for="ind-cli-tel">WhatsApp / Telefone *</label>
+            <input type="tel" id="ind-cli-tel" placeholder="(11) 99999-9999" required />
+          </div>
+          <div class="laudo-field">
+            <label for="ind-cli-serv">Interesse / Serviço *</label>
+            <select id="ind-cli-serv">
+              <option value="Instalação de Ar-Condicionado">Instalação de Ar-Condicionado</option>
+              <option value="Manutenção / Reparo">Manutenção / Reparo</option>
+              <option value="Higienização e Limpeza">Higienização e Limpeza</option>
+              <option value="Projeto HVAC / Contrato PMOC">Projeto HVAC / Contrato PMOC</option>
+              <option value="Orçamento Geral">Orçamento Geral</option>
+            </select>
+          </div>
+        </div>
+        <div class="laudo-grid cols-1" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="ind-cli-end">Endereço / Bairro (Opcional)</label>
+            <input type="text" id="ind-cli-end" placeholder="Rua, número, bairro, cidade" />
+          </div>
+          <div class="laudo-field">
+            <label for="ind-cli-obs">Observações / Detalhes do Aparelho</label>
+            <textarea id="ind-cli-obs"
+              placeholder="Ex: Quer instalar 2 Splits 12.000 BTU na próxima semana..."></textarea>
+          </div>
+        </div>
+        <div class="laudo-actions" style="margin-top:16px;">
+          <button type="submit" class="btn-emitir">✅ Enviar Cliente para a Gerência</button>
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-indicar-cliente-tec')">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CADASTRAR / EDITAR ITEM DE ESTOQUE ==================== -->
+  <div class="modal-overlay" id="modal-item-estoque" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:560px;">
+      <button class="modal-close" onclick="fecharModal('modal-item-estoque')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">📦 Cadastro de Almoxarifado</div>
+      <h3 id="modal-item-estoque-titulo"
+        style="font-family:var(--font-heading);font-size:1.1rem;color:#0b1324;margin-bottom:14px;">Cadastrar Item no
+        Estoque</h3>
+
+      <form id="form-item-estoque" onsubmit="salvarItemEstoque(event)">
+        <input type="hidden" id="est-i-id" />
+        <div class="laudo-grid cols-1" style="gap:12px;">
+          <div class="laudo-field">
+            <label for="est-i-nome">Nome do Material / Peça / Gás *</label>
+            <input type="text" id="est-i-nome" placeholder="Ex: Gás Refrigerante R-410A (kg) ou Capacitor 35uF"
+              required />
+          </div>
+        </div>
+        <div class="laudo-grid" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="est-i-cat">Categoria *</label>
+            <select id="est-i-cat">
+              <option value="Gás Refrigerante">Gás Refrigerante</option>
+              <option value="Tubulação &amp; Isolamento">Tubulação &amp; Isolamento</option>
+              <option value="Peças &amp; Suportes">Peças &amp; Suportes</option>
+              <option value="Elétrica &amp; Placas">Elétrica &amp; Placas</option>
+              <option value="Químicos &amp; Limpeza">Químicos &amp; Limpeza</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+          <div class="laudo-field">
+            <label for="est-i-un">Unidade *</label>
+            <select id="est-i-un">
+              <option value="un">Unidade (un)</option>
+              <option value="kg">Quilo (kg)</option>
+              <option value="m">Metro (m)</option>
+              <option value="L">Litro (L)</option>
+              <option value="botija">Botija</option>
+              <option value="par">Par</option>
+              <option value="cx">Caixa (cx)</option>
+            </select>
+          </div>
+        </div>
+        <div class="laudo-grid cols-3" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="est-i-qtd">Qtd. Atual *</label>
+            <input type="number" step="0.1" min="0" id="est-i-qtd" value="10" required />
+          </div>
+          <div class="laudo-field">
+            <label for="est-i-min">Estoque Mínimo *</label>
+            <input type="number" step="0.1" min="0" id="est-i-min" value="3" required />
+          </div>
+          <div class="laudo-field">
+            <label for="est-i-custo">Custo Unit. (R$) *</label>
+            <input type="number" step="0.01" min="0" id="est-i-custo" placeholder="45.00" required />
+          </div>
+        </div>
+        <div class="laudo-grid cols-1" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="est-i-venda">Valor Cobrado / Venda Unit. (R$) — p/ cálculo de Lucro Real *</label>
+            <input type="number" step="0.01" min="0" id="est-i-venda" placeholder="95.00" required />
+          </div>
+        </div>
+        <div class="laudo-actions" style="margin-top:16px;">
+          <button type="submit" class="btn-emitir">💾 Salvar no Estoque</button>
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-item-estoque')">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL ENVIAR MATERIAL PARA O.S. (BAIXA + TÉCNICO) ==================== -->
+  <div class="modal-overlay" id="modal-saida-estoque" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:560px;">
+      <button class="modal-close" onclick="fecharModal('modal-saida-estoque')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">📤 Saída de Estoque para Ordem de Serviço</div>
+      <h3 style="font-family:var(--font-heading);font-size:1.1rem;color:#0b1324;margin-bottom:12px;">Enviar Material /
+        Peça para O.S.</h3>
+
+      <form id="form-saida-estoque" onsubmit="confirmarSaidaMaterialOS(event)">
+        <div class="laudo-grid cols-1" style="gap:12px;">
+          <div class="laudo-field">
+            <label for="saida-os-select">Selecione a Ordem de Serviço *</label>
+            <select id="saida-os-select" required onchange="atualizarInfoOSSaidaEstoque()"></select>
+          </div>
+        </div>
+
+        <div id="saida-os-info-box" class="est-os-preview-box">
+          Selecione uma O.S. para ver o técnico responsável e os detalhes.
+        </div>
+
+        <div class="laudo-grid" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="saida-item-select">Material / Peça / Gás *</label>
+            <select id="saida-item-select" required onchange="atualizarCalculoSaidaEstoque()"></select>
+          </div>
+          <div class="laudo-field">
+            <label for="saida-qtd">Quantidade Enviada *</label>
+            <input type="number" step="0.1" min="0.1" id="saida-qtd" value="1" required
+              oninput="atualizarCalculoSaidaEstoque()" />
+          </div>
+        </div>
+
+        <div class="laudo-grid" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="saida-venda-total">Valor Cobrado Total (R$)</label>
+            <input type="number" step="0.01" min="0" id="saida-venda-total" oninput="atualizarLucroManualSaida()" />
+          </div>
+          <div class="laudo-field">
+            <label for="saida-obs">Observação (Opcional)</label>
+            <input type="text" id="saida-obs" placeholder="Ex: Entregue no kit da manhã" />
+          </div>
+        </div>
+
+        <div id="saida-lucro-preview" class="est-lucro-box">
+          Custo: R$ 0,00 • Lucro Real Estimado: R$ 0,00
+        </div>
+
+        <div class="laudo-actions" style="margin-top:14px;">
+          <button type="submit" class="btn-emitir">✅ Confirmar Envio &amp; Dar Baixa</button>
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-saida-estoque')">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL NOVO / EDITAR CONTRATO PMOC ==================== -->
+  <div class="modal-overlay" id="modal-contrato-pmoc" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:640px;">
+      <button class="modal-close" onclick="fecharModal('modal-contrato-pmoc')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">🏢 Contrato PMOC Recorrente</div>
+      <h3 id="modal-contrato-pmoc-titulo"
+        style="font-family:var(--font-heading);font-size:1.1rem;color:#0b1324;margin-bottom:14px;">Cadastrar Novo
+        Contrato PMOC</h3>
+
+      <form id="form-contrato-pmoc" onsubmit="salvarContratoPMOC(event)">
+        <input type="hidden" id="pmoc-c-id" />
+        <div class="laudo-grid">
+          <div class="laudo-field">
+            <label for="pmoc-c-cliente">Empresa / Condomínio / Cliente *</label>
+            <input type="text" id="pmoc-c-cliente" placeholder="Ex: Clínica Vida & Saúde Ltda" required />
+          </div>
+          <div class="laudo-field">
+            <label for="pmoc-c-cnpj">CNPJ / CPF</label>
+            <input type="text" id="pmoc-c-cnpj" placeholder="00.000.000/0001-00" />
+          </div>
+          <div class="laudo-field">
+            <label for="pmoc-c-telefone">Telefone / WhatsApp *</label>
+            <input type="tel" id="pmoc-c-telefone" placeholder="(11) 99999-9999" required />
+          </div>
+          <div class="laudo-field">
+            <label for="pmoc-c-responsavel">Contato / Síndico / Gestor</label>
+            <input type="text" id="pmoc-c-responsavel" placeholder="Ex: Dra. Mariana" />
+          </div>
+        </div>
+
+        <div class="laudo-grid cols-1" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="pmoc-c-endereco">Endereço Completo *</label>
+            <input type="text" id="pmoc-c-endereco" placeholder="Av. Paulista, 1000 - São Paulo - SP" required />
+          </div>
+        </div>
+
+        <div class="laudo-grid cols-3" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="pmoc-c-valor">Valor Mensal (R$) *</label>
+            <input type="number" step="0.01" min="0" id="pmoc-c-valor" placeholder="1850.00" required />
+          </div>
+          <div class="laudo-field">
+            <label for="pmoc-c-periodicidade">Periodicidade *</label>
+            <select id="pmoc-c-periodicidade">
+              <option value="Mensal">Mensal (30 dias)</option>
+              <option value="Quinzenal">Quinzenal (15 dias)</option>
+              <option value="Bimestral">Bimestral (60 dias)</option>
+              <option value="Trimestral">Trimestral (90 dias)</option>
+            </select>
+          </div>
+          <div class="laudo-field">
+            <label for="pmoc-c-maquinas">Qtd. Máquinas *</label>
+            <input type="number" min="1" id="pmoc-c-maquinas" value="4" required />
+          </div>
+        </div>
+
+        <div class="laudo-grid cols-3" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="pmoc-c-dia">Dia Fixo da Visita *</label>
+            <input type="number" min="1" max="28" id="pmoc-c-dia" value="10" required />
+          </div>
+          <div class="laudo-field">
+            <label for="pmoc-c-hora">Horário da Visita</label>
+            <input type="time" id="pmoc-c-hora" value="09:00" />
+          </div>
+          <div class="laudo-field">
+            <label for="pmoc-c-tecnico">Técnico Fixo *</label>
+            <select id="pmoc-c-tecnico" required></select>
+          </div>
+        </div>
+
+        <div class="laudo-grid" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="pmoc-c-art">ART / TRT (Opcional)</label>
+            <input type="text" id="pmoc-c-art" placeholder="Ex: ART-SP-2026-98412" />
+          </div>
+          <div class="laudo-field">
+            <label for="pmoc-c-vigencia">Vigência / Renovação</label>
+            <input type="date" id="pmoc-c-vigencia" />
+          </div>
+        </div>
+
+        <div class="laudo-grid cols-1" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="pmoc-c-equipamentos">Descrição dos Equipamentos &amp; Escopo PMOC *</label>
+            <textarea id="pmoc-c-equipamentos"
+              placeholder="Ex: 8x Split Inverter 12.000 BTU + 2x Cassete 36.000 BTU. Limpeza de filtros, drenagem, medição de temperatura e emissão de laudo ANVISA."
+              required></textarea>
+          </div>
+        </div>
+
+        <div class="laudo-actions" style="margin-top:16px;">
+          <button type="submit" class="btn-emitir">💾 Salvar Contrato PMOC</button>
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-contrato-pmoc')">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL IMPRIMIR FOLHA DO TÉCNICO ==================== -->
+  <div class="modal-overlay" id="modal-folha-tecnico" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:520px;">
+      <button class="modal-close" onclick="fecharModal('modal-folha-tecnico')" aria-label="Fechar">✕</button>
+      <div class="modal-tag">🖨️ Roteiro &amp; Controle de Campo</div>
+      <h3 style="font-family:var(--font-heading);font-size:1.1rem;color:#0b1324;margin-bottom:6px;">Imprimir Folha de
+        Serviços do Técnico</h3>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:16px;">
+        Gere uma folha A4 organizada com os serviços designados para entregar ao técnico e manter uma via de controle da
+        gerência.
+      </p>
+
+      <div class="laudo-grid cols-1" style="gap:12px;">
+        <div class="laudo-field">
+          <label for="folha-tec-select">Técnico Responsável *</label>
+          <select id="folha-tec-select" onchange="atualizarResumoFolhaTecnico()"></select>
+        </div>
+
+        <div class="laudo-grid" style="gap:12px;">
+          <div class="laudo-field">
+            <label for="folha-tec-status">Serviços a Incluir</label>
+            <select id="folha-tec-status" onchange="atualizarResumoFolhaTecnico()">
+              <option value="pendentes">Pendentes (Abertos + Em Andamento)</option>
+              <option value="aberto">Somente Abertos</option>
+              <option value="hoje">Agendados para Hoje</option>
+              <option value="todos">Todos (incluindo Finalizados)</option>
+            </select>
+          </div>
+          <div class="laudo-field">
+            <label for="folha-tec-data">Filtrar Data (Opcional)</label>
+            <input type="date" id="folha-tec-data" onchange="atualizarResumoFolhaTecnico()" />
+          </div>
+        </div>
+
+        <div class="laudo-field">
+          <label for="folha-tec-vias">Formato de Impressão (Vias)</label>
+          <select id="folha-tec-vias">
+            <option value="2">2 Vias — 1ª Via Técnico + 2ª Via Controle Gerência (Recomendado)</option>
+            <option value="1">1 Via — Somente Folha do Técnico</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="folha-tec-preview-count"
+        style="margin:14px 0;padding:10px 14px;border-radius:10px;background:#f0f9ff;border:1px solid #bae6fd;font-size:0.83rem;color:#0369a1;font-weight:600;">
+        Carregando serviços...
+      </div>
+
+      <div class="laudo-actions" style="margin-top:8px;">
+        <button type="button" class="btn-emitir" onclick="imprimirFolhaTecnico()">🖨️ Imprimir / Salvar PDF</button>
+        <button type="button" class="btn-limpar" onclick="fecharModal('modal-folha-tecnico')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL ZOOM SELO INTUIX ==================== -->
+  <div class="modal-overlay" id="modal-zoom-selo" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:440px;text-align:center;">
+      <button class="modal-close" onclick="fecharModal('modal-zoom-selo')" aria-label="Fechar">✕</button>
+      <div class="modal-tag" style="margin-bottom:14px;">🏅 Selo Verificado INTUIX 2026</div>
+      <img id="zoom-selo-img" src="" alt="Selo INTUIX"
+        style="width:260px;height:260px;object-fit:contain;margin:0 auto 14px;filter:drop-shadow(0 10px 24px rgba(15,23,42,0.18));" />
+      <h3 id="zoom-selo-titulo" style="font-family:var(--font-heading);font-size:1rem;color:#0b1324;margin-bottom:6px;">
+        Selo</h3>
+      <p id="zoom-selo-desc" style="font-size:0.84rem;color:#475569;margin-bottom:16px;"></p>
+      <button type="button" class="btn-emitir" style="width:100%;"
+        onclick="fecharModal('modal-zoom-selo')">Fechar</button>
+    </div>
+  </div>

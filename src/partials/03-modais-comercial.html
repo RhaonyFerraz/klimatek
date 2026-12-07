@@ -1,0 +1,740 @@
+  <!-- ==================== MODAL SUCESSO DO LAUDO (QR CODE & ETIQUETA) ==================== -->
+  <div class="modal-overlay" id="modal-sucesso-laudo" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:540px;">
+      <button class="modal-close" onclick="fecharModal('modal-sucesso-laudo')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /></div>
+      <div class="modal-tag">✓ Laudo Registrado</div>
+      <h2 class="modal-title" style="font-size:1.25rem;">QR Code e Etiqueta Prontos!</h2>
+      <p class="modal-subtitle" style="margin-bottom:16px;">Imprima a etiqueta adesiva para colar na
+        condensadora/evaporadora do cliente.</p>
+
+      <div class="qr-success-card">
+        <div class="qr-code-label" id="res-num-laudo">KTK-2024-000000</div>
+        <div class="qr-code-sub" id="res-cliente-eq">Cliente: - | Equipamento: -</div>
+        <div class="qr-img-wrapper">
+          <img id="res-qr-img" src="" alt="QR Code do Laudo" />
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">
+          📱 <strong>Aponte a câmera:</strong> Abre o laudo digital e status de garantia na hora!
+        </div>
+        <div
+          style="margin-top:10px;padding:8px 10px;border-radius:8px;background:#ffffff;border:1px solid #bae6fd;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <a id="res-laudo-link" href="#" target="_blank" rel="noopener"
+            style="font-size:0.75rem;font-weight:700;color:#0284c7;word-break:break-all;text-decoration:none;flex:1;text-align:left;">https://klimatek.com.br/?laudo=...</a>
+          <button type="button" class="crm-action-btn"
+            style="padding:5px 10px;font-size:0.72rem;font-weight:700;white-space:nowrap;"
+            onclick="copiarLinkLaudoAtual(this)">
+            📋 Copiar Link
+          </button>
+        </div>
+        <div id="res-laudo-pin-pill"
+          style="margin-top:8px;padding:7px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;font-size:0.76rem;font-weight:700;color:#92400e;">
+          🔒 Protegido para terceiros • Senha exclusiva do cliente: <strong id="res-laudo-pin-val">----</strong>
+        </div>
+      </div>
+
+      <div class="qr-actions-grid">
+        <button class="btn-action-qr btn-action-etiqueta" onclick="imprimirEtiquetaAtual()">
+          🏷️ Imprimir Etiqueta da Máquina
+        </button>
+        <button class="btn-action-qr btn-action-doc" onclick="imprimirLaudoA4Atual()">
+          📄 Imprimir Laudo A4
+        </button>
+      </div>
+
+      <div style="margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;">
+        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:#475569;margin-bottom:8px;">📤
+          Enviar Laudo Digital ao Cliente</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <label
+            style="display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;border:1.5px solid #86efac;background:#f0fdf4;font-size:0.78rem;font-weight:700;color:#15803d;cursor:pointer;">
+            <input type="checkbox" id="res-laudo-chk-wa" checked onchange="atualizarBotoesEnvioLaudoModal()" />
+            💬 WhatsApp
+          </label>
+          <label
+            style="display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;border:1.5px solid #93c5fd;background:#eff6ff;font-size:0.78rem;font-weight:700;color:#1d4ed8;cursor:pointer;">
+            <input type="checkbox" id="res-laudo-chk-email" checked onchange="atualizarBotoesEnvioLaudoModal()" />
+            ✉️ E-mail
+          </label>
+        </div>
+        <div id="res-laudo-email-box" style="margin-bottom:8px;">
+          <input type="email" id="res-laudo-email-inp" placeholder="E-mail do cliente (ex: cliente@email.com)"
+            oninput="atualizarBotoesEnvioLaudoModal()"
+            style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.8rem;background:#ffffff;" />
+        </div>
+        <div id="res-laudo-envio-acoes" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+
+      <div style="margin-top:18px;text-align:center;">
+        <button onclick="novoLaudo()"
+          style="background:transparent;color:var(--text-muted);font-size:0.85rem;border:none;cursor:pointer;text-decoration:underline;">
+          + Emitir Outro Laudo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL AVISO: TÉCNICO A CAMINHO (WHATSAPP) ==================== -->
+  <div class="modal-overlay" id="modal-notificar-caminho" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:520px;">
+      <button class="modal-close" onclick="fecharModal('modal-notificar-caminho')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /></div>
+      <div class="modal-tag" style="background:rgba(14,165,233,0.15);border-color:#0ea5e9;color:#0369a1;">🚗 Status: Em
+        Andamento</div>
+      <h2 class="modal-title" style="font-size:1.25rem;">Técnico a Caminho!</h2>
+      <p class="modal-subtitle" style="margin-bottom:16px;">
+        Deseja avisar o cliente no WhatsApp que o técnico já está se deslocando até o endereço?
+      </p>
+
+      <div
+        style="background:rgba(15,23,42,0.04);border:1px solid rgba(14,165,233,0.25);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:18px;">
+        <div
+          style="font-size:0.75rem;color:var(--cyan);font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">
+          Destinatário: <strong id="caminho-cliente-nome" style="color: var(--text);">-</strong> (<span
+            id="caminho-cliente-tel">-</span>)
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:8px;">
+          O.S.: <strong id="caminho-os-id" style="color:var(--cyan);">-</strong> • Técnico: <strong
+            id="caminho-tec-nome" style="color: var(--text);">-</strong> • Serviço: <strong id="caminho-tipo-serv"
+            style="color: var(--text);">-</strong>
+        </div>
+        <div
+          style="display:grid;grid-template-columns:1.2fr 0.9fr 0.9fr;gap:6px;margin-bottom:10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:8px;">
+          <div>
+            <label for="caminho-veiculo-carro"
+              style="display:block;font-size:0.65rem;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:2px;">🚗
+              Carro / Modelo</label>
+            <input type="text" id="caminho-veiculo-carro" placeholder="Ex: Fiat Strada"
+              oninput="atualizarVeiculoNoModalCaminho()"
+              style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.78rem;color:#0f172a;" />
+          </div>
+          <div>
+            <label for="caminho-veiculo-cor"
+              style="display:block;font-size:0.65rem;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:2px;">🎨
+              Cor</label>
+            <input type="text" id="caminho-veiculo-cor" placeholder="Ex: Branca"
+              oninput="atualizarVeiculoNoModalCaminho()"
+              style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.78rem;color:#0f172a;" />
+          </div>
+          <div>
+            <label for="caminho-veiculo-placa"
+              style="display:block;font-size:0.65rem;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:2px;">🔖
+              Placa</label>
+            <input type="text" id="caminho-veiculo-placa" placeholder="ABC-1D23"
+              oninput="atualizarVeiculoNoModalCaminho()"
+              style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.78rem;color:#0f172a;text-transform:uppercase;" />
+          </div>
+        </div>
+        <div
+          style="background:#f0fdf4;border-left:3px solid #25d366;border-radius:4px;padding:12px;font-size:0.85rem;color:#1e293b;line-height:1.5;white-space:pre-wrap;font-family:var(--font-body);"
+          id="caminho-msg-preview">
+          Mensagem automática de aviso...
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn-action-qr btn-action-wa" style="width:100%;font-size:0.95rem;padding:14px;"
+          onclick="confirmarEnvioMensagemCaminho()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+          </svg>
+          Enviar Aviso no WhatsApp do Cliente
+        </button>
+        <button type="button" class="btn-limpar" style="width:100%;text-align:center;"
+          onclick="fecharModal('modal-notificar-caminho')">
+          Agora Não / Pular
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL FORMULÁRIO CRM (NOVO / EDITAR CLIENTE) ==================== -->
+  <div class="modal-overlay" id="modal-form-crm" role="dialog" aria-modal="true">
+    <div class="modal-box wide" style="max-width:700px;">
+      <button class="modal-close" onclick="fecharModal('modal-form-crm')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /> <span
+          style="font-family:var(--font-body);font-size:0.8rem;font-weight:400;color:var(--text-muted);">— Gestão
+          Comercial</span></div>
+      <div class="modal-tag" style="background:rgba(168,85,247,0.15);border-color:#a855f7;color:#7e22ce;">👥 Banco de
+        Clientes & Leads</div>
+      <h2 class="modal-title" id="modal-crm-titulo" style="font-size:1.3rem;">Cadastrar no CRM</h2>
+      <p class="modal-subtitle" style="margin-bottom:18px;">
+        Cadastre potenciais novos clientes, orçamentos em negociação ou atualize dados cadastrais.
+      </p>
+
+      <form id="form-crm" onsubmit="salvarClienteCRM(event)">
+        <input type="hidden" id="crm-id" value="" />
+
+        <div class="laudo-section-title">Dados de Contato</div>
+        <div class="laudo-grid">
+          <div class="laudo-field">
+            <label for="crm-nome">Nome Completo / Empresa *</label>
+            <input type="text" id="crm-nome" placeholder="Ex: Lucas Santana ou Restaurante Sabor" required />
+          </div>
+          <div class="laudo-field">
+            <label for="crm-tipo-pessoa">Tipo de Contato *</label>
+            <select id="crm-tipo-pessoa" onchange="atualizarCampoDocCRM()" required>
+              <option value="PF">Pessoa Física (Residencial)</option>
+              <option value="PJ">Pessoa Jurídica (Comercial / Empresa)</option>
+            </select>
+          </div>
+          <div class="laudo-field" id="crm-doc-field-wrap">
+            <label for="crm-cpf-cnpj" id="crm-doc-label">CPF / CNPJ (Pessoa Física) *</label>
+            <input type="text" id="crm-cpf-cnpj" placeholder="000.000.000-00" maxlength="18"
+              oninput="mascararDocCRM(this)" />
+          </div>
+          <div class="laudo-field">
+            <label for="crm-telefone">WhatsApp / Telefone *</label>
+            <input type="tel" id="crm-telefone" placeholder="(11) 99999-9999" required />
+          </div>
+          <div class="laudo-field">
+            <label for="crm-email">E-mail</label>
+            <input type="email" id="crm-email" placeholder="cliente@email.com" />
+          </div>
+          <div class="laudo-field">
+            <label for="crm-cep">CEP <span style="font-weight:400;color:#64748b;font-size:0.72rem;">(preenche
+                automático)</span></label>
+            <input type="text" id="crm-cep" placeholder="00000-000" maxlength="9" oninput="buscarCepCRM(this)" />
+          </div>
+        </div>
+
+        <div class="laudo-section-title">Endereço Completo</div>
+        <div class="laudo-grid">
+          <div class="laudo-field" style="grid-column: 1 / -1;">
+            <label for="crm-end-rua">Rua e Número *</label>
+            <input type="text" id="crm-end-rua" placeholder="Ex: Rua Antonio Luiz Pires, 1359" />
+          </div>
+          <div class="laudo-field">
+            <label for="crm-end-bairro">Bairro *</label>
+            <input type="text" id="crm-end-bairro" placeholder="Ex: Centro" />
+          </div>
+          <div class="laudo-field">
+            <label for="crm-end-cidade">Cidade *</label>
+            <input type="text" id="crm-end-cidade" placeholder="Ex: Itobi" />
+          </div>
+          <div class="laudo-field">
+            <label for="crm-end-uf">Estado (UF) *</label>
+            <select id="crm-end-uf">
+              <option value="">Selecione...</option>
+              <option value="AC">AC — Acre</option>
+              <option value="AL">AL — Alagoas</option>
+              <option value="AP">AP — Amapá</option>
+              <option value="AM">AM — Amazonas</option>
+              <option value="BA">BA — Bahia</option>
+              <option value="CE">CE — Ceará</option>
+              <option value="DF">DF — Distrito Federal</option>
+              <option value="ES">ES — Espírito Santo</option>
+              <option value="GO">GO — Goiás</option>
+              <option value="MA">MA — Maranhão</option>
+              <option value="MT">MT — Mato Grosso</option>
+              <option value="MS">MS — Mato Grosso do Sul</option>
+              <option value="MG">MG — Minas Gerais</option>
+              <option value="PA">PA — Pará</option>
+              <option value="PB">PB — Paraíba</option>
+              <option value="PR">PR — Paraná</option>
+              <option value="PE">PE — Pernambuco</option>
+              <option value="PI">PI — Piauí</option>
+              <option value="RJ">RJ — Rio de Janeiro</option>
+              <option value="RN">RN — Rio Grande do Norte</option>
+              <option value="RS">RS — Rio Grande do Sul</option>
+              <option value="RO">RO — Rondônia</option>
+              <option value="RR">RR — Roraima</option>
+              <option value="SC">SC — Santa Catarina</option>
+              <option value="SP">SP — São Paulo</option>
+              <option value="SE">SE — Sergipe</option>
+              <option value="TO">TO — Tocantins</option>
+            </select>
+          </div>
+          <input type="hidden" id="crm-endereco" value="" />
+        </div>
+
+        <div class="laudo-section-title">Estágio no Funil & Interesse</div>
+        <div class="laudo-grid cols-3">
+          <div class="laudo-field">
+            <label for="crm-status-funil" style="color:var(--cyan);font-weight:700;">Status no CRM *</label>
+            <select id="crm-status-funil" required style="border-color:var(--cyan);">
+              <option value="lead">🟣 Lead / Possível Cliente</option>
+              <option value="orcamento">🟡 Orçamento Enviado</option>
+              <option value="ativo">🟢 Cliente Ativo</option>
+              <option value="contrato">🔵 Contrato PMOC (Recorrente)</option>
+            </select>
+          </div>
+          <div class="laudo-field">
+            <label for="crm-aparelhos">Equipamentos / Interesse</label>
+            <input type="text" id="crm-aparelhos" placeholder="Ex: 2 Splits Daikin 12k BTU" />
+          </div>
+          <div class="laudo-field">
+            <label for="crm-valor">Valor Estimado / Potencial</label>
+            <input type="text" id="crm-valor" placeholder="Ex: R$ 2.400,00" />
+          </div>
+        </div>
+        <div class="laudo-section-title">📣 Etiqueta de Publicidade & Retorno</div>
+        <div class="laudo-grid">
+          <div class="laudo-field">
+            <label for="crm-pub-ciclo" style="color:#ea580c;font-weight:700;">Etiqueta de Campanha / Publicidade</label>
+            <select id="crm-pub-ciclo" onchange="atualizarDataPubFormulario()">
+              <option value="0">Sem etiqueta de publicidade</option>
+              <option value="30">🏷️ Mandar publicidade em 30 dias</option>
+              <option value="60">🏷️ Mandar publicidade em 60 dias</option>
+              <option value="90">🏷️ Mandar publicidade em 90 dias</option>
+            </select>
+          </div>
+          <div class="laudo-field">
+            <label for="crm-pub-data">Data Prevista da Próxima Publicidade</label>
+            <input type="date" id="crm-pub-data" />
+          </div>
+        </div>
+
+        <div class="laudo-grid cols-1" style="margin-top:12px;">
+          <div class="laudo-field">
+            <label for="crm-obs">Histórico de Contato / Observações Comerciais</label>
+            <textarea id="crm-obs"
+              placeholder="Ex: Cliente pediu orçamento pelo site, prefere atendimento após as 14h, obra prevista para o mês que vem..."></textarea>
+          </div>
+        </div>
+
+        <div class="laudo-actions" style="margin-top:20px;">
+          <button type="submit" class="btn-emitir"
+            style="background:linear-gradient(135deg, #a855f7, #6366f1);box-shadow:0 0 20px rgba(168,85,247,0.4);">
+            💾 Salvar no CRM
+          </button>
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-form-crm')">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL ENVIAR PUBLICIDADE & REETIQUETAR (CRM) ==================== -->
+  <div class="modal-overlay" id="modal-publicidade-crm" role="dialog" aria-modal="true">
+    <div class="modal-box wide" style="max-width:620px;">
+      <button class="modal-close" onclick="fecharModal('modal-publicidade-crm')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /> <span
+          style="font-family:var(--font-body);font-size:0.8rem;font-weight:400;color:var(--text-muted);">— Campanhas &
+          Reengajamento</span></div>
+      <div class="modal-tag" style="background:#fff7ed;border-color:#fb923c;color:#c2410c;">📣 Enviar Publicidade &
+        Reetiquetar</div>
+      <h2 class="modal-title" style="font-size:1.25rem;">Ação de Publicidade no WhatsApp</h2>
+      <p class="modal-subtitle" style="margin-bottom:14px;">
+        Envie a mensagem promocional para o cliente e já defina a próxima etiqueta (30, 60 ou 90 dias) para o CRM te
+        lembrar novamente.
+      </p>
+
+      <input type="hidden" id="pub-cliente-id" value="" />
+
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+          <div>
+            <strong id="pub-cliente-nome" style="color:#0b1324;font-size:0.98rem;">-</strong>
+            <span id="pub-cliente-tel" style="color:#475569;font-size:0.85rem;margin-left:6px;">-</span>
+          </div>
+          <span id="pub-etiqueta-atual" class="pub-tag-badge pub-mes">Etiqueta atual</span>
+        </div>
+        <div id="pub-ultima-info" style="font-size:0.76rem;color:#64748b;margin-top:4px;">Última publicidade: Nunca
+          enviada</div>
+      </div>
+
+      <div
+        style="font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em;">
+        1. Escolha um modelo de mensagem (ou personalize):
+      </div>
+      <div class="pub-tpl-group">
+        <button type="button" class="pub-tpl-btn active" onclick="aplicarTemplatePublicidade('higienizacao', this)">✨
+          Higienização & Limpeza</button>
+        <button type="button" class="pub-tpl-btn" onclick="aplicarTemplatePublicidade('preventiva', this)">🔧 Manutenção
+          Preventiva</button>
+        <button type="button" class="pub-tpl-btn" onclick="aplicarTemplatePublicidade('reativacao', this)">❄️ Promoção /
+          Retorno</button>
+      </div>
+
+      <div class="laudo-field" style="margin-bottom:12px;">
+        <textarea id="pub-msg-texto" style="min-height:105px;line-height:1.5;font-size:0.86rem;"></textarea>
+      </div>
+
+      <button type="button" class="btn-action-qr btn-action-wa"
+        style="width:100%;font-size:0.92rem;padding:12px;margin-bottom:16px;" onclick="abrirWhatsAppPublicidade()">
+        💬 Abrir WhatsApp e Enviar Publicidade Agora
+      </button>
+
+      <div id="pub-wa-status"
+        style="display:none;background:#dcfce7;border:1px solid #86efac;color:#15803d;font-size:0.8rem;font-weight:600;padding:8px 12px;border-radius:8px;margin-bottom:14px;text-align:center;">
+        ✓ WhatsApp aberto! Agora escolha abaixo a nova etiqueta e clique em "Confirmar e Reetiquetar".
+      </div>
+
+      <div style="border-top:1.5px dashed #cbd5e1;padding-top:14px;">
+        <div style="font-size:0.78rem;font-weight:700;color:#0b1324;text-transform:uppercase;letter-spacing:0.04em;">
+          2. Reetiquetar contato para futura publicidade:
+        </div>
+        <div class="retag-grid">
+          <button type="button" class="retag-opt" id="retag-opt-30" onclick="selecionarReetiquetaPub(30, this)">
+            🏷️ + 30 Dias
+            <span>Retorno rápido</span>
+          </button>
+          <button type="button" class="retag-opt" id="retag-opt-60" onclick="selecionarReetiquetaPub(60, this)">
+            🏷️ + 60 Dias
+            <span>Acompanhamento</span>
+          </button>
+          <button type="button" class="retag-opt" id="retag-opt-90" onclick="selecionarReetiquetaPub(90, this)">
+            🏷️ + 90 Dias
+            <span>Preventiva / Limpeza</span>
+          </button>
+          <button type="button" class="retag-opt" id="retag-opt-0" onclick="selecionarReetiquetaPub(0, this)">
+            🚫 Sem Etiqueta
+            <span>Pausar envios</span>
+          </button>
+        </div>
+        <div id="pub-proxima-preview"
+          style="font-size:0.82rem;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;padding:8px 12px;border-radius:8px;font-weight:600;text-align:center;margin-bottom:14px;">
+          Próxima publicidade agendada para: —
+        </div>
+
+        <div class="laudo-actions" style="margin-top:8px;">
+          <button type="button" class="btn-emitir" onclick="confirmarPublicidadeEReetiquetar()">
+            ✅ Confirmar Envio e Reetiquetar Contato
+          </button>
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-publicidade-crm')">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL NOVO / EDITAR ORÇAMENTO PDF ==================== -->
+  <div class="modal-overlay" id="modal-form-orcamento" role="dialog" aria-modal="true">
+    <div class="modal-box wide" style="max-width:780px;">
+      <button class="modal-close" onclick="fecharModal('modal-form-orcamento')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /> <span
+          style="font-family:var(--font-body);font-size:0.8rem;font-weight:400;color:var(--text-muted);">— Proposta
+          Comercial</span></div>
+      <div class="modal-tag">📝 Gerador de Orçamento em PDF</div>
+      <h2 class="modal-title" id="modal-orc-titulo" style="font-size:1.28rem;">Criar Novo Orçamento</h2>
+      <p class="modal-subtitle" style="margin-bottom:16px;">
+        Monte os itens do serviço ou peças abaixo para gerar um PDF profissional com a identidade da KLIMATEK.
+      </p>
+
+      <form id="form-orcamento" onsubmit="salvarOrcamento(event, false)">
+        <input type="hidden" id="orc-id" value="" />
+
+        <div class="laudo-grid cols-1" style="margin-bottom:14px;">
+          <div class="laudo-field">
+            <label for="orc-crm-select" style="color:var(--cyan);font-weight:700;">⚡ Puxar Cliente já cadastrado no CRM
+              (opcional)</label>
+            <select id="orc-crm-select" onchange="preencherOrcamentoDoCRM(this.value)">
+              <option value="">— Selecione um cliente do CRM ou digite abaixo —</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="laudo-section-title">Dados do Cliente</div>
+        <div class="laudo-grid">
+          <div class="laudo-field">
+            <label for="orc-cliente">Nome / Empresa *</label>
+            <input type="text" id="orc-cliente" placeholder="Ex: Beatriz Vasconcelos" required />
+          </div>
+          <div class="laudo-field">
+            <label for="orc-telefone">WhatsApp / Telefone *</label>
+            <input type="tel" id="orc-telefone" placeholder="(11) 99999-9999" required />
+          </div>
+          <div class="laudo-field">
+            <label for="orc-email">E-mail</label>
+            <input type="email" id="orc-email" placeholder="cliente@email.com" />
+          </div>
+          <div class="laudo-field">
+            <label for="orc-validade">Validade da Proposta *</label>
+            <input type="date" id="orc-validade" required />
+          </div>
+        </div>
+        <div class="laudo-grid cols-1" style="margin-top:10px;">
+          <div class="laudo-field">
+            <label for="orc-endereco">Endereço / Local do Serviço</label>
+            <input type="text" id="orc-endereco" placeholder="Rua, número, bairro, cidade - SP" />
+          </div>
+        </div>
+
+        <div class="laudo-section-title">Itens do Orçamento (Serviços & Materiais)</div>
+        <div class="orc-preset-chips">
+          <span style="font-size:0.72rem;color:#64748b;font-weight:700;align-self:center;">Atalhos rápidos:</span>
+          <button type="button" class="orc-preset-chip"
+            onclick="adicionarItemOrcamento('Instalação Split Hi-Wall (até 12.000 BTU)', 1, 650)">+ Instalação
+            Split</button>
+          <button type="button" class="orc-preset-chip"
+            onclick="adicionarItemOrcamento('Higienização e Limpeza Bactericida Completa', 1, 220)">+
+            Higienização</button>
+          <button type="button" class="orc-preset-chip"
+            onclick="adicionarItemOrcamento('Tubulação de Cobre + Isolamento (metro)', 3, 95)">+ Tubulação
+            Cobre</button>
+          <button type="button" class="orc-preset-chip"
+            onclick="adicionarItemOrcamento('Recarga de Gás Refrigerante R410A / R32', 1, 380)">+ Recarga Gás</button>
+          <button type="button" class="orc-preset-chip"
+            onclick="adicionarItemOrcamento('Suporte Reforçado p/ Condensadora', 1, 110)">+ Suporte</button>
+          <button type="button" class="orc-preset-chip"
+            onclick="adicionarItemOrcamento('Manutenção Preventiva / Revisão Geral', 1, 180)">+ Preventiva</button>
+        </div>
+
+        <div
+          style="display:grid;grid-template-columns:2.4fr 0.65fr 1fr 0.9fr 34px;gap:8px;font-size:0.7rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:4px;padding:0 2px;">
+          <span>Descrição do Serviço / Peça</span>
+          <span>Qtd</span>
+          <span>Valor Unit. (R$)</span>
+          <span style="text-align:right;">Subtotal</span>
+          <span></span>
+        </div>
+        <div class="orc-items-editor" id="orc-items-editor"></div>
+        <button type="button" class="crm-action-btn" onclick="adicionarItemOrcamento('', 1, 0)"
+          style="font-size:0.78rem;">
+          ➕ Adicionar Linha em Branco
+        </button>
+
+        <div class="orc-total-bar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label for="orc-desconto" style="font-size:0.8rem;font-weight:700;color:#334155;">Desconto (R$):</label>
+            <input type="number" id="orc-desconto" min="0" step="0.01" value="0" oninput="recalcularTotalOrcamento()"
+              style="width:110px;background:#fff;border:1.5px solid #cbd5e1;border-radius:8px;padding:6px 10px;font-weight:700;" />
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:0.72rem;color:#64748b;text-transform:uppercase;font-weight:700;">Valor Total da
+              Proposta</div>
+            <div id="orc-total-preview"
+              style="font-family:var(--font-heading);font-size:1.35rem;font-weight:900;color:#0284c7;">R$ 0,00</div>
+          </div>
+        </div>
+
+        <div class="laudo-section-title">Condições Comerciais & Garantia</div>
+        <div class="laudo-grid">
+          <div class="laudo-field">
+            <label for="orc-pagamento">Condições de Pagamento</label>
+            <input type="text" id="orc-pagamento"
+              value="Pix (5% desc.), Cartão em até 6x ou 50% entrada + 50% na conclusão" />
+          </div>
+          <div class="laudo-field">
+            <label for="orc-garantia">Garantia Inclusa</label>
+            <input type="text" id="orc-garantia" value="90 dias de garantia técnica formal com QR Code KLIMATEK" />
+          </div>
+        </div>
+        <div class="laudo-grid cols-1" style="margin-top:10px;">
+          <div class="laudo-field">
+            <label for="orc-obs">Observações Adicionais</label>
+            <textarea id="orc-obs" placeholder="Prazo de execução, detalhes técnicos, materiais inclusos..."></textarea>
+          </div>
+        </div>
+
+        <!-- Canal de Envio da Proposta (WhatsApp, E-mail ou Ambos) -->
+        <div
+          style="margin-top:16px;padding:12px 14px;border-radius:12px;background:#f0f9ff;border:1.5px solid #bae6fd;">
+          <div
+            style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:#0369a1;margin-bottom:8px;">
+            🚀 Canal de Envio da Proposta (Escolha 1 ou os 2 juntos)
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+            <label
+              style="display:inline-flex;align-items:center;gap:7px;font-size:0.84rem;font-weight:700;color:#15803d;cursor:pointer;background:#dcfce7;padding:7px 12px;border-radius:9px;border:1px solid #86efac;">
+              <input type="checkbox" id="orc-canal-wa" checked style="width:17px;height:17px;accent-color:#16a34a;" />
+              💬 Enviar por WhatsApp
+            </label>
+            <label
+              style="display:inline-flex;align-items:center;gap:7px;font-size:0.84rem;font-weight:700;color:#0369a1;cursor:pointer;background:#e0f2fe;padding:7px 12px;border-radius:9px;border:1px solid #7dd3fc;">
+              <input type="checkbox" id="orc-canal-email" style="width:17px;height:17px;accent-color:#0284c7;" />
+              ✉️ Enviar por E-mail
+            </label>
+          </div>
+        </div>
+
+        <div class="laudo-actions" style="margin-top:14px;flex-wrap:wrap;">
+          <button type="button" class="btn-emitir" style="background:linear-gradient(135deg,#0284c7,#2563eb);"
+            onclick="salvarEEnviarPropostaOrcamento(event)">
+            🚀 Enviar Proposta
+          </button>
+          <button type="submit" class="btn-emitir" style="background:#0b1324;color:#38bdf8;">
+            💾 Salvar Orçamento
+          </button>
+          <button type="button" class="btn-emitir" style="background:linear-gradient(135deg,#059669,#10b981);"
+            onclick="salvarOrcamento(event, true)">
+            📄 Salvar e Gerar PDF Agora
+          </button>
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-form-orcamento')">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL NOVO LANÇAMENTO FINANCEIRO ==================== -->
+  <div class="modal-overlay" id="modal-form-financeiro" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:540px;">
+      <button class="modal-close" onclick="fecharModal('modal-form-financeiro')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /></div>
+      <div class="modal-tag" style="background:#dcfce7;border-color:#86efac;color:#15803d;">💵 Controle de Caixa</div>
+      <h2 class="modal-title" style="font-size:1.25rem;">Novo Lançamento Financeiro</h2>
+      <p class="modal-subtitle" style="margin-bottom:16px;">Registre recebimentos de serviços ou despesas com materiais
+        (gás, cobre, peças).</p>
+
+      <form id="form-financeiro" onsubmit="salvarLancamentoFinanceiro(event)">
+        <div class="laudo-grid">
+          <div class="laudo-field">
+            <label for="fin-tipo">Tipo *</label>
+            <select id="fin-tipo" required>
+              <option value="receita">🟢 Receita (Entrada / Serviço)</option>
+              <option value="despesa">🔴 Despesa (Saída / Material)</option>
+            </select>
+          </div>
+          <div class="laudo-field">
+            <label for="fin-status">Status *</label>
+            <select id="fin-status" required>
+              <option value="pago">✅ Pago / Recebido</option>
+              <option value="pendente">⏳ Pendente / A Receber</option>
+            </select>
+          </div>
+        </div>
+        <div class="laudo-grid cols-1" style="margin-top:10px;">
+          <div class="laudo-field">
+            <label for="fin-desc">Descrição *</label>
+            <input type="text" id="fin-desc" placeholder="Ex: Instalação Split Daikin ou Compra de Cobre 1/4"
+              required />
+          </div>
+        </div>
+        <div class="laudo-grid" style="margin-top:10px;">
+          <div class="laudo-field">
+            <label for="fin-cliente">Cliente / Fornecedor</label>
+            <input type="text" id="fin-cliente" placeholder="Ex: Roberto Mendes" />
+          </div>
+          <div class="laudo-field">
+            <label for="fin-valor">Valor (R$) *</label>
+            <input type="number" id="fin-valor" min="0.01" step="0.01" placeholder="650.00" required />
+          </div>
+          <div class="laudo-field">
+            <label for="fin-forma">Forma de Pagamento *</label>
+            <select id="fin-forma" required>
+              <option value="Pix">Pix</option>
+              <option value="Cartão de Crédito">Cartão de Crédito</option>
+              <option value="Cartão de Débito">Cartão de Débito</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Boleto / Transferência">Boleto / Transferência</option>
+            </select>
+          </div>
+          <div class="laudo-field">
+            <label for="fin-data">Data *</label>
+            <input type="date" id="fin-data" required />
+          </div>
+        </div>
+
+        <div class="laudo-actions" style="margin-top:18px;">
+          <button type="submit" class="btn-emitir">💾 Salvar Lançamento</button>
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-form-financeiro')">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CADASTRAR / EDITAR TÉCNICO ==================== -->
+  <div class="modal-overlay" id="modal-form-tecnico" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:560px;">
+      <button class="modal-close" onclick="fecharModal('modal-form-tecnico')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /></div>
+      <div class="modal-tag">👷 Gestão de Equipe</div>
+      <h2 class="modal-title" id="modal-tec-titulo" style="font-size:1.25rem;">Cadastrar Técnico</h2>
+      <p class="modal-subtitle" style="margin-bottom:16px;">Crie ou edite acessos da equipe técnica para o Portal
+        KLIMATEK.</p>
+
+      <form id="form-tecnico" onsubmit="salvarTecnico(event)">
+        <input type="hidden" id="tec-orig-usuario" value="" />
+        <div class="laudo-grid">
+          <div class="laudo-field">
+            <label for="tec-nome">Nome Completo *</label>
+            <input type="text" id="tec-nome" placeholder="Ex: Lucas Martins" required />
+          </div>
+          <div class="laudo-field">
+            <label for="tec-titulo">Cargo / Especialidade *</label>
+            <input type="text" id="tec-titulo" placeholder="Ex: Técnico de Instalação" required />
+          </div>
+          <div class="laudo-field">
+            <label for="tec-usuario">Usuário de Login *</label>
+            <input type="text" id="tec-usuario" placeholder="Ex: lucas" required />
+          </div>
+          <div class="laudo-field">
+            <label for="tec-senha">Senha de Acesso *</label>
+            <input type="password" id="tec-senha" placeholder="Digite a senha (mín. 6 caracteres)"
+              autocomplete="new-password" required />
+          </div>
+          <div class="laudo-field">
+            <label for="tec-cargo">Nível de Acesso *</label>
+            <select id="tec-cargo" required>
+              <option value="tecnico">👷 Técnico de Campo (vê só suas O.S.)</option>
+              <option value="gerente">👑 Gerente (acesso total ao sistema)</option>
+            </select>
+          </div>
+          <div class="laudo-field">
+            <label for="tec-crea">CREA / Certificação</label>
+            <input type="text" id="tec-crea" placeholder="Ex: CREA-SP / NR-10 / NR-35" />
+          </div>
+        </div>
+        <div class="laudo-grid cols-1" style="margin-top:10px;">
+          <div class="laudo-field">
+            <label for="tec-telefone">Telefone / WhatsApp</label>
+            <input type="tel" id="tec-telefone" placeholder="(11) 99999-9999" />
+          </div>
+        </div>
+
+        <div class="laudo-actions" style="margin-top:18px;">
+          <button type="submit" class="btn-emitir">💾 Salvar Técnico</button>
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-form-tecnico')">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL INSTALAR APP PWA (EXCLUSIVO EQUIPE) ==================== -->
+  <div class="modal-overlay" id="modal-guia-pwa" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:480px;">
+      <button class="modal-close" onclick="fecharModal('modal-guia-pwa')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /></div>
+      <div class="modal-tag">📲 Aplicativo Exclusivo da Equipe</div>
+      <h2 class="modal-title" style="font-size:1.22rem;">Instalar KlimaTek Pro no Celular</h2>
+      <p class="modal-subtitle" style="margin-bottom:14px;">
+        O aplicativo PWA é liberado <strong>somente para Técnicos e Gerente</strong> autenticados, com abertura direta
+        no Portal Técnico e suporte offline em campo.
+      </p>
+
+      <div
+        style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:13px 15px;margin-bottom:12px;font-size:0.82rem;color:#334155;line-height:1.55;">
+        <strong style="color:#0284c7;display:block;margin-bottom:4px;">🤖 No Android (Chrome / Edge):</strong>
+        1. Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito do navegador.<br>
+        2. Toque em <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.<br>
+        3. Confirme e o ícone <strong>KT KlimaTek Pro</strong> aparecerá na tela do celular!
+      </div>
+
+      <div
+        style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:13px 15px;margin-bottom:16px;font-size:0.82rem;color:#334155;line-height:1.55;">
+        <strong style="color:#0b1324;display:block;margin-bottom:4px;">🍎 No iPhone / iPad (Safari):</strong>
+        1. Toque no botão <strong>Compartilhar (⬆️)</strong> na barra inferior do Safari.<br>
+        2. Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.<br>
+        3. Toque em <strong>"Adicionar"</strong> no topo direito.
+      </div>
+
+      <button type="button" class="btn-emitir" style="width:100%;"
+        onclick="fecharModal('modal-guia-pwa')">Entendi!</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL FICHA COMPLETA DO CLIENTE ==================== -->
+  <div class="modal-overlay" id="modal-ficha-cliente" role="dialog" aria-modal="true">
+    <div class="modal-box wide" style="max-width:820px;">
+      <button class="modal-close" onclick="fecharModal('modal-ficha-cliente')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /> <span
+          style="font-family:var(--font-body);font-size:0.8rem;font-weight:400;color:var(--text-muted);">— Ficha do
+          Cliente</span></div>
+      <div id="ficha-cliente-conteudo"></div>
+    </div>
+  </div>

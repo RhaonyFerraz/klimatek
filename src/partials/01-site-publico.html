@@ -1,0 +1,1049 @@
+  <!-- ==================== NAVIGATION ==================== -->
+  <nav class="nav" id="navbar">
+    <div class="container nav-inner">
+      <a href="#hero" class="nav-logo"><img
+          src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek Climatização" class="nav-logo-img" /></a>
+      <ul class="nav-links">
+        <li><a href="#servicos">Serviços</a></li>
+        <li><a href="#calculadora">Calculadora BTUs</a></li>
+        <li><a href="#porque">Por Que Nós</a></li>
+        <li><a href="#certificacoes">Selos</a></li>
+        <li><a href="#contato">Contato</a></li>
+        <li><a href="#" onclick="abrirConsultaGarantia(event)" style="color:#f1f5f9;font-weight:500;"><svg
+              class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg> Portal do Cliente</a></li>
+        <li><a href="#" onclick="abrirPortalTecnico(event)" style="color:#38bdf8;font-weight:600;"><svg
+              class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+            </svg> Portal Técnico</a></li>
+      </ul>
+      <a href="#contato" class="btn btn-primary btn-glow nav-cta">Orçamento Grátis</a>
+      <div class="hamburger" id="hamburger" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile nav -->
+  <div class="nav-mobile" id="nav-mobile">
+    <a href="#servicos" class="nav-mobile-link">Serviços</a>
+    <a href="#calculadora" class="nav-mobile-link">Calculadora de BTUs</a>
+    <a href="#porque" class="nav-mobile-link">Por Que Nós</a>
+    <a href="#certificacoes" class="nav-mobile-link">Selos &amp; Compliance</a>
+    <a href="#contato" class="nav-mobile-link">Contato</a>
+    <a href="#" onclick="abrirConsultaGarantia(event)" class="nav-mobile-link"
+      style="color:#f1f5f9;font-weight:600;"><svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="m9 12 2 2 4-4" />
+      </svg> Portal do Cliente</a>
+    <a href="#" onclick="abrirPortalTecnico(event)" class="nav-mobile-link" style="color:#38bdf8;font-weight:600;"><svg
+        class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path
+          d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+      </svg> Portal Técnico</a>
+    <a href="#contato" class="btn btn-primary"
+      style="margin:16px 24px 0; text-align:center; justify-content:center;">Orçamento Grátis</a>
+  </div>
+
+  <!-- ==================== HERO ==================== -->
+  <section id="hero" class="hero">
+    <canvas id="hero-canvas"></canvas>
+    <div class="hero-bg"></div>
+
+    <div class="container">
+      <div class="hero-grid">
+        <div class="hero-content">
+          <div class="hero-pill reveal">
+            <span class="hero-pill-dot"></span>
+            <span>Ar-Condicionado • Instalação, Manutenção &amp; Sistemas HVAC</span>
+          </div>
+
+          <h1 class="hero-title reveal reveal-delay-1">
+            Instalação e Manutenção de<br>
+            <span class="highlight">Ar-Condicionado e Sistemas HVAC</span>
+          </h1>
+
+          <p class="hero-subtitle reveal reveal-delay-2">
+            Especialistas em <strong>instalação, manutenção preventiva, corretiva e higienização de
+              ar-condicionado</strong> — do Split residencial a projetos comerciais e industriais, com <strong>laudo
+              técnico PMOC</strong> e <strong>garantia digital via QR Code</strong>.
+          </p>
+
+          <div class="hero-buttons reveal reveal-delay-3">
+            <a href="#contato" class="btn btn-primary btn-glow">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.37 2 2 0 0 1 3.6 1.17h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.72a16 16 0 0 0 7.37 7.37l1.12-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg>
+              Solicitar Orçamento Grátis
+            </a>
+            <a href="#calculadora" class="btn btn-outline">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="2" width="16" height="20" rx="2" />
+                <line x1="8" y1="6" x2="16" y2="6" />
+                <line x1="8" y1="10" x2="8.01" y2="10" />
+                <line x1="12" y1="10" x2="12.01" y2="10" />
+                <line x1="16" y1="10" x2="16.01" y2="10" />
+                <line x1="8" y1="14" x2="8.01" y2="14" />
+                <line x1="12" y1="14" x2="12.01" y2="14" />
+                <line x1="16" y1="14" x2="16.01" y2="14" />
+                <line x1="8" y1="18" x2="16" y2="18" />
+              </svg>
+              Calcular BTUs Ideal
+            </a>
+            <a href="#servicos" class="hero-text-link">
+              Ver Serviços
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </a>
+          </div>
+
+          <div class="hero-trust-strip reveal reveal-delay-3">
+            <div class="hero-trust-item">
+              <span class="hero-trust-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" />
+                  <rect x="14" y="3" width="7" height="7" />
+                  <rect x="3" y="14" width="7" height="7" />
+                  <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6" />
+                </svg></span>
+              <span>Laudo &amp; Garantia via QR Code</span>
+            </div>
+            <div class="hero-trust-item">
+              <span class="hero-trust-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg></span>
+              <span>Conformidade PMOC &amp; INTUIX</span>
+            </div>
+            <div class="hero-trust-item">
+              <span class="hero-trust-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                </svg></span>
+              <span>Suporte Emergencial Ágil</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-showcase reveal reveal-delay-2">
+          <div class="hero-panel">
+            <div class="hero-panel-top">
+              <img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KlimaTek"
+                class="hero-panel-logo" />
+              <span class="hero-panel-status"><span class="status-pulse"></span> Compliance 2026</span>
+            </div>
+
+            <div class="hero-panel-headline">
+              <span class="hero-panel-kicker">Controle Total da Sua Climatização</span>
+              <h2>Ar-Condicionado &amp; HVAC do Projeto à Manutenção</h2>
+            </div>
+
+            <div class="hero-panel-cards">
+              <div class="hero-mini-card">
+                <div class="hero-mini-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07" />
+                  </svg></div>
+                <div>
+                  <strong>Instalação &amp; Manutenção de Ar-Condicionado</strong>
+                  <span>Split, Multi-Split, Cassete, higienização e reparos com equipe certificada</span>
+                </div>
+              </div>
+
+              <div class="hero-mini-card">
+                <div class="hero-mini-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path
+                      d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z" />
+                  </svg></div>
+                <div>
+                  <strong>Sistemas HVAC, VRF &amp; Laudo PMOC</strong>
+                  <span>Climatização, ventilação, renovação de ar e conformidade ANVISA</span>
+                </div>
+              </div>
+
+              <div class="hero-mini-card">
+                <div class="hero-mini-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                    <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6" />
+                  </svg></div>
+                <div>
+                  <strong>QR Code Inteligente no Equipamento</strong>
+                  <span>Acesse o laudo, garantia e chame técnico de emergência</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-panel-footer">
+              <button type="button" class="hero-panel-action" onclick="abrirConsultaGarantia(event)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                Portal do Cliente
+              </button>
+              <a href="#servico-hvac" class="hero-panel-link">Conheça o HVAC →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-scroll-indicator">
+      <span>Explorar</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9" />
+      </svg>
+    </div>
+  </section>
+
+  <!-- ==================== EXPERIÊNCIA CINEMATOGRÁFICA NO SCROLL ==================== -->
+  <section id="experiencia-cinema" class="cinema-section" aria-label="Experiência Cinematográfica KLIMATEK">
+    <div class="cinema-sticky">
+      <!-- Camada de Imagens com Movimento & Zoom no Scroll -->
+      <div class="cinema-media-stack">
+        <div class="cinema-slide active" data-slide="0">
+          <img src="imagenscinema/img2.webp" alt="Climatização residencial de alto padrão KLIMATEK" class="cinema-img"
+            loading="eager" />
+        </div>
+        <div class="cinema-slide" data-slide="1">
+          <img src="imagenscinema/img3.webp" alt="Fluxo de ar puro e climatização inteligente KLIMATEK"
+            class="cinema-img" loading="eager" />
+        </div>
+        <div class="cinema-vignette"></div>
+      </div>
+
+      <!-- Conteúdo Sobreposto Sincronizado com a Rolagem -->
+      <div class="container cinema-overlay">
+        <div class="cinema-top-bar">
+          <span class="cinema-eyebrow"><span class="cinema-dot"></span> EXPERIÊNCIA KLIMATEK</span>
+          <span class="cinema-counter" id="cinema-counter">01 / 02</span>
+        </div>
+
+        <div class="cinema-copy-wrap">
+          <div class="cinema-copy active" data-copy="0">
+            <span class="cinema-kicker">01 • Climatização de Precisão</span>
+            <h2>Conforto Silencioso em Cada Detalhe</h2>
+            <p>Instalação técnica de alto padrão para residências e ambientes corporativos — acabamento limpo,
+              dimensionamento exato de BTUs e máxima eficiência Inverter.</p>
+          </div>
+
+          <div class="cinema-copy" data-copy="1">
+            <span class="cinema-kicker">02 • Fluxo de Ar, HVAC &amp; Garantia Digital</span>
+            <h2>Ar Puro, Clima Estável e Economia Real</h2>
+            <p>Projetos Split, Multi-Split, VRF e sistemas HVAC completos com renovação de ar, conformidade PMOC ANVISA
+              e garantia digital rastreável via QR Code.</p>
+            <div class="cinema-cta-row">
+              <a href="#contato" class="btn btn-primary btn-glow">Solicitar Orçamento Grátis</a>
+              <a href="#calculadora" class="cinema-ghost-btn">Calcular BTUs Ideal →</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="cinema-bottom-hud">
+          <div class="cinema-progress-track">
+            <div class="cinema-progress-fill" id="cinema-progress-fill"></div>
+          </div>
+          <div class="cinema-dots" role="tablist" aria-label="Cenas cinematográficas">
+            <button type="button" class="cinema-step-btn active" data-target="0" onclick="irParaCenaCinema(0)">01
+              <span>Residencial</span></button>
+            <button type="button" class="cinema-step-btn" data-target="1" onclick="irParaCenaCinema(1)">02 <span>Fluxo
+                &amp; HVAC</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SERVICES ==================== -->
+  <section id="servicos" class="services">
+    <div class="container">
+      <div class="section-header text-center reveal">
+        <div class="section-label">Nossos Serviços</div>
+        <h2 class="section-title">Soluções Completas em <span>Climatização</span></h2>
+        <p class="section-subtitle">Oferecemos uma linha completa de serviços para residências, comércios e indústrias,
+          com qualidade garantida.</p>
+      </div>
+      <div class="services-grid">
+
+        <div class="service-card reveal reveal-delay-1">
+          <div class="service-icon"><svg class="kt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07" />
+              <path d="m9 4 3 3 3-3M9 20l3-3 3 3M4 9l3 3-3 3M20 9l-3 3 3 3" />
+            </svg></div>
+          <h3>Instalação de Ar Condicionado</h3>
+          <p>Instalação profissional de equipamentos residenciais e comerciais com suporte técnico especializado e
+            materiais de alta qualidade.</p>
+          <div class="service-tags">
+            <span class="service-tag">Split</span>
+            <span class="service-tag">Multi-Split</span>
+            <span class="service-tag">Central</span>
+          </div>
+        </div>
+
+        <div class="service-card reveal reveal-delay-2">
+          <div class="service-icon"><svg class="kt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+            </svg></div>
+          <h3>Manutenção Preventiva</h3>
+          <p>Planos de manutenção periódica que prolongam a vida útil do seu equipamento e garantem máximo desempenho
+            com baixo consumo.</p>
+          <div class="service-tags">
+            <span class="service-tag">Mensal</span>
+            <span class="service-tag">Trimestral</span>
+            <span class="service-tag">Anual</span>
+          </div>
+        </div>
+
+        <div class="service-card reveal reveal-delay-3">
+          <div class="service-icon"><svg class="kt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg></div>
+          <h3>Manutenção Corretiva</h3>
+          <p>Diagnóstico preciso e reparo ágil de falhas em qualquer modelo ou marca. Equipe técnica disponível com
+            atendimento emergencial.</p>
+          <div class="service-tags">
+            <span class="service-tag">Urgência</span>
+            <span class="service-tag">Diagnóstico</span>
+            <span class="service-tag">Reparo</span>
+          </div>
+        </div>
+
+        <div class="service-card reveal reveal-delay-1">
+          <div class="service-icon"><svg class="kt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+              <path d="M9.5 14.5a3 3 0 0 0 5 0" />
+            </svg></div>
+          <h3>Higienização e Limpeza</h3>
+          <p>Limpeza completa e higienização com produtos bactericidas que eliminam fungos, bactérias e ácaros,
+            garantindo ar mais limpo e saudável.</p>
+          <div class="service-tags">
+            <span class="service-tag">Bactericida</span>
+            <span class="service-tag">Filtros</span>
+            <span class="service-tag">Evaporadora</span>
+          </div>
+        </div>
+
+        <div class="service-card reveal reveal-delay-2">
+          <div class="service-icon"><svg class="kt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="M7 7h2v2H7zM11 7h2v2h-2zM15 7h2v2h-2zM7 11h2v2H7zM11 11h2v2h-2zM15 11h2v2h-2zM10 21v-5h4v5" />
+            </svg></div>
+          <h3>Projetos Comerciais e Industriais</h3>
+          <p>Projetos customizados de climatização para grandes espaços: hospitais, shoppings, escritórios e indústrias
+            com alta demanda.</p>
+          <div class="service-tags">
+            <span class="service-tag">VRF/VRV</span>
+            <span class="service-tag">Chiller</span>
+            <span class="service-tag">Cassete</span>
+          </div>
+        </div>
+
+        <div class="service-card reveal reveal-delay-3">
+          <div class="service-icon"><svg class="kt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" />
+              <path d="M12 18a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" />
+            </svg></div>
+          <h3>Consultoria e Dimensionamento</h3>
+          <p>Análise técnica completa para escolher o equipamento ideal: potência, eficiência energética e melhor
+            custo-benefício para sua necessidade.</p>
+          <div class="service-tags">
+            <span class="service-tag">BTUs</span>
+            <span class="service-tag">Eficiência</span>
+            <span class="service-tag">Projeto</span>
+          </div>
+        </div>
+
+        <div id="servico-hvac" class="service-card hvac-featured reveal">
+          <div class="hvac-main">
+            <div class="hvac-head">
+              <div class="service-icon hvac-icon"><svg class="kt-ico" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path
+                    d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z" />
+                  <path
+                    d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M19.07 4.93l-2.83 2.83M7.76 16.24l-2.83 2.83" />
+                </svg></div>
+              <div>
+                <span class="hvac-badge">Especialidade Técnica • HVAC</span>
+                <h3>Sistemas HVAC — Aquecimento, Ventilação e Ar-Condicionado</h3>
+              </div>
+            </div>
+            <p class="hvac-desc">
+              <strong>HVAC</strong> (sigla em inglês para <em>Heating, Ventilation and Air Conditioning</em>) é o
+              conjunto integrado de tecnologias de engenharia responsáveis por controlar a <strong>temperatura</strong>,
+              a <strong>umidade</strong> e a <strong>qualidade e renovação do ar</strong> em ambientes fechados. Muito
+              além de apenas resfriar, um projeto HVAC bem dimensionado garante conforto térmico o ano inteiro, ar
+              saudável livre de poluentes (em conformidade com o <strong>PMOC / ANVISA</strong>) e máxima economia de
+              energia para empresas, clínicas, comércios, indústrias e residências de alto padrão.
+            </p>
+            <div class="service-tags">
+              <span class="service-tag">HVAC Completo</span>
+              <span class="service-tag">VRF / VRV</span>
+              <span class="service-tag">Renovação de Ar</span>
+              <span class="service-tag">Dutos &amp; Exaustão</span>
+              <span class="service-tag">Chiller / Fan-Coil</span>
+              <span class="service-tag">PMOC ANVISA</span>
+            </div>
+            <div class="hvac-cta">
+              <a href="#contato" class="btn btn-primary"
+                onclick="var s=document.getElementById('servico');if(s){s.value='Sistemas HVAC (Aquecimento, Ventilação e Ar-Condicionado)';}">
+                Solicitar Projeto ou Manutenção HVAC
+              </a>
+            </div>
+          </div>
+
+          <div class="hvac-pillars">
+            <div class="hvac-pillar">
+              <div class="hvac-letter">H</div>
+              <div>
+                <h4>Heating — Aquecimento &amp; Conforto</h4>
+                <p>Controle térmico inteligente para manter a temperatura ideal em qualquer estação, com bombas de calor
+                  e sistemas quente/frio de alta performance.</p>
+              </div>
+            </div>
+            <div class="hvac-pillar">
+              <div class="hvac-letter">V</div>
+              <div>
+                <h4>Ventilation — Ventilação &amp; Qualidade do Ar</h4>
+                <p>Renovação contínua do ar, sistemas de exaustão, dutos e filtragem avançada para eliminar CO₂, odores,
+                  fungos e partículas em suspensão.</p>
+              </div>
+            </div>
+            <div class="hvac-pillar">
+              <div class="hvac-letter">AC</div>
+              <div>
+                <h4>Air Conditioning — Climatização &amp; Umidade</h4>
+                <p>Refrigeração de precisão, desumidificação e automação energética em sistemas Split, Cassete, VRF/VRV,
+                  Chiller e centrais comerciais.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CALCULADORA INTERATIVA DE BTUs ==================== -->
+  <section id="calculadora" class="btu-section">
+    <div class="container">
+      <div class="section-header text-center reveal">
+        <div class="section-label">Dimensionamento Técnico</div>
+        <h2 class="section-title">Calculadora de <span>BTUs Ideal</span></h2>
+        <p class="section-subtitle">Descubra em segundos qual a potência exata de ar-condicionado para o seu ambiente e
+          economize na conta de energia.</p>
+      </div>
+
+      <div class="btu-grid">
+        <!-- Controles da Calculadora -->
+        <div class="btu-form-card reveal">
+          <div>
+            <div class="btu-field-hdr">
+              <label for="btu-area">📐 Área do Ambiente (m²)</label>
+              <span class="btu-val-badge" id="btu-area-label">15 m²</span>
+            </div>
+            <input type="range" id="btu-area" class="btu-range" min="6" max="80" step="1" value="15"
+              oninput="calcularBTUsAoVivo()" />
+            <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:#64748b;margin-top:4px;">
+              <span>6 m² (Quarto pequeno)</span>
+              <span>30 m² (Sala ampla)</span>
+              <span>80 m² (Comercial)</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="btu-field-hdr">
+              <label>☀️ Incidência de Sol no Ambiente</label>
+            </div>
+            <div class="btu-sun-grid">
+              <button type="button" class="btu-sun-btn" onclick="selecionarSolBTU(600, 'Pouco Sol / Sombra', this)">
+                🌤️ Sombra
+                <span>Pouco sol direto</span>
+              </button>
+              <button type="button" class="btu-sun-btn active" onclick="selecionarSolBTU(650, 'Sol da Manhã', this)">
+                ☀️ Sol da Manhã
+                <span>Incidência moderada</span>
+              </button>
+              <button type="button" class="btu-sun-btn" onclick="selecionarSolBTU(800, 'Sol da Tarde / Quente', this)">
+                🔥 Sol da Tarde
+                <span>Ambiente bem quente</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="btu-steppers-row">
+            <div class="btu-stepper-box">
+              <div>
+                <div style="font-size:0.82rem;font-weight:700;color:#0b1324;">👥 Pessoas</div>
+                <div style="font-size:0.7rem;color:#64748b;">No local ao mesmo tempo</div>
+              </div>
+              <div class="btu-stepper-ctrl">
+                <button type="button" class="btu-step-btn" onclick="alterarStepperBTU('pessoas', -1)">−</button>
+                <span class="btu-step-num" id="btu-pessoas-val">2</span>
+                <button type="button" class="btu-step-btn" onclick="alterarStepperBTU('pessoas', 1)">+</button>
+              </div>
+            </div>
+
+            <div class="btu-stepper-box">
+              <div>
+                <div style="font-size:0.82rem;font-weight:700;color:#0b1324;">💻 Eletrônicos</div>
+                <div style="font-size:0.7rem;color:#64748b;">TV, PC, geladeira...</div>
+              </div>
+              <div class="btu-stepper-ctrl">
+                <button type="button" class="btu-step-btn" onclick="alterarStepperBTU('eletro', -1)">−</button>
+                <span class="btu-step-num" id="btu-eletro-val">1</span>
+                <button type="button" class="btu-step-btn" onclick="alterarStepperBTU('eletro', 1)">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="btu-field-hdr">
+              <label>🏢 Tipo de Ambiente</label>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <button type="button" class="btu-sun-btn active" id="btu-amb-res"
+                onclick="selecionarTipoAmbBTU('residencial', this)">
+                🏠 Residencial
+                <span>Quarto / Sala</span>
+              </button>
+              <button type="button" class="btu-sun-btn" id="btu-amb-com"
+                onclick="selecionarTipoAmbBTU('comercial', this)">
+                🏢 Comercial
+                <span>Loja / Escritório (+10%)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resultado & Captação de Lead p/ CRM -->
+        <div class="btu-result-card reveal reveal-delay-1">
+          <div>
+            <div class="btu-result-badge">❄️ Recomendação Técnica KLIMATEK</div>
+            <div class="btu-big-val" id="btu-resultado-ideal">12.000 BTU</div>
+            <div id="btu-resultado-modelo" style="font-size:0.9rem;font-weight:600;color:#e0f2fe;margin-bottom:6px;">
+              Ideal: Split Hi-Wall Inverter 12.000 BTU/h
+            </div>
+            <div id="btu-resultado-carga" style="font-size:0.78rem;color:#94a3b8;">
+              Carga térmica estimada: 10.950 BTU/h • Tecnologia Inverter economiza até 60% de energia.
+            </div>
+          </div>
+
+          <div class="btu-lead-box" id="btu-lead-form-wrap">
+            <div style="font-size:0.84rem;font-weight:700;color:#ffffff;margin-bottom:10px;">
+              📩 Quer orçamento de instalação para este aparelho?
+            </div>
+            <form id="form-lead-btu" onsubmit="enviarLeadCalculadoraBTU(event)">
+              <input type="text" id="btu-lead-nome" placeholder="Seu nome completo *" required />
+              <input type="tel" id="btu-lead-tel" placeholder="Seu WhatsApp (11) 99999-9999 *" required />
+              <button type="submit" class="btn btn-primary"
+                style="width:100%;justify-content:center;padding:12px 18px;font-size:0.88rem;" id="btn-btu-submit">
+                🚀 Solicitar Orçamento (12.000 BTU)
+              </button>
+            </form>
+          </div>
+
+          <div id="btu-lead-sucesso"
+            style="display:none;background:rgba(34,197,94,0.18);border:1px solid #4ade80;border-radius:14px;padding:16px;text-align:center;">
+            <div style="font-size:1.3rem;margin-bottom:4px;">✅</div>
+            <div style="font-weight:800;color:#ffffff;margin-bottom:4px;">Solicitação Recebida!</div>
+            <div style="font-size:0.8rem;color:#dcfce7;margin-bottom:12px;">
+              Nossa equipe técnica já recebeu seu cálculo de <strong id="btu-suc-val">12.000 BTU</strong> e entrará em
+              contato em breve.
+            </div>
+            <a id="btu-suc-wa-link" href="#" target="_blank" class="btn btn-primary"
+              style="width:100%;justify-content:center;background:#22c55e;box-shadow:none;padding:10px 14px;font-size:0.84rem;">
+              💬 Agilizar no WhatsApp Agora
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== WHY CHOOSE US ==================== -->
+  <section id="porque" class="why">
+    <div class="container">
+      <div class="section-header text-center reveal">
+        <div class="section-label">Nossos Diferenciais</div>
+        <h2 class="section-title">Por Que <span>Nos Escolher?</span></h2>
+        <p class="section-subtitle">Comprometimento com excelência em cada atendimento. Veja o que nos diferencia.</p>
+      </div>
+      <div class="why-grid">
+
+        <div class="why-card reveal reveal-delay-1">
+          <div class="why-icon-wrap"><svg class="kt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="6" />
+              <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+            </svg></div>
+          <h3>Equipe Certificada</h3>
+          <p>Todos os nossos técnicos possuem certificações reconhecidas pelo mercado, incluindo NR-10, NR-35 e
+            certificações das principais marcas de HVAC.</p>
+        </div>
+
+        <div class="why-card reveal reveal-delay-2">
+          <div class="why-icon-wrap"><svg class="kt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 7 12 12 15.5 14" />
+            </svg></div>
+          <h3>Atendimento Rápido</h3>
+          <p>Resposta em até 2 horas para chamados de emergência. Nosso time está de prontidão para garantir seu
+            conforto sem demora.</p>
+        </div>
+
+        <div class="why-card reveal reveal-delay-3">
+          <div class="why-icon-wrap"><svg class="kt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg></div>
+          <h3>Garantia Total</h3>
+          <p>Todos os serviços acompanham garantia formal por escrito. Peças originais e mão de obra garantidas para sua
+            total tranquilidade.</p>
+        </div>
+
+      </div>
+
+      <!-- Vitrine Compacta com Vídeo Cinematográfico -->
+      <div class="why-video-showcase reveal">
+        <div class="why-video-frame">
+          <video class="why-video-player" autoplay muted loop playsinline preload="metadata"
+            poster="imagenscinema/img2.webp">
+            <source src="video/Transi%C3%A7%C3%A3o_suave_entre_duas_imagens_e90f080a_1080p.mp4" type="video/mp4" />
+          </video>
+          <span class="why-video-badge"><span class="cinema-dot"></span> KLIMATEK • Climatização em Movimento</span>
+        </div>
+        <div class="why-video-copy">
+          <span class="hvac-badge">Padrão de Excelência</span>
+          <h3>Climatização Que Transforma o Ambiente</h3>
+          <p>Unimos engenharia HVAC, acabamento arquitetônico impecável e acompanhamento digital via QR Code para
+            entregar conforto silencioso, ar saudável e economia real de energia o ano inteiro.</p>
+          <ul class="why-video-list">
+            <li>✓ Instalação limpa com vácuo digital e teste de estanqueidade</li>
+            <li>✓ Laudo técnico PMOC com registro fotográfico e assinatura</li>
+            <li>✓ Suporte rápido com rastreamento de equipe e garantia digital</li>
+          </ul>
+          <a href="#contato" class="btn btn-primary" style="margin-top:14px;">Falar com um Especialista</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SELOS & CERTIFICAÇÕES INTUIX 2026 ==================== -->
+  <section id="certificacoes" class="seals-section">
+    <div class="container">
+      <div class="section-header text-center reveal">
+        <div class="section-label">Compliance & Qualidade 2026</div>
+        <h2 class="section-title">Selos & <span>Certificações Oficiais</span></h2>
+        <p class="section-subtitle">Compromisso auditado com segurança ocupacional, proteção de dados, transparência ao
+          consumidor e governança corporativa. Clique em qualquer selo para ampliar e verificar o QR Code.</p>
+      </div>
+
+      <div class="seals-grid">
+        <div class="seal-card reveal"
+          onclick="abrirZoomSelo('intuix2/safety.webp','SAFETY — Saúde e Segurança Ocupacional','Conformidade INTUIX 2026 em Saúde e Segurança do Trabalho nas operações de climatização.')">
+          <img src="intuix2/safety.webp" alt="Selo INTUIX Compliance 2026 Safety" class="seal-img" loading="lazy" />
+          <div>
+            <div class="seal-title">SAFETY</div>
+            <div class="seal-sub">Saúde e Segurança Ocupacional</div>
+          </div>
+          <span class="seal-hint">🔍 Ampliar QR</span>
+        </div>
+
+        <div class="seal-card reveal reveal-delay-1"
+          onclick="abrirZoomSelo('intuix2/consumidor.webp','CONSUMIDOR — Transparência e Confiança','Selo INTUIX 2026 de Boas Práticas, Garantia e Transparência no atendimento ao cliente.')">
+          <img src="intuix2/consumidor.webp" alt="Selo INTUIX Compliance 2026 Consumidor" class="seal-img"
+            loading="lazy" />
+          <div>
+            <div class="seal-title">CONSUMIDOR</div>
+            <div class="seal-sub">Transparência e Confiança</div>
+          </div>
+          <span class="seal-hint">🔍 Ampliar QR</span>
+        </div>
+
+        <div class="seal-card reveal reveal-delay-2"
+          onclick="abrirZoomSelo('intuix2/lgpd.webp','LGPD — Lei Geral de Proteção de Dados','Tratamento seguro e responsável dos dados cadastrais e históricos técnicos dos clientes.')">
+          <img src="intuix2/lgpd.webp" alt="Selo INTUIX Compliance 2026 LGPD" class="seal-img" loading="lazy" />
+          <div>
+            <div class="seal-title">LGPD</div>
+            <div class="seal-sub">Lei Geral de Proteção de Dados</div>
+          </div>
+          <span class="seal-hint">🔍 Ampliar QR</span>
+        </div>
+
+        <div class="seal-card reveal"
+          onclick="abrirZoomSelo('intuix2/esg.webp','ESG — Environmental, Social & Governance','Compromisso ambiental, responsabilidade social e governança corporativa na climatização.')">
+          <img src="intuix2/esg.webp" alt="Selo INTUIX Compliance 2026 ESG" class="seal-img" loading="lazy" />
+          <div>
+            <div class="seal-title">ESG</div>
+            <div class="seal-sub">Ambiental, Social e Governança</div>
+          </div>
+          <span class="seal-hint">🔍 Ampliar QR</span>
+        </div>
+
+        <div class="seal-card reveal reveal-delay-1"
+          onclick="abrirZoomSelo('intuix2/clt(1).webp','CLT — Conformidade Trabalhista','Equipe técnica regularizada seguindo integralmente a legislação trabalhista brasileira.')">
+          <img src="intuix2/clt(1).webp" alt="Selo INTUIX Compliance 2026 CLT" class="seal-img" loading="lazy" />
+          <div>
+            <div class="seal-title">CLT</div>
+            <div class="seal-sub">Conformidade Trabalhista</div>
+          </div>
+          <span class="seal-hint">🔍 Ampliar QR</span>
+        </div>
+
+        <div class="seal-card reveal reveal-delay-2"
+          onclick="abrirZoomSelo('intuix2/mulher.webp','MULHER — Boas Práticas de Igualdade','Selo INTUIX 2026 de respeito, equidade e boas práticas de igualdade no ambiente de trabalho.')">
+          <img src="intuix2/mulher.webp" alt="Selo INTUIX Compliance 2026 Mulher" class="seal-img" loading="lazy" />
+          <div>
+            <div class="seal-title">MULHER</div>
+            <div class="seal-sub">Boas Práticas de Igualdade</div>
+          </div>
+          <span class="seal-hint">🔍 Ampliar QR</span>
+        </div>
+
+        <div class="seal-card reveal"
+          onclick="abrirZoomSelo('intuix2/nistcfc.webp','NIST-CSF — Cyber Security','Boas práticas internacionais de segurança cibernética aplicadas aos sistemas digitais KLIMATEK.')">
+          <img src="intuix2/nistcfc.webp" alt="Selo INTUIX Compliance 2026 NIST-CSF" class="seal-img" loading="lazy" />
+          <div>
+            <div class="seal-title">NIST-CSF</div>
+            <div class="seal-sub">Cyber Security</div>
+          </div>
+          <span class="seal-hint">🔍 Ampliar QR</span>
+        </div>
+
+        <div class="seal-card reveal reveal-delay-1"
+          onclick="abrirZoomSelo('intuix2/badge.webp','NIST-AI — Artificial Intelligence','Governança responsável e conformidade no uso de tecnologias inteligentes nos sistemas.')">
+          <img src="intuix2/badge.webp" alt="Selo INTUIX Compliance 2026 NIST-AI" class="seal-img" loading="lazy" />
+          <div>
+            <div class="seal-title">NIST-AI</div>
+            <div class="seal-sub">Artificial Intelligence</div>
+          </div>
+          <span class="seal-hint">🔍 Ampliar QR</span>
+        </div>
+
+        <div class="seal-card reveal reveal-delay-2"
+          onclick="abrirZoomSelo('intuix2/gdpr.webp','GDPR — General Data Protection Regulation','Alinhamento aos padrões internacionais de privacidade e proteção de dados.')">
+          <img src="intuix2/gdpr.webp" alt="Selo INTUIX Compliance 2026 GDPR" class="seal-img" loading="lazy" />
+          <div>
+            <div class="seal-title">GDPR</div>
+            <div class="seal-sub">General Data Protection Regulation</div>
+          </div>
+          <span class="seal-hint">🔍 Ampliar QR</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CONTACT ==================== -->
+  <section id="contato" class="contact">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="section-label">Fale Conosco</div>
+        <h2 class="section-title">Solicite Seu <span>Orçamento Grátis</span></h2>
+        <p class="section-subtitle">Preencha o formulário e entraremos em contato em até 2 horas. Sem compromisso.</p>
+      </div>
+      <div class="contact-grid">
+
+        <!-- FORM -->
+        <div class="contact-form-wrap reveal reveal-delay-1">
+          <h3>✉️ Envie Sua Mensagem</h3>
+          <form id="contact-form" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="nome">Nome completo *</label>
+                <input type="text" id="nome" placeholder="João da Silva" required />
+              </div>
+              <div class="form-group">
+                <label for="telefone">Telefone / WhatsApp *</label>
+                <input type="tel" id="telefone" placeholder="(11) 99999-9999" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="email">E-mail *</label>
+              <input type="email" id="email" placeholder="joao@email.com" required />
+            </div>
+            <div class="form-group">
+              <label for="servico">Tipo de Serviço</label>
+              <select id="servico">
+                <option value="" disabled selected>Selecione o serviço desejado</option>
+                <option>Instalação de Ar Condicionado</option>
+                <option>Manutenção Preventiva</option>
+                <option>Manutenção Corretiva / Reparo</option>
+                <option>Higienização e Limpeza</option>
+                <option>Projeto Comercial / Industrial</option>
+                <option>Sistemas HVAC (Aquecimento, Ventilação e Ar-Condicionado)</option>
+                <option>Consultoria e Dimensionamento</option>
+                <option>Outro</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mensagem">Mensagem</label>
+              <textarea id="mensagem"
+                placeholder="Descreva brevemente sua necessidade (marca do aparelho, cômodo, etc.)..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-glow form-submit">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+              Enviar Mensagem
+            </button>
+          </form>
+          <div class="form-success" id="form-success">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+            <p style="font-size:1.1rem;font-weight:600;margin-bottom:8px;">Mensagem Enviada!</p>
+            <p style="font-size:0.875rem;color:var(--text-muted);">Entraremos em contato em até 2 horas. Obrigado!</p>
+          </div>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="contact-sidebar">
+          <div class="contact-info-card reveal reveal-delay-2">
+            <h4><svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg> Contato Direto</h4>
+            <div class="contact-info-item">
+              <div class="contact-info-icon"><svg class="kt-ico-md" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                  <line x1="12" y1="18" x2="12.01" y2="18" />
+                </svg></div>
+              <div class="contact-info-text">
+                <strong>Telefone</strong>
+                <span>(11) 99869-5746</span>
+              </div>
+            </div>
+            <div class="contact-info-item">
+              <div class="contact-info-icon"><svg class="kt-ico-md" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path
+                    d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                </svg></div>
+              <div class="contact-info-text">
+                <strong>WhatsApp</strong>
+                <span>(11) 99869-5746</span>
+              </div>
+            </div>
+            <div class="contact-info-item">
+              <div class="contact-info-icon"><svg class="kt-ico-md" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                  <polyline points="22,6 12,13 2,6" />
+                </svg></div>
+              <div class="contact-info-text">
+                <strong>E-mail</strong>
+                <span>contato@klimatek.com.br</span>
+              </div>
+            </div>
+            <div class="contact-info-item">
+              <div class="contact-info-icon"><svg class="kt-ico-md" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg></div>
+              <div class="contact-info-text">
+                <strong>Localização</strong>
+                <span>Itobi, SP e Região</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="contact-info-card reveal reveal-delay-3">
+            <h4><svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg> Horário de Atendimento</h4>
+            <div class="hours-grid">
+              <span class="hours-day">Seg – Sex</span>
+              <span class="hours-time">08h às 18h</span>
+              <span class="hours-day">Sábado</span>
+              <span class="hours-time">08h às 13h</span>
+              <span class="hours-day">Emergências</span>
+              <span class="hours-time" style="color:var(--cyan);">24 horas</span>
+            </div>
+          </div>
+
+          <div class="contact-info-card reveal reveal-delay-4"
+            style="background: linear-gradient(135deg, rgba(14,165,233,0.08), rgba(0,123,255,0.08)); border-color: rgba(14,165,233,0.3);">
+            <h4 style="color:var(--text);">💡 Atendimento Rápido</h4>
+            <p style="font-size:0.875rem;color:var(--text-muted);line-height:1.65;">Prefere resolver mais rápido? Chame
+              no WhatsApp e receba resposta imediata de um de nossos técnicos.</p>
+            <a href="https://wa.me/5511998695746" target="_blank" class="btn btn-primary"
+              style="margin-top:20px;width:100%;justify-content:center;">
+              <span>💬</span> Chamar no WhatsApp
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="footer-logo"><img
+              src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+              alt="KlimaTek Climatização" class="footer-logo-img" /></div>
+          <p>Especialistas em climatização com mais de 10 anos de experiência no mercado. Qualidade, confiança e
+            eficiência em cada serviço.</p>
+          <div class="social-links">
+            <a href="#" class="social-link" aria-label="Instagram">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="Facebook">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="WhatsApp">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="YouTube">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.41 19.1C5.12 19.56 12 19.56 12 19.56s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.95 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" />
+                <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h5>Serviços</h5>
+          <ul>
+            <li><a href="#servicos">Instalação</a></li>
+            <li><a href="#servicos">Manutenção Preventiva</a></li>
+            <li><a href="#servicos">Manutenção Corretiva</a></li>
+            <li><a href="#servicos">Higienização</a></li>
+            <li><a href="#servicos">Projetos Comerciais</a></li>
+            <li><a href="#servico-hvac">Sistemas HVAC</a></li>
+            <li><a href="#servicos">Consultoria</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h5>Empresa</h5>
+          <ul>
+            <li><a href="#porque">Sobre Nós</a></li>
+            <li><a href="#certificacoes">Selos & Compliance</a></li>
+            <li><a href="#calculadora">Calculadora de BTUs</a></li>
+            <li><a href="#contato">Contato</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h5>Contato</h5>
+          <ul>
+            <li><a href="tel:+5511998695746">(11) 99869-5746</a></li>
+            <li><a href="https://wa.me/5511998695746" target="_blank">WhatsApp</a></li>
+            <li><a href="mailto:contato@klimatek.com.br">contato@klimatek.com.br</a></li>
+            <li><a href="#contato">Itobi, SP • CNPJ 26.265.129/0001-15</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 <span>KLIMATEK</span>. Todos os direitos reservados.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Botão Flutuante de WhatsApp Inteligente (Menu Rápido de Orçamento) -->
+  <div class="wa-smart-wrap" id="wa-smart-widget">
+    <div class="wa-smart-menu" id="wa-smart-menu" role="dialog" aria-label="Atendimento rápido WhatsApp KLIMATEK">
+      <div class="wa-smart-head">
+        <div>
+          <div class="wa-smart-brand">KLIMATEK Climatização</div>
+          <div class="wa-smart-online"><span class="wa-online-dot"></span> Online agora • Resposta rápida</div>
+        </div>
+        <button type="button" class="wa-smart-close" onclick="alternarMenuWhatsApp(false)"
+          aria-label="Fechar menu WhatsApp">✕</button>
+      </div>
+      <div class="wa-smart-body">
+        <div class="wa-smart-prompt">Olá! 👋 Como podemos ajudar hoje? Escolha o assunto:</div>
+        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Instalação de Ar-Condicionado')">
+          <span>❄️</span>
+          <div><strong>Orçamento de Instalação</strong><small>Split, Multi-Split, Cassete ou Piso-Teto</small></div>
+        </button>
+        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Manutenção ou Conserto Urgente')">
+          <span>🔧</span>
+          <div><strong>Manutenção / Conserto</strong><small>Ar não gela, vazamento ou reparo técnico</small></div>
+        </button>
+        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Higienização e Limpeza Bactericida')">
+          <span>🧼</span>
+          <div><strong>Higienização &amp; Limpeza</strong><small>Limpeza completa contra fungos e bactérias</small>
+          </div>
+        </button>
+        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Projeto HVAC ou Contrato PMOC')">
+          <span>🏢</span>
+          <div><strong>Projeto HVAC / Contrato PMOC</strong><small>Empresas, clínicas, comércios e condomínios</small>
+          </div>
+        </button>
+        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Atendimento Geral / Dúvida')">
+          <span>💬</span>
+          <div><strong>Falar com um Especialista</strong><small>Tirar dúvidas ou agendar visita técnica</small></div>
+        </button>
+      </div>
+    </div>
+
+    <button type="button" class="whatsapp-btn wa-smart-trigger" onclick="alternarMenuWhatsApp()"
+      aria-label="Abrir atendimento rápido no WhatsApp">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+        <path
+          d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+      </svg>
+      <span class="wa-badge-dot">1</span>
+      <span class="whatsapp-tooltip">Orçamento no WhatsApp</span>
+    </button>
+  </div>
