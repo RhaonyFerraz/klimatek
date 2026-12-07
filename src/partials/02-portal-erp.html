@@ -1142,7 +1142,7 @@
                 💵 Controle de Caixa & Pagamentos (<span id="count-sub-fin">0</span>)
               </button>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <button class="crm-action-btn primary" onclick="abrirModalFormOrcamento()">
                 ➕ Novo Orçamento PDF
               </button>
@@ -1150,6 +1150,13 @@
                 onclick="abrirModalFormFinanceiro()">
                 💵 Novo Lançamento
               </button>
+              <div style="display:inline-flex;align-items:center;gap:6px;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:3px 6px;">
+                <input type="month" id="fechamento-mes-ref" title="Escolha o mês do fechamento" style="border:none;background:transparent;font-size:0.78rem;font-weight:800;color:#92400e;outline:none;cursor:pointer;" />
+                <button type="button" class="crm-action-btn" style="background:linear-gradient(135deg,#d97706,#b45309);color:#ffffff;border:none;font-weight:800;padding:6px 11px;"
+                  onclick="gerarFechamentoMensalPDF()">
+                  📑 Fechamento Mensal (PDF)
+                </button>
+              </div>
             </div>
           </div>
 

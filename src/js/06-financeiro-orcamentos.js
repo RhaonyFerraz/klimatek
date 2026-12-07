@@ -144,6 +144,8 @@
     }
 
     function renderizarModuloFinanceiro() {
+      const mesFech = document.getElementById('fechamento-mes-ref');
+      if (mesFech && !mesFech.value) mesFech.value = obterHojeISO().slice(0, 7);
       const orcs = obterListaOrcamentos();
       const fins = obterListaFinanceiro();
 
@@ -1027,4 +1029,239 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const tel = (cliCRM?.telefone || '').replace(/\D/g, '');
       const msg = `🧾 *RECIBO DE PAGAMENTO — KLIMATEK CLIMATIZAÇÃO*\n\n• Nº Recibo: *${numRecibo}*\n• Cliente: *${f.cliente || '—'}*\n• Referente a: *${f.desc}*\n• Valor: *${formatarMoedaBR(f.valor)}* (${valorPorExtensoBR(f.valor)})\n• Forma de Pagamento: *${f.forma}*\n• Data: *${formatarDataBR(f.data)}*\n• Status: *${f.status === 'pago' ? '✅ QUITADO' : '⏳ PENDENTE'}*\n\nObrigado pela confiança na *KLIMATEK*! ❄️`;
       abrirWhatsAppOficialCliente(tel, msg, `Recibo ${numRecibo}`);
+    }
+
+    /* ================= FECHAMENTO MENSAL EXECUTIVO EM PDF (DIRETORIA & CONTADOR) ================= */
+    function gerarFechamentoMensalPDF() {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
+        alert('🔒 O Fechamento Mensal em PDF é exclusivo da Gerência.');
+        return;
+      }
+
+      const mesInp = document.getElementById('fechamento-mes-ref');
+      const mesPadrao = obterHojeISO().slice(0, 7);
+      if (mesInp && !mesInp.value) mesInp.value = mesPadrao;
+      const mesRef = (mesInp && mesInp.value) ? mesInp.value : mesPadrao; // YYYY-MM
+      const [anoNum, mesNum] = mesRef.split('-').map(Number);
+      const nomesMeses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+      const tituloMes = `${nomesMeses[(mesNum || 1) - 1] || mesRef} / ${anoNum || ''}`;
+      const emitidoEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+      // 1. Financeiro do Mês
+      const finMes = obterListaFinanceiro().filter(f => String(f.data || '').startsWith(mesRef));
+      const recPagasArr = finMes.filter(f => f.tipo === 'receita' && f.status === 'pago');
+      const recPendArr  = finMes.filter(f => f.tipo === 'receita' && f.status !== 'pago');
+      const despArr     = finMes.filter(f => f.tipo === 'despesa');
+
+      const totalRecebido = recPagasArr.reduce((s, f) => s + Number(f.valor || 0), 0);
+      const totalPendente = recPendArr.reduce((s, f) => s + Number(f.valor || 0), 0);
+      const totalDespesas = despArr.reduce((s, f) => s + Number(f.valor || 0), 0);
+      const lucroLiquido  = totalRecebido - totalDespesas;
+      const margemPct     = totalRecebido > 0 ? ((lucroLiquido / totalRecebido) * 100).toFixed(1) : '0.0';
+
+      let totPix = 0, totMP = 0, totOutros = 0;
+      recPagasArr.forEach(f => {
+        const fm = String(f.forma || '').toLowerCase();
+        const v = Number(f.valor || 0);
+        if (fm.includes('pix')) totPix += v;
+        else if (fm.includes('mercado') || fm.includes('cart')) totMP += v;
+        else totOutros += v;
+      });
+
+      // 2. O.S., Produtividade por Técnico e Controle Fiscal (NF) do Mês
+      const todasOS = obterListaOS();
+      const osMes = todasOS.filter(o =>
+        String(o.dataAgendada || '').startsWith(mesRef) ||
+        String(o.dataFinalizacao || '').startsWith(mesRef) ||
+        String(o.dataCriacao || '').startsWith(mesRef)
+      );
+      const osNF = osMes.filter(o => o.emitirNF === true || o.emitirNF === 'sim');
+      const nfEmitidas = osNF.filter(o => Boolean(o.nfArquivoNome || o.nfAnexoData || o.nfAnexoUrl)).length;
+      const nfPendentes = osNF.length - nfEmitidas;
+
+      const prodTec = {};
+      osMes.forEach(o => {
+        const t = o.tecnicoNome || o.tecnico || 'Não atribuído';
+        if (!prodTec[t]) prodTec[t] = { finalizadas: 0, andamento: 0, abertas: 0, total: 0 };
+        prodTec[t].total++;
+        if (o.status === 'finalizado') prodTec[t].finalizadas++;
+        else if (o.status === 'andamento') prodTec[t].andamento++;
+        else prodTec[t].abertas++;
+      });
+
+      const linhasFinHtml = finMes.length > 0
+        ? finMes.map(f => `
+          <tr>
+            <td>${escHtml(formatarDataBR(f.data || ''))}</td>
+            <td><strong>${escHtml(f.cliente || '—')}</strong><br><span style="color:#64748b;font-size:10.5px;">${escHtml(f.desc || '')}</span></td>
+            <td>${f.tipo === 'despesa' ? '<span style="color:#b91c1c;font-weight:700;">Despesa</span>' : '<span style="color:#15803d;font-weight:700;">Receita</span>'}</td>
+            <td>${escHtml(f.forma || '—')}</td>
+            <td>${f.status === 'pago' ? '✅ Pago' : '⏳ Pendente'}</td>
+            <td style="text-align:right;font-weight:800;color:${f.tipo === 'despesa' ? '#b91c1c' : '#0f172a'};">${f.tipo === 'despesa' ? '- ' : ''}${formatarMoedaBR(f.valor)}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:16px;">Nenhum lançamento financeiro registrado em ${escHtml(tituloMes)}.</td></tr>`;
+
+      const linhasNFHtml = osNF.length > 0
+        ? osNF.map(o => {
+            const cli = typeof buscarClienteCRMPorOS === 'function' ? buscarClienteCRMPorOS(o) : null;
+            const doc = (cli && (cli.cpfCnpj || cli.cpf)) || (o.cpf && o.cpf !== '—' ? o.cpf : '—');
+            const anexada = Boolean(o.nfArquivoNome || o.nfAnexoData || o.nfAnexoUrl);
+            return `
+              <tr>
+                <td><strong>${escHtml(o.id)}</strong></td>
+                <td>${escHtml(o.cliente || '—')}</td>
+                <td>${escHtml(doc)}</td>
+                <td>${escHtml(o.dataAgendada ? formatarDataBR(o.dataAgendada) : '—')}</td>
+                <td>${anexada ? '<span style="color:#15803d;font-weight:700;">✅ NF Anexada</span>' : '<span style="color:#b45309;font-weight:700;">⏳ Pendente</span>'}</td>
+              </tr>
+            `;
+          }).join('')
+        : `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:14px;">Nenhuma O.S. marcada para emissão de NF em ${escHtml(tituloMes)}.</td></tr>`;
+
+      const linhasTecHtml = Object.keys(prodTec).length > 0
+        ? Object.entries(prodTec).sort((a, b) => b[1].total - a[1].total).map(([nome, st]) => `
+          <tr>
+            <td><strong>${escHtml(nome)}</strong></td>
+            <td style="text-align:center;color:#15803d;font-weight:700;">${st.finalizadas}</td>
+            <td style="text-align:center;color:#0369a1;font-weight:700;">${st.andamento}</td>
+            <td style="text-align:center;color:#b45309;font-weight:700;">${st.abertas}</td>
+            <td style="text-align:center;font-weight:800;">${st.total}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:14px;">Nenhuma O.S. registrada em ${escHtml(tituloMes)}.</td></tr>`;
+
+      const msgContador = encodeURIComponent(
+        `📊 *FECHAMENTO MENSAL KLIMATEK — ${tituloMes}*\n` +
+        `• Razão Social: Rhaony Moura Ferraz (CNPJ 26.265.129/0001-15)\n\n` +
+        `💰 *Resumo Financeiro:*\n` +
+        `- Receita Recebida: *${formatarMoedaBR(totalRecebido)}* (Pix: ${formatarMoedaBR(totPix)} | Cartão/MP: ${formatarMoedaBR(totMP)} | Outros: ${formatarMoedaBR(totOutros)})\n` +
+        `- A Receber (Pendente): *${formatarMoedaBR(totalPendente)}*\n` +
+        `- Despesas: *${formatarMoedaBR(totalDespesas)}*\n` +
+        `- Lucro Líquido: *${formatarMoedaBR(lucroLiquido)}* (Margem ${margemPct}%)\n\n` +
+        `🧾 *Notas Fiscais:* ${osNF.length} solicitada(s) (${nfEmitidas} anexada(s), ${nfPendentes} pendente(s))\n` +
+        `📋 *Ordens de Serviço no Mês:* ${osMes.length} total\n\n` +
+        `Segue o PDF completo em anexo!`
+      );
+      const waContadorUrl = `https://wa.me/5511994500277?text=${msgContador}`;
+      const logoAbsUrl = new URL('img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png', window.location.href).href;
+
+      const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Fechamento Mensal KLIMATEK — ${escHtml(tituloMes)}</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+  body { margin: 0; padding: 20px; background: #f1f5f9; color: #0f172a; }
+  .toolbar { max-width: 860px; margin: 0 auto 14px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .tb-btn { padding: 10px 16px; border-radius: 9px; border: none; font-weight: 800; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .tb-print { background: #0284c7; color: #fff; }
+  .tb-wa { background: #16a34a; color: #fff; }
+  .page { max-width: 860px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 28px 32px; box-shadow: 0 10px 30px rgba(15,23,42,0.1); }
+  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0b1324; padding-bottom: 14px; margin-bottom: 18px; gap: 12px; }
+  .hdr-title { font-size: 20px; font-weight: 900; color: #0b1324; margin: 0; }
+  .hdr-sub { font-size: 11.5px; color: #475569; margin-top: 3px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+  .kpi { border: 1px solid #cbd5e1; border-radius: 10px; padding: 11px 12px; background: #f8fafc; }
+  .kpi-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #475569; letter-spacing: 0.04em; }
+  .kpi-val { font-size: 17px; font-weight: 900; margin-top: 4px; color: #0f172a; }
+  .kpi-sub { font-size: 10px; color: #64748b; margin-top: 3px; }
+  h2 { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; color: #0369a1; border-left: 4px solid #0284c7; padding-left: 8px; margin: 20px 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: #0f172a; color: #fff; text-align: left; padding: 8px 9px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+  td { padding: 7px 9px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .ftr { margin-top: 24px; padding-top: 12px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; font-size: 10.5px; color: #64748b; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .toolbar { display: none !important; }
+    .page { box-shadow: none; padding: 10px 14px; max-width: 100%; border-radius: 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <a href="${waContadorUrl}" target="_blank" rel="noopener" class="tb-btn tb-wa">📲 Enviar Resumo p/ Contador (+55 11 99450-0277)</a>
+    <button type="button" class="tb-btn tb-print" onclick="window.print()">🖨️ Salvar em PDF / Imprimir</button>
+  </div>
+  <div class="page">
+    <div class="hdr">
+      <div>
+        <img src="${logoAbsUrl}" alt="KLIMATEK" style="height:36px;width:auto;margin-bottom:4px;" />
+        <div class="hdr-sub"><strong>Rhaony Moura Ferraz</strong> • CNPJ: 26.265.129/0001-15 • Rua Antonio Luiz Pires, 1359 — Itobi/SP</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="hdr-title">FECHAMENTO MENSAL</div>
+        <div style="font-size:13px;font-weight:800;color:#0284c7;">${escHtml(tituloMes)}</div>
+        <div class="hdr-sub">Emitido em ${escHtml(emitidoEm)}</div>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi" style="border-color:#86efac;background:#f0fdf4;">
+        <div class="kpi-lbl" style="color:#15803d;">Receita Recebida</div>
+        <div class="kpi-val" style="color:#15803d;">${formatarMoedaBR(totalRecebido)}</div>
+        <div class="kpi-sub">Pix: ${formatarMoedaBR(totPix)} • MP/Cartão: ${formatarMoedaBR(totMP)}</div>
+      </div>
+      <div class="kpi" style="border-color:#fde68a;background:#fffbeb;">
+        <div class="kpi-lbl" style="color:#b45309;">A Receber (Mês)</div>
+        <div class="kpi-val" style="color:#b45309;">${formatarMoedaBR(totalPendente)}</div>
+        <div class="kpi-sub">${recPendArr.length} lançamento(s) pendente(s)</div>
+      </div>
+      <div class="kpi" style="border-color:#fecaca;background:#fef2f2;">
+        <div class="kpi-lbl" style="color:#b91c1c;">Despesas do Mês</div>
+        <div class="kpi-val" style="color:#b91c1c;">${formatarMoedaBR(totalDespesas)}</div>
+        <div class="kpi-sub">${despArr.length} lançamento(s)</div>
+      </div>
+      <div class="kpi" style="border-color:#7dd3fc;background:#f0f9ff;">
+        <div class="kpi-lbl" style="color:#0369a1;">Lucro Líquido</div>
+        <div class="kpi-val" style="color:${lucroLiquido >= 0 ? '#0369a1' : '#b91c1c'};">${formatarMoedaBR(lucroLiquido)}</div>
+        <div class="kpi-sub">Margem líquida: ${margemPct}%</div>
+      </div>
+    </div>
+
+    <h2>1. Extrato Financeiro Detalhado (${finMes.length} lançamento(s))</h2>
+    <table>
+      <thead>
+        <tr><th>Data</th><th>Cliente / Descrição</th><th>Tipo</th><th>Forma</th><th>Status</th><th style="text-align:right;">Valor</th></tr>
+      </thead>
+      <tbody>${linhasFinHtml}</tbody>
+    </table>
+
+    <h2>2. Controle Fiscal — Notas Fiscais do Mês (${nfEmitidas} anexada(s) • ${nfPendentes} pendente(s))</h2>
+    <table>
+      <thead>
+        <tr><th>O.S.</th><th>Cliente</th><th>CPF / CNPJ</th><th>Data</th><th>Situação NF</th></tr>
+      </thead>
+      <tbody>${linhasNFHtml}</tbody>
+    </table>
+
+    <h2>3. Produtividade da Equipe Técnica (${osMes.length} O.S. no mês)</h2>
+    <table>
+      <thead>
+        <tr><th>Técnico</th><th style="text-align:center;">Finalizadas</th><th style="text-align:center;">Em Andamento</th><th style="text-align:center;">Abertas</th><th style="text-align:center;">Total</th></tr>
+      </thead>
+      <tbody>${linhasTecHtml}</tbody>
+    </table>
+
+    <div class="ftr">
+      <div>KLIMATEK Climatização &amp; Sistemas HVAC • Documento Gerencial / Contábil</div>
+      <div>contato@klimatek.com.br • WhatsApp (11) 99869-5746</div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+      const win = window.open('', '_blank', 'width=940,height=780');
+      if (!win) {
+        alert('⚠️ Permita pop-ups no navegador para abrir o PDF do Fechamento Mensal.');
+        return;
+      }
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      if (typeof registrarAuditoria === 'function') {
+        registrarAuditoria('FECHAMENTO_MENSAL_PDF', `Relatório gerado: ${tituloMes}`);
+      }
     }
