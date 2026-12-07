@@ -2,7 +2,8 @@
  * KLIMATEK — Build & Verificação de Integridade (Zero Dependências)
  * 1) Monta index.html a partir de src/index.template.html + src/partials/*.html
  * 2) Monta js/app.js a partir dos módulos ordenados em src/js/*.js
- * 3) Valida sintaxe de js/app.js, worker.js e IDs críticos antes do deploy.
+ * 3) Monta css/style.css a partir dos módulos ordenados em src/css/*.css
+ * 4) Valida sintaxe de js/app.js, worker.js, api/*.js, chaves CSS e IDs críticos.
  */
 const fs = require('fs');
 const path = require('path');
@@ -13,6 +14,8 @@ const TEMPLATE_PATH = path.join(ROOT, 'src', 'index.template.html');
 const OUTPUT_HTML_PATH = path.join(ROOT, 'index.html');
 const SRC_JS_DIR = path.join(ROOT, 'src', 'js');
 const OUTPUT_JS_PATH = path.join(ROOT, 'js', 'app.js');
+const SRC_CSS_DIR = path.join(ROOT, 'src', 'css');
+const OUTPUT_CSS_PATH = path.join(ROOT, 'css', 'style.css');
 
 function buildHtml() {
   if (!fs.existsSync(TEMPLATE_PATH)) {
@@ -52,24 +55,36 @@ function buildHtml() {
   console.log(`✅ index.html montado (${includedCount} módulos em src/partials/, ${html.length} bytes).`);
 }
 
-function buildJs() {
-  if (!fs.existsSync(SRC_JS_DIR)) {
-    throw new Error(`Diretório não encontrado: ${SRC_JS_DIR}`);
+function buildConcatDir(srcDir, ext, outPath, label) {
+  if (!fs.existsSync(srcDir)) {
+    throw new Error(`Diretório não encontrado: ${srcDir}`);
   }
-  const files = fs.readdirSync(SRC_JS_DIR)
-    .filter(f => f.endsWith('.js'))
+  const files = fs.readdirSync(srcDir)
+    .filter(f => f.endsWith(ext))
     .sort((a, b) => a.localeCompare(b));
 
   if (files.length === 0) {
-    throw new Error('Nenhum módulo .js encontrado em src/js/');
+    throw new Error(`Nenhum módulo ${ext} encontrado em ${srcDir}`);
   }
 
-  const contents = files.map(f => fs.readFileSync(path.join(SRC_JS_DIR, f), 'utf8'));
+  const contents = files.map(f => fs.readFileSync(path.join(srcDir, f), 'utf8'));
   const eol = contents[0].includes('\r\n') ? '\r\n' : '\n';
   const merged = contents.join(eol);
 
-  fs.writeFileSync(OUTPUT_JS_PATH, merged, 'utf8');
-  console.log(`✅ js/app.js montado (${files.length} módulos em src/js/, ${merged.length} bytes).`);
+  fs.writeFileSync(outPath, merged, 'utf8');
+  console.log(`✅ ${label} montado (${files.length} módulos, ${merged.length} bytes).`);
+  return merged;
+}
+
+function checkCssBraces(cssText) {
+  let depth = 0;
+  for (const ch of cssText) {
+    if (ch === '{') depth++;
+    else if (ch === '}') depth--;
+    if (depth < 0) throw new Error('Chave "}" extra detectada em css/style.css');
+  }
+  if (depth !== 0) throw new Error(`Chaves desbalanceadas em css/style.css (saldo=${depth})`);
+  console.log('✅ Chaves CSS OK: css/style.css');
 }
 
 function checkJsSyntax(relFile) {
@@ -82,9 +97,15 @@ function checkJsSyntax(relFile) {
 try {
   const t0 = Date.now();
   buildHtml();
-  buildJs();
+  buildConcatDir(SRC_JS_DIR, '.js', OUTPUT_JS_PATH, 'js/app.js');
+  const cssOut = buildConcatDir(SRC_CSS_DIR, '.css', OUTPUT_CSS_PATH, 'css/style.css');
+  checkCssBraces(cssOut);
   checkJsSyntax('js/app.js');
   checkJsSyntax('worker.js');
+  const apiDir = path.join(ROOT, 'api');
+  if (fs.existsSync(apiDir)) {
+    fs.readdirSync(apiDir).filter(f => f.endsWith('.js')).forEach(f => checkJsSyntax(path.join('api', f)));
+  }
   console.log(`🚀 Build KLIMATEK validado em ${Date.now() - t0} ms.`);
 } catch (err) {
   console.error('❌ ERRO NO BUILD KLIMATEK:', err.message);
