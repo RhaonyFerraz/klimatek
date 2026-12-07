@@ -8236,26 +8236,68 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     }
 
     let laudoPendenteDesbloqueio = null;
+    let laudoAbertoModoPublicoLGPD = false;
 
     function abrirLaudoComVerificacaoPrivacidade(laudo) {
       if (!laudo) return;
       const temEquipeLogada = !!(typeof tecnicoLogado !== 'undefined' && tecnicoLogado);
+      const temClienteLogado = !!(typeof clientePortalLogado !== 'undefined' && clientePortalLogado);
       const estaBloqueado = laudo.acessoPublico === false && !!laudo.senhaAcesso;
-      if (!estaBloqueado || temEquipeLogada) {
+      if (!estaBloqueado || temEquipeLogada || temClienteLogado) {
+        // Se aberto publicamente (desbloqueado sem login de equipe nem portal do cliente), oculta dados pessoais (LGPD)
+        laudoAbertoModoPublicoLGPD = (!temEquipeLogada && !temClienteLogado && laudo.acessoPublico === true);
         renderizarCertificadoDigital(laudo);
         return;
       }
       laudoPendenteDesbloqueio = laudo;
+      laudoAbertoModoPublicoLGPD = false;
       const sub = document.getElementById('cadeado-laudo-sub');
       if (sub) {
-        sub.textContent = `Para sua segurança, o laudo ${laudo.numLaudo || ''} (${laudo.cliente || ''}) está bloqueado para terceiros. Digite a senha de 4 dígitos enviada pela KLIMATEK no seu WhatsApp ou E-mail:`;
+        sub.textContent = `Para sua segurança, o laudo ${laudo.numLaudo || ''} está bloqueado para terceiros. Digite a senha de 4 dígitos enviada pela KLIMATEK no seu WhatsApp ou E-mail:`;
       }
       const pinInp = document.getElementById('cadeado-laudo-pin');
       const errEl  = document.getElementById('cadeado-laudo-erro');
+      const swEl   = document.getElementById('cadeado-switch-publico');
+      const swSt   = document.getElementById('cadeado-switch-status');
       if (pinInp) pinInp.value = '';
       if (errEl) errEl.style.display = 'none';
+      if (swEl) swEl.checked = laudo.acessoPublico === true;
+      if (swSt) {
+        swSt.textContent = laudo.acessoPublico === true ? '🔓 Desbloqueado (público sem dados pessoais)' : '🔒 Bloqueado (exige senha)';
+        swSt.style.color = laudo.acessoPublico === true ? '#15803d' : '#b45309';
+      }
       abrirModal('modal-cadeado-laudo');
       setTimeout(() => { if (pinInp) pinInp.focus(); }, 180);
+    }
+
+    async function alternarSwitchCadeadoModal(chkEl) {
+      if (!laudoPendenteDesbloqueio || !chkEl) return;
+      const digitada = (document.getElementById('cadeado-laudo-pin')?.value || '').trim();
+      const correta  = String(laudoPendenteDesbloqueio.senhaAcesso || '').trim();
+      const errEl    = document.getElementById('cadeado-laudo-erro');
+      const swSt     = document.getElementById('cadeado-switch-status');
+      if (digitada !== correta) {
+        chkEl.checked = !chkEl.checked;
+        if (errEl) {
+          errEl.textContent = '🔒 Digite a senha de 4 dígitos acima antes de ligar ou desligar o desbloqueio.';
+          errEl.style.display = 'block';
+        }
+        document.getElementById('cadeado-laudo-pin')?.focus();
+        return;
+      }
+      if (errEl) errEl.style.display = 'none';
+      const liberar = !!chkEl.checked;
+      laudoPendenteDesbloqueio.acessoPublico = liberar;
+      if (swSt) {
+        swSt.textContent = '⏳ Salvando...';
+        swSt.style.color = '#0369a1';
+      }
+      salvarLaudoNoBanco(laudoPendenteDesbloqueio);
+      await publicarLaudoPublicoNuvem(laudoPendenteDesbloqueio);
+      if (swSt) {
+        swSt.textContent = liberar ? '🔓 Desbloqueado (público sem dados pessoais)' : '🔒 Bloqueado (exige senha)';
+        swSt.style.color = liberar ? '#15803d' : '#b45309';
+      }
     }
 
     function desbloquearLaudoComSenha(e) {
@@ -8265,12 +8307,16 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const correta  = String(laudoPendenteDesbloqueio.senhaAcesso || '').trim();
       const errEl    = document.getElementById('cadeado-laudo-erro');
       if (digitada !== correta) {
-        if (errEl) errEl.style.display = 'block';
+        if (errEl) {
+          errEl.textContent = '❌ Senha incorreta. Verifique a senha de 4 dígitos enviada no seu WhatsApp ou E-mail.';
+          errEl.style.display = 'block';
+        }
         return;
       }
       if (errEl) errEl.style.display = 'none';
       const alvo = laudoPendenteDesbloqueio;
       laudoPendenteDesbloqueio = null;
+      laudoAbertoModoPublicoLGPD = false;
       fecharModal('modal-cadeado-laudo');
       renderizarCertificadoDigital(alvo);
     }
@@ -8282,34 +8328,46 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         box.innerHTML = '';
         return;
       }
+      if (laudoAbertoModoPublicoLGPD) {
+        box.innerHTML = `
+          <div style="padding:11px 13px;border-radius:11px;background:#f0f9ff;border:1.5px solid #38bdf8;text-align:left;">
+            <div style="font-size:0.79rem;color:#0369a1;font-weight:800;margin-bottom:4px;">
+              🛡️ Visualização Pública (Sem Informações Pessoais — LGPD)
+            </div>
+            <div style="font-size:0.74rem;color:#334155;line-height:1.45;">
+              Este laudo está desbloqueado para visualização pública pelo link ou QR Code, <strong>sem as informações pessoais do cliente</strong>. Para ter acesso às informações pessoais, entre no site <strong>www.klimatek.com.br</strong> e acesse o <strong>Portal do Cliente</strong>.
+            </div>
+            <button type="button" class="btn-emitir" style="margin-top:8px;padding:6px 12px;font-size:0.74rem;" onclick="fecharModal('modal-ver-laudo'); abrirConsultaGarantia();">
+              🔐 Acessar Portal do Cliente
+            </button>
+          </div>
+        `;
+        return;
+      }
       const liberado = laudo.acessoPublico === true;
-      box.innerHTML = liberado ? `
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1.5px solid #86efac;">
-          <div style="font-size:0.78rem;color:#15803d;font-weight:700;">
-            🔓 <strong>Acesso Liberado:</strong> Qualquer pessoa com o link ou QR Code pode visualizar este laudo.
+      box.innerHTML = `
+        <div class="laudo-toggle-card" style="background:${liberado ? '#f0fdf4' : '#fffbeb'};border-color:${liberado ? '#86efac' : '#fcd34d'};text-align:left;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <div style="font-size:0.8rem;font-weight:800;color:${liberado ? '#15803d' : '#92400e'};">
+                ${liberado ? '🔓 Laudo Desbloqueado (Link / QR Code)' : `🔒 Laudo Bloqueado (Senha ${escHtml(laudo.senhaAcesso)})`}
+              </div>
+              <div style="font-size:0.72rem;color:#475569;line-height:1.4;margin-top:3px;">
+                Se o laudo estiver desbloqueado, qualquer pessoa pode ver o laudo pelo link ou QR Code, <strong>mas sem as informações pessoais do cliente</strong>. Para ter acesso às informações pessoais, entre no site <strong>www.klimatek.com.br</strong> e acesse o <strong>Portal do Cliente</strong>.
+              </div>
+            </div>
+            <label class="kt-switch" title="Ligar/Desligar acesso público sem senha">
+              <input type="checkbox" ${liberado ? 'checked' : ''} onchange="alternarPrivacidadeLaudoCliente(this.checked, this)" />
+              <span class="kt-switch-slider"></span>
+            </label>
           </div>
-          <button type="button" class="crm-action-btn" style="padding:6px 12px;font-size:0.74rem;font-weight:800;background:#fffbeb;border-color:#f59e0b;color:#92400e;" onclick="alternarPrivacidadeLaudoCliente(false, this)">
-            🔒 Bloquear p/ Terceiros (Senha ${escHtml(laudo.senhaAcesso)})
-          </button>
-        </div>
-      ` : `
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1.5px solid #fcd34d;">
-          <div style="font-size:0.78rem;color:#92400e;font-weight:700;">
-            🔒 <strong>Laudo Bloqueado para Terceiros:</strong> Apenas quem tiver a senha <strong>${escHtml(laudo.senhaAcesso)}</strong> consegue abrir pelo link ou QR Code.
-          </div>
-          <button type="button" class="btn-emitir" style="padding:6px 12px;font-size:0.74rem;background:linear-gradient(135deg,#16a34a,#15803d);" onclick="alternarPrivacidadeLaudoCliente(true, this)">
-            🔓 Liberar Acesso (Sem Senha)
-          </button>
         </div>
       `;
     }
 
-    async function alternarPrivacidadeLaudoCliente(liberar, btnEl) {
+    async function alternarPrivacidadeLaudoCliente(liberar, el) {
       if (!laudoAtual) return;
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.textContent = '⏳ Salvando...';
-      }
+      if (el) el.disabled = true;
       laudoAtual.acessoPublico = !!liberar;
       salvarLaudoNoBanco(laudoAtual);
       await publicarLaudoPublicoNuvem(laudoAtual);
@@ -10649,7 +10707,9 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       document.getElementById('view-tipo-serv').textContent = laudo.tipoServ;
       document.getElementById('view-tecnico').textContent = laudo.tecnico || laudo.tecnicoNome;
       document.getElementById('view-crea').textContent = laudo.crea || 'CREA-SP Autorizado';
-      document.getElementById('view-cliente').textContent = laudo.cliente;
+      document.getElementById('view-cliente').textContent = laudoAbertoModoPublicoLGPD
+        ? '🔒 Dados pessoais protegidos (LGPD) — Acesse www.klimatek.com.br → Portal do Cliente'
+        : laudo.cliente;
       document.getElementById('view-desc').textContent = laudo.desc;
 
       const obsWrap = document.getElementById('view-obs-wrapper');

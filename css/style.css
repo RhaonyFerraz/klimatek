@@ -7941,4 +7941,50 @@
     #tab-content-laudo.modo-os-vinculada .laudo-assinatura-wrap {
       display: none !important;
     }
+
+    /* Chavinha Liga/Desliga (Toggle Switch) — Privacidade do Laudo */
+    .laudo-toggle-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+    .kt-switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .kt-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .kt-switch-slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: background 0.22s ease;
+    }
+    .kt-switch-slider::before {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.25);
+      transition: transform 0.22s ease;
+    }
+    .kt-switch input:checked + .kt-switch-slider {
+      background: #16a34a;
+    }
+    .kt-switch input:checked + .kt-switch-slider::before {
+      transform: translateX(22px);
+    }
   
