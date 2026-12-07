@@ -1241,7 +1241,7 @@
                   </button>
                 ` : ''}
 
-                ${os.checkinHora && !os.checkoutHora ? `
+                ${!isGerente && os.checkinHora && !os.checkoutHora ? `
                   <button class="btn-os-mini btn-checkout-campo" onclick="registrarCheckoutOS('${os.id}')" title="Registrar horário exato de saída do local do cliente">
                     🏁 Saí do Serviço
                   </button>
