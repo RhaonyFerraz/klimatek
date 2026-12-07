@@ -3735,11 +3735,29 @@
       renderizarQuadroOS();
     }
 
+    function buscarClienteCRMPorOS(os) {
+      if (!os || typeof obterListaCRM !== 'function') return null;
+      const crm = obterListaCRM();
+      if (!Array.isArray(crm) || crm.length === 0) return null;
+      const nomeAlvo = String(os.cliente || '').trim().toLowerCase();
+      const telAlvo = String(os.telefone || '').replace(/\D/g, '');
+      return crm.find(c =>
+        (os.crmId && c.id === os.crmId) ||
+        (nomeAlvo && String(c.nome || '').trim().toLowerCase() === nomeAlvo) ||
+        (telAlvo && telAlvo.length >= 8 && String(c.telefone || '').replace(/\D/g, '') === telAlvo)
+      ) || null;
+    }
+
     /* ================= CONCLUIR O.S. E PREENCHER LAUDO AUTOMATICAMENTE ================= */
     function concluirOSComLaudo(osId) {
       const lista = obterListaOS();
       const os = lista.find(o => o.id === osId);
       if (!os) return;
+      const cliCRM = buscarClienteCRMPorOS(os);
+      const cpfReal = (os.cpf && os.cpf !== '—' ? os.cpf : '') || (cliCRM && (cliCRM.cpfCnpj || cliCRM.cpf)) || '';
+      const telReal = (os.telefone && os.telefone !== '—' ? os.telefone : '') || (cliCRM && cliCRM.telefone) || '';
+      const emailReal = (os.email && os.email !== '—' ? os.email : '') || (cliCRM && cliCRM.email) || '';
+      const endReal = (os.endereco && os.endereco !== '—' ? os.endereco : '') || (cliCRM && cliCRM.endereco) || '';
 
       const isGerente = Boolean(tecnicoLogado && tecnicoLogado.cargo === 'gerente');
       if (!isGerente) {
@@ -3761,31 +3779,31 @@
         tabLaudoEl.classList.add('modo-os-vinculada');
       }
 
-      // Preencher o formulário de laudo com os dados da O.S.
+      // Preencher o formulário de laudo com os dados da O.S. (+ fallback automático do CRM)
       document.getElementById('l-cliente').value  = os.cliente || '';
       const elCpf = document.getElementById('l-cpf');
       if (elCpf) {
-        elCpf.value = isGerente ? (os.cpf || '') : '';
-        elCpf.dataset.realVal = os.cpf || '';
+        elCpf.value = isGerente ? cpfReal : '';
+        elCpf.dataset.realVal = cpfReal;
       }
       const elTel = document.getElementById('l-telefone');
       if (elTel) {
         if (isGerente) {
-          elTel.value = os.telefone || '';
-          elTel.dataset.realTel = os.telefone || '';
+          elTel.value = telReal;
+          elTel.dataset.realTel = telReal;
           elTel.readOnly = false;
         } else {
           elTel.value = 'Central KLIMATEK';
-          elTel.dataset.realTel = os.telefone || '';
+          elTel.dataset.realTel = telReal;
           elTel.readOnly = true;
         }
       }
       const elEmail = document.getElementById('l-email');
       if (elEmail) {
-        elEmail.value = isGerente ? (os.email || '') : '';
-        elEmail.dataset.realVal = os.email || '';
+        elEmail.value = isGerente ? emailReal : '';
+        elEmail.dataset.realVal = emailReal;
       }
-      document.getElementById('l-endereco').value = os.endereco || '';
+      document.getElementById('l-endereco').value = endReal;
 
       if (os.marca)  document.getElementById('l-marca').value   = os.marca;
       if (os.modelo) document.getElementById('l-modelo').value  = os.modelo;
@@ -3840,12 +3858,17 @@
 
       if (laudo) {
         laudoEmRevisaoCentralNum = laudo.numLaudo || os.laudoNum || '';
+        const cliCRMRev = buscarClienteCRMPorOS(os);
+        const cpfRev = (laudo.cpf && laudo.cpf !== '—' ? laudo.cpf : '') || (os.cpf && os.cpf !== '—' ? os.cpf : '') || (cliCRMRev && (cliCRMRev.cpfCnpj || cliCRMRev.cpf)) || '';
+        const telRev = (laudo.telefone && laudo.telefone !== '—' && laudo.telefone !== 'Central KLIMATEK' ? laudo.telefone : '') || (os.telefone || '') || (cliCRMRev && cliCRMRev.telefone) || '';
+        const emailRev = (laudo.email && laudo.email !== '—' ? laudo.email : '') || (os.email || '') || (cliCRMRev && cliCRMRev.email) || '';
+        const endRev = (laudo.endereco && laudo.endereco !== '—' ? laudo.endereco : '') || (os.endereco || '') || (cliCRMRev && cliCRMRev.endereco) || '';
         const setV = (id, v) => { const el = document.getElementById(id); if (el && v && v !== '—') el.value = v; };
         setV('l-cliente', laudo.cliente);
-        setV('l-cpf', laudo.cpf);
-        setV('l-telefone', laudo.telefone && laudo.telefone !== 'Central KLIMATEK' ? laudo.telefone : (os.telefone || ''));
-        setV('l-email', laudo.email || os.email || '');
-        setV('l-endereco', laudo.endereco);
+        setV('l-cpf', cpfRev);
+        setV('l-telefone', telRev);
+        setV('l-email', emailRev);
+        setV('l-endereco', endRev);
         setV('l-marca', laudo.marca);
         setV('l-modelo', laudo.modelo);
         setV('l-btu', laudo.btu);
