@@ -2778,9 +2778,13 @@
     function renderizarResumoMateriaisOS(osId) {
       const movs = obterMovimentosEstoque().filter(m => m.osId === osId);
       if (movs.length === 0) return '';
+      const isGerMat = Boolean(typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.cargo === 'gerente');
+      const resumoItens = movs.map(m => `${m.qtd} ${m.unidade} ${m.itemNome}`).join(' • ');
+      if (!isGerMat) {
+        return `<div class="ponto-campo-bar" style="background:#f8fafc;border:1px solid #cbd5e1;color:#334155;">📦 <strong>Materiais (${movs.length}):</strong> ${escHtml(resumoItens)}</div>`;
+      }
       const custo = movs.reduce((s, m) => s + Number(m.custoTotal || 0), 0);
       const lucro = movs.reduce((s, m) => s + Number(m.lucroReal || 0), 0);
-      const resumoItens = movs.map(m => `${m.qtd} ${m.unidade} ${m.itemNome}`).join(' • ');
       return `<div class="ponto-campo-bar" style="background:#f8fafc;border:1px solid #cbd5e1;color:#334155;">📦 <strong>Materiais (${movs.length}):</strong> ${escHtml(resumoItens)} &nbsp;|&nbsp; <strong>Custo:</strong> ${formatarMoedaBR(custo)} &nbsp;•&nbsp; <strong style="color:#15803d;">Lucro: ${formatarMoedaBR(lucro)}</strong></div>`;
     }
 
