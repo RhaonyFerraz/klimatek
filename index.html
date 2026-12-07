@@ -88,7 +88,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=60" />
+  <link rel="stylesheet" href="css/style.css?v=61" />
 </head>
 <body>
 
@@ -2358,8 +2358,8 @@
             </select>
           </div>
           <div class="laudo-field" id="crm-doc-field-wrap">
-            <label for="crm-cpf-cnpj" id="crm-doc-label">CPF (Pessoa Física)</label>
-            <input type="text" id="crm-cpf-cnpj" placeholder="000.000.000-00" maxlength="14" oninput="mascararDocCRM(this)" />
+            <label for="crm-cpf-cnpj" id="crm-doc-label">CPF / CNPJ (Pessoa Física) *</label>
+            <input type="text" id="crm-cpf-cnpj" placeholder="000.000.000-00" maxlength="18" oninput="mascararDocCRM(this)" />
           </div>
           <div class="laudo-field">
             <label for="crm-telefone">WhatsApp / Telefone *</label>
@@ -2370,9 +2370,59 @@
             <input type="email" id="crm-email" placeholder="cliente@email.com" />
           </div>
           <div class="laudo-field">
-            <label for="crm-endereco">Endereço / Bairro / Cidade</label>
-            <input type="text" id="crm-endereco" placeholder="Ex: Av. Paulista, 1500 - Bela Vista, São Paulo - SP" />
+            <label for="crm-cep">CEP <span style="font-weight:400;color:#64748b;font-size:0.72rem;">(preenche automático)</span></label>
+            <input type="text" id="crm-cep" placeholder="00000-000" maxlength="9" oninput="buscarCepCRM(this)" />
           </div>
+        </div>
+
+        <div class="laudo-section-title">Endereço Completo</div>
+        <div class="laudo-grid">
+          <div class="laudo-field" style="grid-column: 1 / -1;">
+            <label for="crm-end-rua">Rua e Número *</label>
+            <input type="text" id="crm-end-rua" placeholder="Ex: Rua Antonio Luiz Pires, 1359" />
+          </div>
+          <div class="laudo-field">
+            <label for="crm-end-bairro">Bairro *</label>
+            <input type="text" id="crm-end-bairro" placeholder="Ex: Centro" />
+          </div>
+          <div class="laudo-field">
+            <label for="crm-end-cidade">Cidade *</label>
+            <input type="text" id="crm-end-cidade" placeholder="Ex: Itobi" />
+          </div>
+          <div class="laudo-field">
+            <label for="crm-end-uf">Estado (UF) *</label>
+            <select id="crm-end-uf">
+              <option value="">Selecione...</option>
+              <option value="AC">AC — Acre</option>
+              <option value="AL">AL — Alagoas</option>
+              <option value="AP">AP — Amapá</option>
+              <option value="AM">AM — Amazonas</option>
+              <option value="BA">BA — Bahia</option>
+              <option value="CE">CE — Ceará</option>
+              <option value="DF">DF — Distrito Federal</option>
+              <option value="ES">ES — Espírito Santo</option>
+              <option value="GO">GO — Goiás</option>
+              <option value="MA">MA — Maranhão</option>
+              <option value="MT">MT — Mato Grosso</option>
+              <option value="MS">MS — Mato Grosso do Sul</option>
+              <option value="MG">MG — Minas Gerais</option>
+              <option value="PA">PA — Pará</option>
+              <option value="PB">PB — Paraíba</option>
+              <option value="PR">PR — Paraná</option>
+              <option value="PE">PE — Pernambuco</option>
+              <option value="PI">PI — Piauí</option>
+              <option value="RJ">RJ — Rio de Janeiro</option>
+              <option value="RN">RN — Rio Grande do Norte</option>
+              <option value="RS">RS — Rio Grande do Sul</option>
+              <option value="RO">RO — Rondônia</option>
+              <option value="RR">RR — Roraima</option>
+              <option value="SC">SC — Santa Catarina</option>
+              <option value="SP">SP — São Paulo</option>
+              <option value="SE">SE — Sergipe</option>
+              <option value="TO">TO — Tocantins</option>
+            </select>
+          </div>
+          <input type="hidden" id="crm-endereco" value="" />
         </div>
 
         <div class="laudo-section-title">Estágio no Funil & Interesse</div>
@@ -3784,6 +3834,6 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=60"></script>
+  <script src="js/app.js?v=61"></script>
 </body>
 </html>

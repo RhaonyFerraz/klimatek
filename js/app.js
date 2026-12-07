@@ -4909,6 +4909,44 @@
       inputEl.value = d;
     }
 
+    async function buscarCepCRM(inputEl) {
+      if (!inputEl) return;
+      let d = String(inputEl.value || '').replace(/\D/g, '').slice(0, 8);
+      inputEl.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+      if (d.length !== 8) return;
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${d}/json/`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && !data.erro) {
+          const elRua = document.getElementById('crm-end-rua');
+          const elBairro = document.getElementById('crm-end-bairro');
+          const elCidade = document.getElementById('crm-end-cidade');
+          const elUf = document.getElementById('crm-end-uf');
+          if (elRua && data.logradouro && !elRua.value.trim()) elRua.value = data.logradouro + ', ';
+          if (elBairro && data.bairro) elBairro.value = data.bairro;
+          if (elCidade && data.localidade) elCidade.value = data.localidade;
+          if (elUf && data.uf) elUf.value = data.uf;
+        }
+      } catch (e) {}
+    }
+
+    function montarEnderecoCompletoCRM() {
+      const rua = document.getElementById('crm-end-rua')?.value.trim() || '';
+      const bairro = document.getElementById('crm-end-bairro')?.value.trim() || '';
+      const cidade = document.getElementById('crm-end-cidade')?.value.trim() || '';
+      const uf = document.getElementById('crm-end-uf')?.value.trim() || '';
+      const cep = document.getElementById('crm-cep')?.value.trim() || '';
+      const partes = [];
+      if (rua) partes.push(rua);
+      if (bairro) partes.push(bairro);
+      const cidUf = cidade && uf ? `${cidade}/${uf}` : (cidade || uf);
+      if (cidUf) partes.push(cidUf);
+      let completo = partes.join(' — ');
+      if (cep) completo += (completo ? ` (CEP ${cep})` : `CEP ${cep}`);
+      return completo;
+    }
+
     function abrirModalFormCRM(clienteId) {
       const form = document.getElementById('form-crm');
       if (!form) return;
@@ -4926,6 +4964,16 @@
           if (docEl) docEl.value = c.cpfCnpj || c.cpf || '';
           document.getElementById('crm-telefone').value = c.telefone || '';
           document.getElementById('crm-email').value = c.email || '';
+          const elCep = document.getElementById('crm-cep');
+          const elRua = document.getElementById('crm-end-rua');
+          const elBairro = document.getElementById('crm-end-bairro');
+          const elCidade = document.getElementById('crm-end-cidade');
+          const elUf = document.getElementById('crm-end-uf');
+          if (elCep) elCep.value = c.cep || '';
+          if (elRua) elRua.value = c.endRua || c.endereco || '';
+          if (elBairro) elBairro.value = c.endBairro || '';
+          if (elCidade) elCidade.value = c.endCidade || '';
+          if (elUf) elUf.value = c.endUf || '';
           document.getElementById('crm-endereco').value = c.endereco || '';
           document.getElementById('crm-status-funil').value = c.statusFunil || 'lead';
           document.getElementById('crm-aparelhos').value = c.aparelhos || '';
@@ -4940,6 +4988,8 @@
         document.getElementById('crm-tipo-pessoa').value = 'PF';
         const docEl = document.getElementById('crm-cpf-cnpj');
         if (docEl) docEl.value = '';
+        const elUf = document.getElementById('crm-end-uf');
+        if (elUf) elUf.value = 'SP';
         document.getElementById('crm-status-funil').value = 'lead';
         document.getElementById('crm-pub-ciclo').value = '30';
         document.getElementById('crm-pub-data').value = somarDiasISO(obterHojeISO(), 30);
@@ -4958,6 +5008,12 @@
       const id = document.getElementById('crm-id').value.trim();
       const nome = document.getElementById('crm-nome').value.trim();
       const telefone = document.getElementById('crm-telefone').value.trim();
+      const endRua = document.getElementById('crm-end-rua')?.value.trim() || '';
+      const endBairro = document.getElementById('crm-end-bairro')?.value.trim() || '';
+      const endCidade = document.getElementById('crm-end-cidade')?.value.trim() || '';
+      const endUf = document.getElementById('crm-end-uf')?.value.trim() || '';
+      const cep = document.getElementById('crm-cep')?.value.trim() || '';
+      const enderecoCompleto = montarEnderecoCompletoCRM();
 
       if (!nome || !telefone) {
         alert('Por favor, preencha os campos obrigatórios: Nome e Telefone/WhatsApp.');
@@ -4983,7 +5039,12 @@
           lista[idx].cpfCnpj = document.getElementById('crm-cpf-cnpj')?.value.trim() || '';
           lista[idx].telefone = telefone;
           lista[idx].email = document.getElementById('crm-email').value.trim();
-          lista[idx].endereco = document.getElementById('crm-endereco').value.trim();
+          lista[idx].cep = cep;
+          lista[idx].endRua = endRua;
+          lista[idx].endBairro = endBairro;
+          lista[idx].endCidade = endCidade;
+          lista[idx].endUf = endUf;
+          lista[idx].endereco = enderecoCompleto;
           lista[idx].statusFunil = document.getElementById('crm-status-funil').value;
           lista[idx].aparelhos = document.getElementById('crm-aparelhos').value.trim();
           lista[idx].valorPotencial = document.getElementById('crm-valor').value.trim();
@@ -4999,7 +5060,12 @@
           cpfCnpj: document.getElementById('crm-cpf-cnpj')?.value.trim() || '',
           telefone: telefone,
           email: document.getElementById('crm-email').value.trim(),
-          endereco: document.getElementById('crm-endereco').value.trim(),
+          cep: cep,
+          endRua: endRua,
+          endBairro: endBairro,
+          endCidade: endCidade,
+          endUf: endUf,
+          endereco: enderecoCompleto,
           statusFunil: document.getElementById('crm-status-funil').value,
           aparelhos: document.getElementById('crm-aparelhos').value.trim(),
           valorPotencial: document.getElementById('crm-valor').value.trim(),
