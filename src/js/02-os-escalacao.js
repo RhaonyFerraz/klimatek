@@ -102,7 +102,39 @@
         obterListaOrcamentos().forEach(o => { if (o && o.id && o.obs) orcsMapaObs[o.id] = String(o.obs).trim(); });
       } catch (e) {}
 
+      const listaOrcsOS = isGerente && typeof obterListaOrcamentos === 'function' ? obterListaOrcamentos() : [];
+      const listaFinOS  = isGerente && typeof obterListaFinanceiro === 'function' ? obterListaFinanceiro() : [];
+      const obterValorDescontoOS = (osItem) => {
+        if (!isGerente || !osItem) return { valor: 0, desconto: 0 };
+        let valor = Number(osItem.valorOrcamento || osItem.valor || 0);
+        let desconto = Number(osItem.descontoOrcamento || osItem.desconto || 0);
+        const mOrc = String(osItem.origemOrcamentoId || osItem.modelo || osItem.tipoServ || osItem.desc || '').match(/ORC-\d{4}-\d+/i);
+        const codOrc = mOrc ? mOrc[0].toUpperCase() : '';
+        if (codOrc && listaOrcsOS.length > 0) {
+          const orc = listaOrcsOS.find(x => x && String(x.id || '').toUpperCase() === codOrc);
+          if (orc) {
+            if (!valor) valor = Number(orc.total || orc.valor || 0);
+            if (!desconto) desconto = Number(orc.desconto || 0);
+          }
+        }
+        if (!valor && listaFinOS.length > 0) {
+          const fin = listaFinOS.find(f => f && f.tipo === 'receita' && (
+            (codOrc && (String(f.refOrcId || '').toUpperCase() === codOrc || String(f.desc || '').toUpperCase().includes(codOrc))) ||
+            String(f.desc || '').toUpperCase().includes(String(osItem.id || '').toUpperCase())
+          ));
+          if (fin) valor = Number(fin.valor || 0);
+        }
+        return { valor, desconto };
+      };
+
       container.innerHTML = listaExibicao.map(os => {
+        const finCardOS = isGerente ? obterValorDescontoOS(os) : { valor: 0, desconto: 0 };
+        const blocoValorGerente = (isGerente && (finCardOS.valor > 0 || finCardOS.desconto > 0)) ? `
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;">
+            ${finCardOS.valor > 0 ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;font-size:0.78rem;font-weight:800;">💰 Valor: ${formatarMoedaBR(finCardOS.valor)}</span>` : ''}
+            ${finCardOS.desconto > 0 ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:0.75rem;font-weight:800;">🏷️ Desconto: ${formatarMoedaBR(finCardOS.desconto)}</span>` : ''}
+          </div>
+        ` : '';
         const obsOrcTexto = String(os.obsOrcamento || (os.modelo && orcsMapaObs[os.modelo]) || '').trim();
         const blocoObsOrc = obsOrcTexto
           ? `<div style="margin-top:5px;padding:5px 9px;border-radius:6px;background:#fef3c7;border:1px solid #fcd34d;font-size:0.76rem;color:#92400e;line-height:1.35;"><strong>📝 Obs. do Orçamento:</strong> ${escHtml(obsOrcTexto)}</div>`
@@ -252,6 +284,7 @@
               <div class="os-info-block">
                 <div class="os-info-line">👤 <strong>${os.cliente}</strong>${isGerente && os.telefone ? ` • ${escHtml(os.telefone)}` : ''}</div>
                 <div class="os-info-line" style="font-size:0.8rem;color:var(--text-muted);">📍 ${os.endereco}</div>
+                ${blocoValorGerente}
                 ${(os.marca && os.marca !== 'Conforme Orçamento') ? `
                 <div class="os-info-line" style="margin-top:4px;">
                   ❄️ <strong>${escHtml(os.marca)}</strong> ${os.btu ? '• ' + escHtml(os.btu) : ''} ${(os.tipoEq && os.tipoEq !== 'Climatização / HVAC') ? '(' + escHtml(os.tipoEq) + ')' : ''}
