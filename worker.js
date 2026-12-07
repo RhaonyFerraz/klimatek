@@ -5,6 +5,26 @@ import { handleIA } from './api/ia.js';
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const p = url.pathname.toLowerCase();
+
+    // Blindagem: bloqueia acesso público a arquivos internos de build, código-fonte modular e configs
+    if (
+      p.startsWith('/src/') ||
+      p.startsWith('/.git') ||
+      p.startsWith('/.env') ||
+      p.startsWith('/node_modules/') ||
+      (p.startsWith('/api/') && p.endsWith('.js')) ||
+      p === '/build.js' ||
+      p === '/worker.js' ||
+      p === '/wrangler.jsonc' ||
+      p === '/wrangler.toml' ||
+      p === '/package.json' ||
+      p === '/package-lock.json' ||
+      p === '/readme.md' ||
+      p === '/.assetsignore'
+    ) {
+      return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    }
 
     if (url.pathname.startsWith('/api/mp/')) {
       const mpRes = await handleMercadoPago(request, env, url);
