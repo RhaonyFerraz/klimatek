@@ -19,8 +19,15 @@
         filtroTecnico = selTec.value;
       }
 
-      // Se for técnico comum, só vê as dele! Se for Rhaony, obedece o seletor
+      // Atualiza contador do Arquivo OS no menu lateral da Gerência
+      const badgeArq = document.getElementById('badge-arquivo-os');
+      if (badgeArq) {
+        badgeArq.textContent = todasOS.filter(o => o && o.arquivada === true).length;
+      }
+
+      // Se for técnico comum, só vê as dele! Se for Rhaony, obedece o seletor (e oculta O.S. arquivadas do quadro ativo)
       let listaBase = todasOS.filter(os => {
+        if (os && os.arquivada === true) return false;
         if (!isGerente) {
           return os.tecnicoId === tecnicoLogado.usuario;
         }
@@ -362,6 +369,9 @@
                 ${os.status === 'finalizado' ? (isGerente ? `
                   <button class="btn-os-mini btn-os-verlaudo" onclick="concluirOSComLaudo('${os.id}')">
                     📄 ${os.laudoNum ? '2ª Via do Laudo' : 'Emitir Laudo'}
+                  </button>
+                  <button class="btn-os-mini" style="background:#f1f5f9;border:1px solid #94a3b8;color:#334155;" onclick="arquivarOS('${os.id}')" title="Mover esta O.S. finalizada para a aba Arquivo OS (preserva histórico, laudo, GPS e NF)">
+                    🗄️ Arquivar O.S.
                   </button>
                 ` : (os.laudoStatusCentral === 'pendente' ? `
                   <span class="btn-os-mini" style="background:#fef3c7;border:1px solid #f59e0b;color:#92400e;cursor:default;">
@@ -1099,4 +1109,127 @@
       }
 
       atualizarBadgeEscalacao();
+    }
+
+    /* ================= MÓDULO ARQUIVO OS (EXCLUSIVO GERÊNCIA) ================= */
+    function arquivarOS(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+      os.arquivada = true;
+      os.arquivadaEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      salvarListaOS(lista);
+      renderizarQuadroOS();
+      if (document.getElementById('tab-content-arquivo-os')?.classList.contains('active')) renderizarArquivoOS();
+      if (typeof registrarAuditoria === 'function') registrarAuditoria('OS_ARQUIVADA', `${os.id} (${os.cliente})`);
+    }
+
+    function arquivarTodasOSFinalizadas() {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const lista = obterListaOS();
+      const candidatas = lista.filter(o => o && o.status === 'finalizado' && !o.arquivada);
+      if (candidatas.length === 0) {
+        alert('ℹ️ Não há nenhuma O.S. finalizada ativa para arquivar no momento.');
+        return;
+      }
+      if (!confirm(`🗄️ Deseja mover ${candidatas.length} O.S. finalizada(s) para o Arquivo OS?\n\nTodo o histórico, fotos, GPS, laudos e NFs continuam salvos e acessíveis na aba Arquivo OS.`)) return;
+      const agoraStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      candidatas.forEach(o => {
+        o.arquivada = true;
+        o.arquivadaEm = agoraStr;
+      });
+      salvarListaOS(lista);
+      renderizarQuadroOS();
+      renderizarArquivoOS();
+      if (typeof registrarAuditoria === 'function') registrarAuditoria('OS_ARQUIVAR_LOTE', `${candidatas.length} O.S. finalizadas arquivadas`);
+    }
+
+    function restaurarOSDoArquivo(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+      os.arquivada = false;
+      salvarListaOS(lista);
+      renderizarQuadroOS();
+      renderizarArquivoOS();
+      if (typeof registrarAuditoria === 'function') registrarAuditoria('OS_RESTAURADA', `${os.id} (${os.cliente})`);
+    }
+
+    function excluirOSArquivadaDefinitivo(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (!os) return;
+      if (!confirm(`⚠️ EXCLUIR DEFINITIVAMENTE a O.S. ${os.id} (${os.cliente})?\n\nEsta ação não pode ser desfeita.`)) return;
+      const nova = lista.filter(o => o.id !== osId);
+      salvarListaOS(nova);
+      renderizarQuadroOS();
+      renderizarArquivoOS();
+      if (typeof registrarAuditoria === 'function') registrarAuditoria('OS_EXCLUIDA_ARQUIVO', `${os.id} (${os.cliente})`);
+    }
+
+    function renderizarArquivoOS() {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const box = document.getElementById('arquivo-os-lista');
+      if (!box) return;
+
+      const todas = obterListaOS();
+      const arquivadas = todas.filter(o => o && o.arquivada === true);
+      const badgeArq = document.getElementById('badge-arquivo-os');
+      if (badgeArq) badgeArq.textContent = arquivadas.length;
+
+      const q = (document.getElementById('arquivo-os-busca')?.value || '').trim().toLowerCase();
+      const mes = (document.getElementById('arquivo-os-mes')?.value || '').trim();
+
+      const filtradas = arquivadas.filter(o => {
+        if (mes) {
+          const bateMes = String(o.dataAgendada || '').startsWith(mes) || String(o.checkoutISO || '').startsWith(mes) || String(o.dataCriacao || '').startsWith(mes);
+          if (!bateMes) return false;
+        }
+        if (q) {
+          const txt = `${o.id} ${o.cliente || ''} ${o.tecnicoNome || ''} ${o.tipoServ || ''} ${o.desc || ''} ${o.laudoNum || ''}`.toLowerCase();
+          if (!txt.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtradas.length === 0) {
+        const finAtivas = todas.filter(o => o && o.status === 'finalizado' && !o.arquivada).length;
+        box.innerHTML = `
+          <div style="text-align:center;padding:34px 16px;background:#ffffff;border:1.5px dashed #cbd5e1;border-radius:14px;color:#64748b;">
+            <div style="font-size:2rem;margin-bottom:6px;">🗄️</div>
+            <div style="font-weight:800;color:#0f172a;font-size:0.95rem;">${arquivadas.length === 0 ? 'Nenhuma O.S. arquivada ainda' : 'Nenhuma O.S. encontrada com esses filtros'}</div>
+            <div style="font-size:0.8rem;margin-top:4px;">
+              ${finAtivas > 0 ? `Você tem <strong>${finAtivas} O.S. finalizada(s)</strong> no quadro ativo pronta(s) para arquivar clicando em <strong>🗄️ Arquivar Todas Finalizadas</strong> acima.` : 'Quando uma O.S. for finalizada, clique em "🗄️ Arquivar O.S." para guardá-la aqui.'}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = filtradas.map(os => `
+        <div style="background:#ffffff;border:1px solid #cbd5e1;border-left:4px solid #64748b;border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="min-width:220px;flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-family:var(--font-heading);font-size:0.88rem;color:#0f172a;">${escHtml(os.id)}</strong>
+              <span style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#475569;">🗄️ Arquivada${os.arquivadaEm ? ` em ${escHtml(os.arquivadaEm)}` : ''}</span>
+              ${os.laudoNum ? `<span style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#15803d;">📄 ${escHtml(os.laudoNum)}</span>` : ''}
+              ${os.nfArquivoNome ? `<span style="font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#ede9fe;color:#6d28d9;">🧾 NF ✓</span>` : ''}
+            </div>
+            <div style="font-size:0.86rem;font-weight:700;color:#1e293b;margin-top:4px;">
+              👤 ${escHtml(os.cliente || '—')} <span style="font-weight:500;color:#64748b;">• 👷 ${escHtml(os.tecnicoNome || '—')} • 📅 ${escHtml(os.dataAgendada ? formatarDataBR(os.dataAgendada) : '—')}</span>
+            </div>
+            <div style="font-size:0.78rem;color:#475569;margin-top:2px;">${escHtml(os.tipoServ || '')}${os.desc ? ` — ${escHtml(String(os.desc).slice(0, 120))}` : ''}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn-os-mini" style="background:#f1f5f9;border:1px solid #94a3b8;color:#334155;" onclick="abrirModalHistoricoOS('${os.id}')">📜 Histórico</button>
+            ${os.laudoNum ? `<button type="button" class="btn-os-mini" style="background:#dcfce7;border:1px solid #16a34a;color:#15803d;" onclick="abrirLaudoAprovadoGerente('${os.id}')">📄 Ver Laudo</button>` : ''}
+            ${os.nfArquivoNome ? `<button type="button" class="btn-os-mini" style="background:#ede9fe;border:1px solid #7c3aed;color:#6d28d9;" onclick="abrirArquivoNFOS('${os.id}')">🧾 Ver NF</button>` : ''}
+            <button type="button" class="btn-os-mini" style="background:#e0f2fe;border:1px solid #0284c7;color:#0369a1;" onclick="restaurarOSDoArquivo('${os.id}')">♻️ Restaurar</button>
+            <button type="button" class="btn-os-mini" style="background:#fef2f2;border:1px solid #ef4444;color:#b91c1c;" onclick="excluirOSArquivadaDefinitivo('${os.id}')">🗑️</button>
+          </div>
+        </div>
+      `).join('');
     }

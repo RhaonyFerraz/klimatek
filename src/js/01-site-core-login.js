@@ -672,6 +672,10 @@
         alert('🔒 A IA Executiva 360° é exclusiva da Gerência.');
         return;
       }
+      if (aba === 'arquivo-os' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente')) {
+        alert('🔒 O Arquivo OS é exclusivo da Gerência.');
+        return;
+      }
       fecharMenuPortalMobile();
       const nomesAbas = {
         'os': 'Ordens de Serviço',
@@ -686,6 +690,7 @@
         'financeiro': 'Financeiro & Orç.',
         'dashboard': 'Dashboard',
         'bot-gerencia': 'IA Gerencial 360°',
+        'arquivo-os': 'Arquivo OS',
         'equipe': 'Equipe & Nuvem'
       };
       const titMob = document.getElementById('portal-mobile-aba-atual');
@@ -723,6 +728,8 @@
         if (typeof inicializarBotTecnico === 'function') inicializarBotTecnico();
       } else if (aba === 'bot-gerencia') {
         if (typeof inicializarBotGerencia === 'function') inicializarBotGerencia();
+      } else if (aba === 'arquivo-os') {
+        if (typeof renderizarArquivoOS === 'function') renderizarArquivoOS();
       }
     }
 
@@ -819,6 +826,8 @@
         document.getElementById('tab-btn-dashboard').style.display = 'inline-flex';
         const btnBotGerG = document.getElementById('tab-btn-bot-gerencia');
         if (btnBotGerG) btnBotGerG.style.display = 'inline-flex';
+        const btnArqOsG = document.getElementById('tab-btn-arquivo-os');
+        if (btnArqOsG) btnArqOsG.style.display = 'inline-flex';
         document.getElementById('tab-btn-equipe').style.display = 'inline-flex';
         const lblDir = document.getElementById('sidebar-lbl-diretoria');
         if (lblDir) lblDir.style.display = '';
@@ -844,6 +853,8 @@
         document.getElementById('tab-btn-dashboard').style.display = 'none';
         const btnBotGerT = document.getElementById('tab-btn-bot-gerencia');
         if (btnBotGerT) btnBotGerT.style.display = 'none';
+        const btnArqOsT = document.getElementById('tab-btn-arquivo-os');
+        if (btnArqOsT) btnArqOsT.style.display = 'none';
         document.getElementById('tab-btn-equipe').style.display = 'none';
         const lblDir = document.getElementById('sidebar-lbl-diretoria');
         if (lblDir) lblDir.style.display = 'none';

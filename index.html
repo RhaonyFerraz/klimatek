@@ -96,7 +96,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=73" />
-  <link rel="stylesheet" href="css/style.css?v=77" />
+  <link rel="stylesheet" href="css/style.css?v=78" />
 </head>
 
 <body>
@@ -1359,6 +1359,15 @@
             <circle cx="15" cy="14" r="1" />
           </svg> <span>IA Gerencial</span> <span class="tab-badge-gerencia">360°</span>
         </button>
+        <button class="portal-tab-btn" id="tab-btn-arquivo-os" onclick="trocarAbaPortal('arquivo-os')"
+          style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="21 8 21 21 3 21 3 8" />
+            <rect x="1" y="3" width="22" height="5" />
+            <line x1="10" y1="12" x2="14" y2="12" />
+          </svg> <span>Arquivo OS</span> <span class="tab-badge-count" id="badge-arquivo-os">0</span>
+        </button>
         <button class="portal-tab-btn" id="tab-btn-equipe" onclick="trocarAbaPortal('equipe')" style="display:none;">
           <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
@@ -1386,6 +1395,32 @@
 
       <!-- ÁREA PRINCIPAL DO SISTEMA (FULL-SCREEN WORKSPACE) -->
       <div class="portal-workspace">
+        <!-- ================= ABA EXCLUSIVA DA GERÊNCIA: ARQUIVO OS ================= -->
+        <div class="portal-tab-content" id="tab-content-arquivo-os">
+          <div class="esc-header-bar" style="margin-bottom:14px;">
+            <div>
+              <div class="modal-tag" style="margin-bottom:6px;">🗄️ Arquivo Histórico KLIMATEK</div>
+              <h3 style="font-family:var(--font-heading);font-size:1.12rem;color:#0b1324;margin:0;">Arquivo de Ordens de Serviço (O.S.)</h3>
+              <p style="font-size:0.8rem;color:var(--text-muted);margin:3px 0 0;">Consulte O.S. arquivadas com histórico, GPS, laudos e notas fiscais preservados sem poluir o quadro ativo.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="crm-action-btn primary" style="font-size:0.78rem;padding:8px 13px;" onclick="arquivarTodasOSFinalizadas()">
+                🗄️ Arquivar Todas Finalizadas
+              </button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;background:#ffffff;padding:10px 12px;border-radius:12px;border:1px solid #e2e8f0;">
+            <input type="text" id="arquivo-os-busca" placeholder="🔎 Buscar por nº da O.S., cliente, técnico ou serviço..." oninput="renderizarArquivoOS()" style="flex:1;min-width:220px;padding:8px 12px;border-radius:9px;border:1.5px solid #cbd5e1;font-size:0.84rem;outline:none;" />
+            <input type="month" id="arquivo-os-mes" onchange="renderizarArquivoOS()" title="Filtrar por mês" style="padding:7px 10px;border-radius:9px;border:1.5px solid #cbd5e1;font-size:0.82rem;font-weight:700;color:#0f172a;background:#f8fafc;" />
+            <button type="button" class="crm-action-btn" style="font-size:0.76rem;padding:7px 10px;" onclick="document.getElementById('arquivo-os-busca').value='';document.getElementById('arquivo-os-mes').value='';renderizarArquivoOS();">
+              Limpar Filtros
+            </button>
+          </div>
+
+          <div id="arquivo-os-lista" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+
         <!-- ================= ABA EXCLUSIVA DA GERÊNCIA: IA EXECUTIVA 360° ================= -->
         <div class="portal-tab-content" id="tab-content-bot-gerencia">
           <div class="bot-tec-shell bot-ger-shell">
@@ -4696,7 +4731,7 @@
   <div id="laudo-print-area"></div>
 
   <script src="js/app.js?v=73"></script>
-  <script src="js/app.js?v=77"></script>
+  <script src="js/app.js?v=78"></script>
 </body>
 
 </html>
