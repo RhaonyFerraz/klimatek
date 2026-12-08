@@ -1,14 +1,32 @@
 export async function handleIA(request, env, url) {
-  // ==================== ASSISTENTE IA DO PORTAL DO CLIENTE (ISOLADO POR CLIENTE) ====================
+  // ==================== ASSISTENTE IA DO PORTAL DO CLIENTE (MULTI-CHAVE COM FAILOVER AUTOMÁTICO) ====================
+  const coletarChavesCliente = () => {
+    const brutas = [
+      env && env.AI_API_KEY,
+      env && env.AI_API_KEY_2,
+      env && env.AI_API_KEY_3,
+      env && env.AI_API_KEY_4
+    ];
+    const lista = [];
+    brutas.forEach(raw => {
+      String(raw || '').split(/[\n,;]+/).forEach(k => {
+        const limpa = k.trim();
+        if (limpa && !lista.includes(limpa)) lista.push(limpa);
+      });
+    });
+    return lista;
+  };
+
   if (url.pathname === '/api/ai/status' && request.method === 'GET') {
-    const k = String((env && env.AI_API_KEY) || '');
+    const chaves = coletarChavesCliente();
+    const k = chaves[0] || '';
     const provider = (k.startsWith('AIza') || k.startsWith('AQ.')) ? 'gemini' : (k.startsWith('sk-') ? 'openai' : (k ? 'gemini' : 'none'));
-    return Response.json({ configured: Boolean(k), provider }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ configured: chaves.length > 0, provider, keysCount: chaves.length }, { headers: { 'Cache-Control': 'no-store' } });
   }
 
   if (url.pathname === '/api/ai/cliente' && request.method === 'POST') {
-    const apiKey = String((env && env.AI_API_KEY) || '').trim();
-    if (!apiKey) {
+    const chavesCliente = coletarChavesCliente();
+    if (chavesCliente.length === 0) {
       return Response.json({ ok: false, notConfigured: true, error: 'AI_API_KEY não configurada.' }, { status: 503 });
     }
 
@@ -37,60 +55,77 @@ export async function handleIA(request, env, url) {
       `6. Sempre que citar um documento que tenha link (Laudo, NF ou Proposta), informe o código/status com clareza e lembre que ele pode clicar nas abas do Portal.\n\n` +
       `DADOS EXCLUSIVOS DESTE CLIENTE:\n${JSON.stringify(contextoCliente)}`;
 
-    try {
-      // Auto-detecta Google Gemini (chaves AIza... ou novo formato AQ....)
-      if (!apiKey.startsWith('sk-')) {
-        const contents = [];
+    let ultimoErroCli = 'Limite temporário atingido nas chaves da IA do Cliente.';
+
+    for (let idx = 0; idx < chavesCliente.length; idx++) {
+      const apiKey = chavesCliente[idx];
+      try {
+        // Auto-detecta Google Gemini (chaves AIza... ou AQ....): fallback 2.5-flash → 2.5-flash-lite → próxima chave!
+        if (!apiKey.startsWith('sk-') && !apiKey.startsWith('gsk_')) {
+          const contents = [];
+          historico.forEach(h => {
+            if (h && h.texto) {
+              contents.push({
+                role: h.role === 'bot' ? 'model' : 'user',
+                parts: [{ text: String(h.texto).slice(0, 800) }]
+              });
+            }
+          });
+          contents.push({ role: 'user', parts: [{ text: pergunta }] });
+
+          const modelosGemini = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+          for (const modeloG of modelosGemini) {
+            const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modeloG}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents,
+                generationConfig: { temperature: 0.35, maxOutputTokens: 700 }
+              })
+            });
+            const gData = await gRes.json().catch(() => ({}));
+            const respTxt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (gRes.ok && respTxt) {
+              return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'gemini', model: modeloG, keySlot: idx + 1, totalKeys: chavesCliente.length });
+            }
+            ultimoErroCli = gData?.error?.message || `HTTP ${gRes.status} (${modeloG})`;
+          }
+          continue;
+        }
+
+        // OpenAI / Groq compatível
+        const endpoint = apiKey.startsWith('gsk_')
+          ? 'https://api.groq.com/openai/v1/chat/completions'
+          : 'https://api.openai.com/v1/chat/completions';
+        const model = apiKey.startsWith('gsk_') ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini';
+        const provider = apiKey.startsWith('gsk_') ? 'groq' : 'openai';
+
+        const messages = [{ role: 'system', content: systemPrompt }];
         historico.forEach(h => {
           if (h && h.texto) {
-            contents.push({
-              role: h.role === 'bot' ? 'model' : 'user',
-              parts: [{ text: String(h.texto).slice(0, 800) }]
-            });
+            messages.push({ role: h.role === 'bot' ? 'assistant' : 'user', content: String(h.texto).slice(0, 800) });
           }
         });
-        contents.push({ role: 'user', parts: [{ text: pergunta }] });
+        messages.push({ role: 'user', content: pergunta });
 
-        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const oRes = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents,
-            generationConfig: { temperature: 0.35, maxOutputTokens: 700 }
-          })
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+          body: JSON.stringify({ model, messages, temperature: 0.35, max_tokens: 700 })
         });
-        const gData = await gRes.json();
-        const respTxt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        if (!gRes.ok || !respTxt) {
-          return Response.json({ ok: false, error: gData?.error?.message || 'Erro na API Gemini.' }, { status: 502 });
+        const oData = await oRes.json().catch(() => ({}));
+        const respTxt = oData?.choices?.[0]?.message?.content || '';
+        if (oRes.ok && respTxt) {
+          return Response.json({ ok: true, resposta: respTxt.trim(), provider, model, keySlot: idx + 1, totalKeys: chavesCliente.length });
         }
-        return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'gemini' });
+        ultimoErroCli = oData?.error?.message || `HTTP ${oRes.status} (${provider})`;
+      } catch (err) {
+        ultimoErroCli = 'Falha de comunicação com a IA.';
       }
-
-      // Auto-detecta OpenAI (chave começa com sk-)
-      const messages = [{ role: 'system', content: systemPrompt }];
-      historico.forEach(h => {
-        if (h && h.texto) {
-          messages.push({ role: h.role === 'bot' ? 'assistant' : 'user', content: String(h.texto).slice(0, 800) });
-        }
-      });
-      messages.push({ role: 'user', content: pergunta });
-
-      const oRes = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-        body: JSON.stringify({ model: 'gpt-4o-mini', messages, temperature: 0.35, max_tokens: 700 })
-      });
-      const oData = await oRes.json();
-      const respTxt = oData?.choices?.[0]?.message?.content || '';
-      if (!oRes.ok || !respTxt) {
-        return Response.json({ ok: false, error: oData?.error?.message || 'Erro na API OpenAI.' }, { status: 502 });
-      }
-      return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'openai' });
-    } catch (err) {
-      return Response.json({ ok: false, error: 'Falha de comunicação com a IA.' }, { status: 502 });
     }
+
+    return Response.json({ ok: false, error: ultimoErroCli }, { status: 502 });
   }
 
   // ==================== ASSISTENTE IA EXCLUSIVO DOS TÉCNICOS (MULTI-CHAVE COM FAILOVER AUTOMÁTICO) ====================
