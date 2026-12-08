@@ -758,6 +758,8 @@
       renderizarDocsPortalCliente();
       if (typeof resetarChatBotCliente === 'function') resetarChatBotCliente();
       if (typeof ativarModoPWACliente === 'function') ativarModoPWACliente();
+      if (typeof atualizarBotaoPushCliente === 'function') atualizarBotaoPushCliente();
+      if (typeof verificarAvisosPushCliente === 'function') verificarAvisosPushCliente();
       abrirModal('modal-portal-cliente');
     }
 

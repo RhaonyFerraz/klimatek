@@ -8054,6 +8054,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
             if (document.getElementById('tab-content-escalacao')?.classList.contains('active')) renderizarEscalacaoTecnicos();
             if (document.getElementById('tab-content-contratos')?.classList.contains('active')) renderizarContratosPMOC();
             if (document.getElementById('tab-content-estoque')?.classList.contains('active')) renderizarModuloEstoque();
+          } else {
+            if (typeof verificarAvisosPushCliente === 'function') verificarAvisosPushCliente();
           }
         }
         if (mostrarAlerta) alert('✅ Dados sincronizados da nuvem com sucesso!');
@@ -11359,6 +11361,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       renderizarDocsPortalCliente();
       if (typeof resetarChatBotCliente === 'function') resetarChatBotCliente();
       if (typeof ativarModoPWACliente === 'function') ativarModoPWACliente();
+      if (typeof atualizarBotaoPushCliente === 'function') atualizarBotaoPushCliente();
+      if (typeof verificarAvisosPushCliente === 'function') verificarAvisosPushCliente();
       abrirModal('modal-portal-cliente');
     }
 
@@ -14355,19 +14359,53 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_push_avisos_db', limitada);
     }
 
+    function selecionarPublicoPushGerente(publico) {
+      const modo = (publico === 'clientes') ? 'clientes' : 'tecnicos';
+      const inpPub = document.getElementById('push-ger-publico');
+      if (inpPub) inpPub.value = modo;
+
+      const btnTec = document.getElementById('push-ger-pub-tecnicos');
+      const btnCli = document.getElementById('push-ger-pub-clientes');
+      if (btnTec) btnTec.classList.toggle('active', modo === 'tecnicos');
+      if (btnCli) btnCli.classList.toggle('active', modo === 'clientes');
+
+      const lbl = document.getElementById('push-ger-destino-lbl');
+      const sel = document.getElementById('push-ger-destino');
+      const inpTit = document.getElementById('push-ger-titulo');
+      const inpMsg = document.getElementById('push-ger-msg');
+
+      if (modo === 'clientes') {
+        if (lbl) lbl.textContent = 'Destinatário (Apenas Clientes) *';
+        if (inpTit) inpTit.placeholder = 'Ex: Lembrete de Manutenção Preventiva / Laudo Disponível';
+        if (inpMsg) inpMsg.placeholder = 'Escreva aqui a mensagem Push exclusiva para o Portal/App do Cliente...';
+        if (sel) {
+          const clientes = typeof obterListaCRM === 'function' ? obterListaCRM() : [];
+          sel.innerHTML = `<option value="todos_clientes">👥 Todos os Clientes (${clientes.length})</option>` +
+            clientes.map(c => {
+              const info = c.email || c.telefone || c.id;
+              return `<option value="cli:${escHtml(c.id)}" data-email="${escHtml(String(c.email || '').trim().toLowerCase())}">👤 ${escHtml(c.nome || info)} (${escHtml(info)})</option>`;
+            }).join('');
+        }
+      } else {
+        if (lbl) lbl.textContent = 'Destinatário (Equipe / Técnicos) *';
+        if (inpTit) inpTit.placeholder = 'Ex: Aviso Importante • Alteração de Rota / Peça no Carro';
+        if (inpMsg) inpMsg.placeholder = 'Escreva aqui a mensagem que será enviada por Push para o celular/PC do técnico...';
+        if (sel) {
+          const tecs = obterListaTecnicos().filter(t => t && t.ativo !== false && t.cargo !== 'gerente');
+          sel.innerHTML = `<option value="todos">📢 Todos os Técnicos (${tecs.length})</option>` +
+            tecs.map(t => `<option value="${escHtml(t.usuario)}">🔧 ${escHtml(t.nome)} (Exclusivo)</option>`).join('');
+        }
+      }
+    }
+
     function abrirModalEnviarPushGerente() {
       if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
         alert('🔒 Apenas a Gerência pode enviar mensagens Push personalizadas.');
         return;
       }
-      const sel = document.getElementById('push-ger-destino');
-      if (sel) {
-        const tecs = obterListaTecnicos().filter(t => t && t.ativo !== false && t.cargo !== 'gerente');
-        sel.innerHTML = `<option value="todos">📢 Todos os Técnicos (${tecs.length})</option>` +
-          tecs.map(t => `<option value="${escHtml(t.usuario)}">👷 ${escHtml(t.nome)} (Exclusivo)</option>`).join('');
-      }
       const form = document.getElementById('form-enviar-push-gerente');
       if (form) form.reset();
+      selecionarPublicoPushGerente('tecnicos');
       renderizarHistoricoPushGerente();
       abrirModal('modal-enviar-push-gerente');
       setTimeout(() => document.getElementById('push-ger-titulo')?.focus(), 160);
@@ -14377,11 +14415,17 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (e) e.preventDefault();
       if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
 
+      const publico = document.getElementById('push-ger-publico')?.value === 'clientes' ? 'clientes' : 'tecnicos';
       const sel = document.getElementById('push-ger-destino');
-      const destino = sel ? sel.value : 'todos';
-      const destinoNome = destino === 'todos'
-        ? 'Todos os Técnicos'
-        : (sel?.options[sel.selectedIndex]?.textContent.replace(/^👷\s*/, '').replace(/\s*\(Exclusivo\)$/, '') || destino);
+      const destino = sel ? sel.value : (publico === 'clientes' ? 'todos_clientes' : 'todos');
+      const optSel = sel ? sel.options[sel.selectedIndex] : null;
+      const destinoEmail = (optSel && optSel.dataset && optSel.dataset.email) ? optSel.dataset.email : '';
+      let destinoNome = destino;
+      if (destino === 'todos') destinoNome = 'Todos os Técnicos';
+      else if (destino === 'todos_clientes') destinoNome = 'Todos os Clientes';
+      else if (optSel) {
+        destinoNome = optSel.textContent.replace(/^[👷🔧👤]\s*/, '').replace(/\s*\(Exclusivo\)$/, '').trim();
+      }
       const prioridade = document.getElementById('push-ger-prioridade')?.value || 'normal';
       const titulo = (document.getElementById('push-ger-titulo')?.value || '').trim();
       const mensagem = (document.getElementById('push-ger-msg')?.value || '').trim();
@@ -14391,8 +14435,10 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const agoraBR = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
       const novoAviso = {
         id: 'PUSH-' + Date.now(),
+        publico,
         destino,
         destinoNome,
+        destinoEmail,
         prioridade,
         titulo,
         mensagem,
@@ -14404,13 +14450,13 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       salvarAvisosPush(lista);
 
       if (typeof registrarAuditoria === 'function') {
-        registrarAuditoria('PUSH_ENVIADO', `Para: ${destinoNome} — ${titulo}`);
+        registrarAuditoria('PUSH_ENVIADO', `[${publico === 'clientes' ? 'CLIENTES' : 'TÉCNICOS'}] Para: ${destinoNome} — ${titulo}`);
       }
 
       document.getElementById('push-ger-titulo').value = '';
       document.getElementById('push-ger-msg').value = '';
       renderizarHistoricoPushGerente();
-      alert(`🚀 Mensagem Push enviada para ${destinoNome}!\n\nAssim que o aparelho sincronizar, a notificação será entregue imediatamente.`);
+      alert(`🚀 Mensagem Push (${publico === 'clientes' ? 'Apenas Clientes' : 'Equipe Técnica'}) enviada para ${destinoNome}!\n\nAssim que o aparelho sincronizar, a notificação será entregue imediatamente.`);
     }
 
     function renderizarHistoricoPushGerente() {
@@ -14422,14 +14468,18 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         return;
       }
       box.innerHTML = lista.map(a => {
+        const ehCli = a.publico === 'clientes' || String(a.destino || '') === 'todos_clientes' || String(a.destino || '').startsWith('cli:');
+        const tagPub = ehCli
+          ? `<span style="padding:2px 6px;border-radius:6px;background:#ede9fe;color:#6d28d9;font-size:0.65rem;font-weight:800;">👤 CLIENTES</span>`
+          : `<span style="padding:2px 6px;border-radius:6px;background:#e0f2fe;color:#0369a1;font-size:0.65rem;font-weight:800;">🔧 TÉCNICOS</span>`;
         const lidos = a.lidoPor && typeof a.lidoPor === 'object' ? Object.values(a.lidoPor) : [];
         const lidosTxt = lidos.length > 0
           ? `✅ Lido por: ${lidos.map(l => `${escHtml(l.nome || '')} (${escHtml(l.dataHora || '')})`).join(', ')}`
           : '⏳ Aguardando leitura';
         return `
           <div style="padding:8px 10px;border-radius:9px;border:1px solid ${a.prioridade === 'urgente' ? '#fca5a5' : '#e2e8f0'};background:${a.prioridade === 'urgente' ? '#fef2f2' : '#f8fafc'};font-size:0.78rem;">
-            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800;color:#0f172a;">
-              <span>${a.prioridade === 'urgente' ? '🚨' : '📢'} ${escHtml(a.titulo)}</span>
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;font-weight:800;color:#0f172a;">
+              <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">${tagPub} ${a.prioridade === 'urgente' ? '🚨' : '📢'} ${escHtml(a.titulo)}</span>
               <span style="font-size:0.7rem;color:#0369a1;">→ ${escHtml(a.destinoNome || a.destino)} • ${escHtml(a.enviadoEm || '')}</span>
             </div>
             <div style="color:#334155;margin-top:3px;white-space:pre-wrap;">${escHtml(a.mensagem)}</div>
@@ -14461,7 +14511,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       avisos.forEach(a => {
         if (!a || !a.id) return;
         const dest = String(a.destino || '').toLowerCase();
-        // Isolamento estrito: só entrega se for 'todos' OU exatamente o técnico logado!
+        // Isolamento estrito: avisos de CLIENTES nunca vão para técnicos!
+        if (a.publico === 'clientes' || dest === 'todos_clientes' || dest.startsWith('cli:')) return;
         if (dest !== 'todos' && dest !== userKey) return;
         if (a.lidoPor && a.lidoPor[userKey]) return;
         if (avisosPushExibidosSessao.has(a.id)) return;
@@ -14480,6 +14531,118 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           corpo: `${a.mensagem} — ${a.enviadoPor || 'Gerência'} (${a.enviadoEm || ''})`,
           acaoLabel: '✓ Li e Entendi',
           acaoFn: () => confirmarLeituraAvisoPushTecnico(a.id)
+        });
+      });
+    }
+
+    /* ==================== PUSH EXCLUSIVO PARA CLIENTES (PORTAL / APP DO CLIENTE) ==================== */
+    function atualizarBotaoPushCliente() {
+      const btn = document.getElementById('btn-pcli-ativar-push');
+      if (!btn) return;
+      if (!('Notification' in window)) {
+        btn.textContent = '🔔 Avisos na Tela';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        btn.textContent = '🔔 Push Ativo';
+        btn.style.background = 'rgba(22,163,74,0.22)';
+        btn.style.borderColor = 'rgba(74,222,128,0.55)';
+        btn.style.color = '#bbf7d0';
+      } else if (Notification.permission === 'denied') {
+        btn.textContent = '🔕 Push Bloqueado';
+        btn.style.background = 'rgba(220,38,38,0.2)';
+        btn.style.borderColor = 'rgba(248,113,113,0.5)';
+        btn.style.color = '#fecaca';
+      } else {
+        btn.textContent = '🔔 Ativar Push';
+        btn.style.background = 'rgba(245,158,11,0.18)';
+        btn.style.borderColor = 'rgba(251,191,36,0.5)';
+        btn.style.color = '#fde68a';
+      }
+    }
+
+    async function ativarNotificacoesPushCliente() {
+      tocarSomAlertaGerente('laudo');
+      if (!('Notification' in window)) {
+        alert('ℹ️ Seu navegador não suporta Push nativo, mas você receberá avisos sonoros e visuais dentro do Portal do Cliente KLIMATEK.');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        atualizarBotaoPushCliente();
+        dispararNotificacaoNativaGerente('✅ Push KLIMATEK Ativo!', 'Você receberá avisos exclusivos da KLIMATEK sobre seus laudos, garantias e atendimentos.');
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        atualizarBotaoPushCliente();
+        alert('🔕 As notificações foram bloqueadas no navegador.\n\nToque no ícone de cadeado/configurações ao lado de klimatek.com.br → Permissões → Notificações → Permitir.');
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        atualizarBotaoPushCliente();
+        if (perm === 'granted') {
+          dispararNotificacaoNativaGerente('✅ Notificações KLIMATEK Ativadas!', 'Tudo pronto! Você será avisado sempre que a KLIMATEK enviar um comunicado importante.');
+        }
+      } catch (e) {}
+    }
+
+    function confirmarLeituraAvisoPushCliente(avisoId) {
+      const cli = (typeof portalClienteAtual !== 'undefined' && portalClienteAtual)
+        ? portalClienteAtual
+        : JSON.parse(localStorage.getItem('klimatek_cliente_sessao') || 'null');
+      if (!cli) return;
+      const lista = obterAvisosPush();
+      const alvo = lista.find(a => a && a.id === avisoId);
+      if (!alvo) return;
+      if (!alvo.lidoPor || typeof alvo.lidoPor !== 'object') alvo.lidoPor = {};
+      const cliKey = 'cli_' + String(cli.id || cli.email || cli.nome || 'cliente').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
+      alvo.lidoPor[cliKey] = {
+        nome: cli.nome || cli.email || 'Cliente',
+        dataHora: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      };
+      salvarAvisosPush(lista);
+    }
+
+    function verificarAvisosPushCliente() {
+      // Só entrega para clientes (nunca quando um técnico/gerente está no ERP sem ser cliente)
+      if (typeof tecnicoLogado !== 'undefined' && tecnicoLogado) return;
+      const cli = (typeof portalClienteAtual !== 'undefined' && portalClienteAtual)
+        ? portalClienteAtual
+        : JSON.parse(localStorage.getItem('klimatek_cliente_sessao') || 'null');
+      if (!cli) return;
+
+      const cliIdKey = 'cli:' + String(cli.id || '').trim().toLowerCase();
+      const cliEmail = String(cli.email || '').trim().toLowerCase();
+      const cliReadKey = 'cli_' + String(cli.id || cli.email || cli.nome || 'cliente').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
+      const avisos = obterAvisosPush();
+
+      avisos.forEach(a => {
+        if (!a || !a.id) return;
+        const dest = String(a.destino || '').trim().toLowerCase();
+        // Isolamento estrito: SOMENTE avisos marcados como público 'clientes'!
+        const ehParaClientes = a.publico === 'clientes' || dest === 'todos_clientes' || dest.startsWith('cli:');
+        if (!ehParaClientes) return;
+
+        const destEmail = String(a.destinoEmail || '').trim().toLowerCase();
+        const corresponde = (dest === 'todos_clientes') || (cli.id && dest === cliIdKey) || (cliEmail && destEmail && destEmail === cliEmail);
+        if (!corresponde) return;
+        if (a.lidoPor && a.lidoPor[cliReadKey]) return;
+        if (avisosPushExibidosSessao.has(a.id)) return;
+        avisosPushExibidosSessao.add(a.id);
+
+        const icone = a.prioridade === 'urgente' ? '🚨' : '📢';
+        const titNotif = `${icone} ${a.titulo} — KLIMATEK`;
+        const corpoNotif = `${a.mensagem}${dest === 'todos_clientes' ? '' : ' (Mensagem exclusiva para você)'}`;
+
+        tocarSomAlertaGerente(a.prioridade === 'urgente' ? 'pagamento' : 'laudo');
+        dispararNotificacaoNativaGerente(titNotif, corpoNotif);
+        exibirToastTempoRealGerente({
+          tipo: a.prioridade === 'urgente' ? 'laudo' : 'mensagem',
+          icone,
+          titulo: `${a.titulo} • KLIMATEK`,
+          corpo: `${a.mensagem} (${a.enviadoEm || ''})`,
+          acaoLabel: '✓ Li e Entendi',
+          acaoFn: () => confirmarLeituraAvisoPushCliente(a.id)
         });
       });
     }

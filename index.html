@@ -96,7 +96,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=73" />
-  <link rel="stylesheet" href="css/style.css?v=94" />
+  <link rel="stylesheet" href="css/style.css?v=95" />
 </head>
 
 <body>
@@ -3807,6 +3807,9 @@
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="btn-pcli-ativar-push" onclick="ativarNotificacoesPushCliente()"
+            style="padding:7px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.5);background:rgba(245,158,11,0.18);color:#fde68a;font-size:0.76rem;font-weight:800;cursor:pointer;"
+            title="Ativar notificações push da KLIMATEK neste aparelho">🔔 Ativar Push</button>
           <a href="https://wa.me/5511998695746?text=Ol%C3%A1%20KLIMATEK!%20Estou%20no%20meu%20Portal%20do%20Cliente%20e%20preciso%20de%20suporte."
             target="_blank" rel="noopener"
             style="padding:7px 13px;border-radius:8px;background:linear-gradient(135deg,#25d366,#16a34a);color:#ffffff;font-size:0.76rem;font-weight:800;text-decoration:none;">💬
@@ -4968,15 +4971,29 @@
     <div class="modal-box" style="max-width:560px;">
       <button class="modal-close" onclick="fecharModal('modal-enviar-push-gerente')" aria-label="Fechar">✕</button>
       <div class="modal-tag" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;">📢 Central de Avisos Push</div>
-      <h2 class="modal-title" style="font-size:1.2rem;margin-top:6px;">Enviar Mensagem Push para Equipe</h2>
+      <h2 class="modal-title" style="font-size:1.2rem;margin-top:6px;">Enviar Mensagem Push Personalizada</h2>
       <p class="modal-subtitle" style="margin-bottom:14px;">
-        Envie um aviso instantâneo para <strong>todos os técnicos</strong> ou escolha <strong>um técnico específico</strong> (somente ele receberá).
+        Escolha o público (<strong>Técnicos</strong> ou <strong>Apenas Clientes</strong>) e envie para todos ou para uma pessoa específica.
       </p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+        <button type="button" id="push-ger-pub-tecnicos" class="os-filter-btn active"
+          style="justify-content:center;padding:9px 10px;font-weight:800;"
+          onclick="selecionarPublicoPushGerente('tecnicos')">
+          🔧 Equipe / Técnicos
+        </button>
+        <button type="button" id="push-ger-pub-clientes" class="os-filter-btn"
+          style="justify-content:center;padding:9px 10px;font-weight:800;"
+          onclick="selecionarPublicoPushGerente('clientes')">
+          👤 Apenas Clientes
+        </button>
+      </div>
+      <input type="hidden" id="push-ger-publico" value="tecnicos" />
 
       <form id="form-enviar-push-gerente" onsubmit="dispararAvisoPushGerente(event)" style="display:flex;flex-direction:column;gap:11px;">
         <div class="laudo-grid">
           <div class="laudo-field">
-            <label for="push-ger-destino">Destinatário *</label>
+            <label for="push-ger-destino" id="push-ger-destino-lbl">Destinatário (Técnicos) *</label>
             <select id="push-ger-destino" required>
               <option value="todos">📢 Todos os Técnicos</option>
             </select>
@@ -4995,7 +5012,7 @@
         </div>
         <div class="laudo-field">
           <label for="push-ger-msg">Mensagem Personalizada *</label>
-          <textarea id="push-ger-msg" rows="3" placeholder="Escreva aqui a mensagem que será enviada por Push para o celular/PC do técnico..." required maxlength="500"></textarea>
+          <textarea id="push-ger-msg" rows="3" placeholder="Escreva aqui a mensagem que será enviada por Push..." required maxlength="500"></textarea>
         </div>
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
           <button type="button" class="btn-limpar" onclick="fecharModal('modal-enviar-push-gerente')">Cancelar</button>
@@ -5018,7 +5035,7 @@
   <div id="laudo-print-area"></div>
 
   <script src="js/app.js?v=73"></script>
-  <script src="js/app.js?v=94"></script>
+  <script src="js/app.js?v=95"></script>
 </body>
 
 </html>

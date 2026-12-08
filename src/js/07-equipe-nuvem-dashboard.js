@@ -706,6 +706,8 @@
             if (document.getElementById('tab-content-escalacao')?.classList.contains('active')) renderizarEscalacaoTecnicos();
             if (document.getElementById('tab-content-contratos')?.classList.contains('active')) renderizarContratosPMOC();
             if (document.getElementById('tab-content-estoque')?.classList.contains('active')) renderizarModuloEstoque();
+          } else {
+            if (typeof verificarAvisosPushCliente === 'function') verificarAvisosPushCliente();
           }
         }
         if (mostrarAlerta) alert('✅ Dados sincronizados da nuvem com sucesso!');
