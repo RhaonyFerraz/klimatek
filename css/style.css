@@ -5894,7 +5894,7 @@
       overflow: hidden !important;
       display: grid;
       grid-template-columns: 264px 1fr;
-      grid-template-rows: 66px 1fr;
+      grid-template-rows: auto 1fr;
       background: #f4f8fc !important;
     }
     #modal-portal .modal-box.wide::before {
@@ -5922,15 +5922,23 @@
       grid-column: 1 / -1;
       grid-row: 1;
       margin: 0 !important;
-      padding: 0 68px 0 22px !important;
+      padding: 8px 64px 8px 18px !important;
       background: linear-gradient(90deg, #070e1c 0%, #0b1529 55%, #0f203d 100%);
       border-bottom: 1px solid rgba(56, 189, 248, 0.22);
       color: #f8fafc;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      min-height: 66px;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      min-height: 64px;
+    }
+    #modal-portal .portal-header-actions-wrap {
+      gap: 6px !important;
+    }
+    #modal-portal .portal-header-actions-wrap > button {
+      padding: 6px 10px !important;
+      font-size: 0.74rem !important;
     }
     #modal-portal .portal-header-info {
       display: flex;
