@@ -1,0 +1,32 @@
+{
+  "id": "/?app=cliente",
+  "name": "KLIMATEK — Portal do Cliente",
+  "short_name": "KlimaTek Cliente",
+  "description": "Aplicativo exclusivo do cliente KLIMATEK Climatização: Laudos PMOC, Garantias Ativas, Notas Fiscais, Orçamentos, Linha do Tempo e Assistente IA 24h.",
+  "start_url": "./?app=cliente",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1324",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "img/favicon-klimatek.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "img/favicon-klimatek-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "img/favicon-klimatek-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

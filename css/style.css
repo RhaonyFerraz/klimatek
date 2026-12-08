@@ -8210,4 +8210,354 @@
       .fin-bi-grid { grid-template-columns: 1fr; }
       .fin-bi-span-2 { grid-column: auto; }
     }
+
+    /* ==================== APP EXCLUSIVO DO CLIENTE (ABA BAIXAR APP + BOTTOM NAV) ==================== */
+    .pcli-nav-tab-app {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(37, 99, 235, 0.12));
+      color: #0369a1;
+      border: 1px solid rgba(14, 165, 233, 0.28);
+    }
+    .pcli-nav-tab-app.active {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .pcli-app-hero {
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.28), transparent 52%),
+                  linear-gradient(135deg, #0b1324 0%, #0f1e3a 55%, #0c4a6e 100%);
+      border-radius: 20px;
+      padding: 28px 30px;
+      color: #ffffff;
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 24px;
+      align-items: center;
+      box-shadow: 0 18px 42px rgba(11, 19, 36, 0.22);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+    .pcli-app-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #7dd3fc;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .pcli-app-title {
+      font-family: var(--font-heading);
+      font-size: 1.55rem;
+      font-weight: 900;
+      line-height: 1.2;
+      margin: 0 0 10px;
+      color: #ffffff;
+    }
+    .pcli-app-subtitle {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+      margin: 0 0 20px;
+    }
+    .pcli-app-subtitle strong { color: #ffffff; }
+    .pcli-app-cta-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .pcli-app-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 24px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 50%, #2563eb 100%);
+      color: #ffffff;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(14, 165, 233, 0.38);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .pcli-app-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(14, 165, 233, 0.5);
+    }
+    .pcli-app-btn-primary.installed {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.35);
+    }
+    .pcli-app-status-pill {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #bae6fd;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 7px 12px;
+      border-radius: 999px;
+    }
+    .pcli-app-phone-preview {
+      margin: 0 auto;
+      width: 210px;
+      background: #020617;
+      border-radius: 28px;
+      padding: 10px;
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+    }
+    .pcli-phone-notch {
+      width: 64px;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      margin: 0 auto 8px;
+    }
+    .pcli-phone-screen {
+      background: linear-gradient(160deg, #0f172a 0%, #0c4a6e 100%);
+      border-radius: 20px;
+      padding: 16px 12px 14px;
+      text-align: center;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .pcli-phone-icon-wrap {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 8px;
+      border-radius: 15px;
+      background: #0b1324;
+      padding: 6px;
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 8px 18px rgba(14, 165, 233, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pcli-phone-icon-wrap img { width: 100%; height: 100%; border-radius: 10px; object-fit: contain; }
+    .pcli-phone-appname {
+      font-family: var(--font-heading);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .pcli-phone-apptag {
+      font-size: 0.65rem;
+      color: #7dd3fc;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .pcli-phone-mini-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pcli-mini-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      padding: 6px 8px;
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+    }
+    .pcli-app-features {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .pcli-app-feat-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .pcli-app-feat-card:hover {
+      transform: translateY(-2px);
+      border-color: #38bdf8;
+    }
+    .pcli-app-feat-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #e0f2fe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+    }
+    .pcli-app-feat-card h4 {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #0b1324;
+      margin: 0 0 5px;
+    }
+    .pcli-app-feat-card p {
+      font-size: 0.78rem;
+      color: #475569;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .pcli-app-guide-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .pcli-app-guide-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .pcli-app-guide-head h4 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #0b1324;
+    }
+    .pcli-app-guide-head p {
+      margin: 3px 0 0;
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+    .pcli-os-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pcli-os-tab {
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pcli-os-tab.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    }
+    .pcli-os-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .pcli-os-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 0.82rem;
+      color: #334155;
+      line-height: 1.45;
+    }
+    .pcli-step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    /* Barra Inferior Nativa para Celular dentro do Portal do Cliente */
+    .pcli-bottom-nav {
+      display: none;
+    }
+    body.pcli-app-mode #btn-pcli-fechar {
+      display: none !important;
+    }
+    @media (max-width: 900px) {
+      .pcli-app-hero {
+        grid-template-columns: 1fr;
+        padding: 20px 18px;
+      }
+      .pcli-app-phone-preview { display: none; }
+      .pcli-app-features { grid-template-columns: repeat(2, 1fr); }
+      .pcli-os-steps { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      #modal-portal-cliente .pcli-nav-tabs {
+        display: none;
+      }
+      #modal-portal-cliente .pcli-body-scroll {
+        padding-bottom: 92px;
+      }
+      #modal-portal-cliente .pcli-bot-fab {
+        bottom: 76px !important;
+        right: 14px !important;
+      }
+      #modal-portal-cliente .pcli-bot-window {
+        bottom: 132px !important;
+      }
+      .pcli-bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        background: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+        flex-shrink: 0;
+        z-index: 20;
+      }
+      .pcli-bnav-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        border: none;
+        background: transparent;
+        color: #64748b;
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 6px 4px;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: color 0.15s, background 0.15s;
+      }
+      .pcli-bnav-ico {
+        font-size: 1.15rem;
+        line-height: 1.1;
+      }
+      .pcli-bnav-btn.active {
+        color: #0284c7;
+        background: #f0f9ff;
+      }
+    }
+
   

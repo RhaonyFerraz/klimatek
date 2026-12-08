@@ -327,6 +327,89 @@
     function sairPortalCliente() {
       localStorage.removeItem('klimatek_cliente_sessao');
       fecharModal('modal-portal-cliente');
+      if (document.body.classList.contains('pcli-app-mode')) {
+        trocarAbaLoginCliente('login');
+        abrirModal('modal-consulta');
+      }
+    }
+
+    /* ==================== PWA EXCLUSIVO DO CLIENTE (SOMENTE PORTAL DO CLIENTE) ==================== */
+    function ativarModoPWACliente() {
+      if (typeof tecnicoLogado !== 'undefined' && tecnicoLogado) return;
+      try { localStorage.setItem('klimatek_pwa_modo', 'cliente'); } catch (e) {}
+      let link = document.getElementById('klimatek-pwa-manifest');
+      if (!link) {
+        link = document.createElement('link');
+        link.id = 'klimatek-pwa-manifest';
+        link.rel = 'manifest';
+        document.head.appendChild(link);
+      }
+      link.href = 'cliente.webmanifest';
+
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      detectarDispositivoGuiaAppCliente();
+      atualizarBotaoAppClientePWA();
+    }
+
+    function detectarDispositivoGuiaAppCliente() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+      selecionarGuiaAppCliente(isIOS ? 'ios' : (isAndroid ? 'android' : 'desktop'));
+    }
+
+    function selecionarGuiaAppCliente(osTipo) {
+      ['android', 'ios', 'desktop'].forEach(t => {
+        const btn = document.getElementById('pcli-os-btn-' + t);
+        const pnl = document.getElementById('pcli-os-panel-' + t);
+        if (btn) btn.classList.toggle('active', t === osTipo);
+        if (pnl) pnl.style.display = (t === osTipo) ? 'grid' : 'none';
+      });
+    }
+
+    function atualizarBotaoAppClientePWA() {
+      const btn = document.getElementById('btn-pcli-instalar-app');
+      const pill = document.getElementById('pcli-app-status-pill');
+      if (!btn) return;
+      const standalone = typeof estaEmModoStandalonePWA === 'function' && estaEmModoStandalonePWA();
+      if (standalone) {
+        btn.textContent = '✅ App KLIMATEK Cliente Instalado';
+        btn.classList.add('installed');
+        if (pill) pill.textContent = '📱 Você já está usando o App';
+      } else if (typeof deferredInstallPromptCliente !== 'undefined' && deferredInstallPromptCliente) {
+        btn.textContent = '📲 Instalar App Agora (1 Clique)';
+        btn.classList.remove('installed');
+        if (pill) pill.textContent = '⚡ Pronto para instalar neste aparelho';
+      } else {
+        btn.textContent = '📲 Instalar App no Meu Aparelho';
+        btn.classList.remove('installed');
+        if (pill) pill.textContent = '📱 Android, iPhone e Computador';
+      }
+    }
+
+    async function instalarAppClientePWA() {
+      if (typeof estaEmModoStandalonePWA === 'function' && estaEmModoStandalonePWA()) {
+        alert('✅ O App KLIMATEK Cliente já está instalado e ativo neste aparelho!');
+        return;
+      }
+      ativarModoPWACliente();
+      if (typeof deferredInstallPromptCliente !== 'undefined' && deferredInstallPromptCliente) {
+        deferredInstallPromptCliente.prompt();
+        const choice = await deferredInstallPromptCliente.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPromptCliente = null;
+          atualizarBotaoAppClientePWA();
+        }
+        return;
+      }
+      const guide = document.getElementById('pcli-app-guide-box');
+      if (guide) {
+        guide.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        guide.style.boxShadow = '0 0 0 3px rgba(14, 165, 233, 0.45)';
+        setTimeout(() => { guide.style.boxShadow = ''; }, 1800);
+      }
     }
 
     /* ============================================================
@@ -674,6 +757,7 @@
       renderizarLinhaDoTempoPortalCliente();
       renderizarDocsPortalCliente();
       if (typeof resetarChatBotCliente === 'function') resetarChatBotCliente();
+      if (typeof ativarModoPWACliente === 'function') ativarModoPWACliente();
       abrirModal('modal-portal-cliente');
     }
 
@@ -871,15 +955,18 @@
     }
 
     function trocarAbaInternaPortalCliente(aba) {
-      const abas = ['laudos', 'timeline', 'docs'];
+      const abas = ['laudos', 'timeline', 'docs', 'app'];
       abas.forEach(a => {
         const sec = document.getElementById('pcli-sec-' + a);
         const btn = document.getElementById('pcli-view-btn-' + a);
+        const bnav = document.getElementById('pcli-bnav-' + a);
         if (sec) sec.style.display = (a === aba) ? 'block' : 'none';
         if (btn) btn.classList.toggle('active', a === aba);
+        if (bnav) bnav.classList.toggle('active', a === aba);
       });
       if (aba === 'timeline') renderizarLinhaDoTempoPortalCliente();
       if (aba === 'docs') renderizarDocsPortalCliente();
+      if (aba === 'app' && typeof ativarModoPWACliente === 'function') ativarModoPWACliente();
     }
 
     function renderizarDocsPortalCliente() {
@@ -1877,6 +1964,15 @@
 
       const codCliente = urlParams.get('cliente');
       const appParam   = urlParams.get('app');
+
+      // Se abriu pelo App Exclusivo do Cliente (?app=cliente ou PWA instalado no modo cliente), abre SOMENTE o Portal do Cliente!
+      const ehAppCliente = appParam === 'cliente' || (estaEmModoStandalonePWA() && localStorage.getItem('klimatek_pwa_modo') === 'cliente' && appParam !== 'portal');
+      if (ehAppCliente && !codCliente && !urlParams.get('laudo') && !urlParams.get('os') && !urlParams.get('d')) {
+        document.body.classList.add('pcli-app-mode');
+        if (typeof ativarModoPWACliente === 'function') ativarModoPWACliente();
+        setTimeout(() => abrirConsultaGarantia(), 180);
+        return;
+      }
 
       // Se abriu pelo ícone do App PWA instalado (ou ?app=portal), exige equipe autorizada e abre direto no Portal Técnico!
       if ((appParam === 'portal' || estaEmModoStandalonePWA()) && !codCliente && !urlParams.get('laudo') && !urlParams.get('os') && !urlParams.get('d')) {

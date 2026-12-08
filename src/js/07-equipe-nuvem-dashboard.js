@@ -781,6 +781,7 @@
        PWA EXCLUSIVO — APENAS TÉCNICOS E GERENTE AUTENTICADOS
     ============================================================ */
     let deferredInstallPrompt = null;
+    let deferredInstallPromptCliente = null;
 
     function estaEmModoStandalonePWA() {
       return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -794,12 +795,15 @@
       if (btnMob) btnMob.style.display = (mostrar && !estaEmModoStandalonePWA()) ? 'flex' : 'none';
     }
 
-    // Intercepta o prompt de instalação do navegador: bloqueia para visitantes públicos!
+    // Intercepta o prompt de instalação do navegador: separa App Equipe (ERP) vs App Exclusivo do Cliente!
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       if (tecnicoLogado && (tecnicoLogado.cargo === 'gerente' || tecnicoLogado.cargo === 'tecnico')) {
         deferredInstallPrompt = e;
         atualizarVisibilidadeBotoesPWA(true);
+      } else if ((typeof portalClienteAtual !== 'undefined' && portalClienteAtual) || localStorage.getItem('klimatek_cliente_sessao') || localStorage.getItem('klimatek_pwa_modo') === 'cliente') {
+        deferredInstallPromptCliente = e;
+        if (typeof atualizarBotaoAppClientePWA === 'function') atualizarBotaoAppClientePWA();
       } else {
         deferredInstallPrompt = null;
       }
@@ -807,7 +811,9 @@
 
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
+      deferredInstallPromptCliente = null;
       atualizarVisibilidadeBotoesPWA(false);
+      if (typeof atualizarBotaoAppClientePWA === 'function') atualizarBotaoAppClientePWA();
     });
 
     function ativarModoPWAAutorizado(usuarioObj) {
@@ -815,6 +821,7 @@
 
       // Salva sessão autorizada com expiração automática de 7 dias (sem armazenar senha!)
       try {
+        localStorage.setItem('klimatek_pwa_modo', 'portal');
         localStorage.setItem('klimatek_sessao_pwa', JSON.stringify({
           usuario: usuarioObj.usuario,
           cargo: usuarioObj.cargo,
@@ -822,14 +829,15 @@
         }));
       } catch (e) {}
 
-      // Injeta o manifest PWA dinamicamente SOMENTE para equipe autorizada
-      if (!document.getElementById('klimatek-pwa-manifest')) {
-        const link = document.createElement('link');
+      // Injeta/atualiza o manifest PWA dinamicamente SOMENTE para equipe autorizada
+      let link = document.getElementById('klimatek-pwa-manifest');
+      if (!link) {
+        link = document.createElement('link');
         link.id = 'klimatek-pwa-manifest';
         link.rel = 'manifest';
-        link.href = 'site.webmanifest';
         document.head.appendChild(link);
       }
+      link.href = 'site.webmanifest';
 
       // Registra o Service Worker (suporte offline em campo)
       if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {

@@ -96,7 +96,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=73" />
-  <link rel="stylesheet" href="css/style.css?v=93" />
+  <link rel="stylesheet" href="css/style.css?v=94" />
 </head>
 
 <body>
@@ -3814,7 +3814,7 @@
           <button type="button" id="btn-pcli-sair" onclick="sairPortalCliente()"
             style="display:none;padding:7px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.5);background:rgba(220,38,38,0.18);color:#fecaca;font-size:0.76rem;font-weight:700;cursor:pointer;">🚪
             Sair</button>
-          <button type="button" onclick="fecharModal('modal-portal-cliente')" aria-label="Fechar"
+          <button type="button" id="btn-pcli-fechar" onclick="fecharModal('modal-portal-cliente')" aria-label="Fechar"
             style="width:34px;height:34px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#ffffff;font-size:1rem;cursor:pointer;">✕</button>
         </div>
       </div>
@@ -3873,6 +3873,8 @@
               onclick="trocarAbaInternaPortalCliente('timeline')">📜 Minha Linha do Tempo</button>
             <button type="button" id="pcli-view-btn-docs" class="pcli-nav-tab"
               onclick="trocarAbaInternaPortalCliente('docs')">🧾 Notas Fiscais &amp; Orçamentos</button>
+            <button type="button" id="pcli-view-btn-app" class="pcli-nav-tab pcli-nav-tab-app"
+              onclick="trocarAbaInternaPortalCliente('app')">📲 Baixar App</button>
           </div>
 
           <div id="pcli-sec-laudos">
@@ -3910,8 +3912,172 @@
             <div id="pcli-docs-list"
               style="display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;"></div>
           </div>
+
+          <!-- ABA 4: BAIXAR APP EXCLUSIVO DO CLIENTE -->
+          <div id="pcli-sec-app" style="display:none;">
+            <div class="pcli-app-hero">
+              <div class="pcli-app-hero-left">
+                <div class="pcli-app-badge">✨ APP EXCLUSIVO DO CLIENTE • 100% GRÁTIS</div>
+                <h3 class="pcli-app-title">Instale o App KLIMATEK Cliente</h3>
+                <p class="pcli-app-subtitle">
+                  Tenha seus <strong>Laudos PMOC</strong>, <strong>Garantias Ativas</strong>, <strong>Notas Fiscais</strong>,
+                  <strong>Linha do Tempo</strong> e <strong>Assistente IA 24h</strong> direto na tela inicial do seu celular —
+                  rápido, leve e com acesso exclusivo ao seu Portal do Cliente.
+                </p>
+                <div class="pcli-app-cta-row">
+                  <button type="button" id="btn-pcli-instalar-app" class="pcli-app-btn-primary"
+                    onclick="instalarAppClientePWA()">
+                    📲 Instalar App Agora
+                  </button>
+                  <span id="pcli-app-status-pill" class="pcli-app-status-pill">⚡ Instalação em 1 toque</span>
+                </div>
+              </div>
+              <div class="pcli-app-phone-preview" aria-hidden="true">
+                <div class="pcli-phone-notch"></div>
+                <div class="pcli-phone-screen">
+                  <div class="pcli-phone-icon-wrap">
+                    <img src="img/favicon-klimatek-192.png" alt="Ícone App KLIMATEK Cliente" />
+                  </div>
+                  <div class="pcli-phone-appname">KlimaTek Cliente</div>
+                  <div class="pcli-phone-apptag">Portal Exclusivo</div>
+                  <div class="pcli-phone-mini-cards">
+                    <div class="pcli-mini-card"><span>🛡️</span> Garantias Ativas</div>
+                    <div class="pcli-mini-card"><span>📄</span> Laudos PMOC</div>
+                    <div class="pcli-mini-card"><span>🤖</span> Assistente IA</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pcli-app-features">
+              <div class="pcli-app-feat-card">
+                <div class="pcli-app-feat-ico">⚡</div>
+                <h4>Acesso em 1 Toque</h4>
+                <p>Abre direto no seu Portal do Cliente em tela cheia, sem precisar digitar endereço no navegador.</p>
+              </div>
+              <div class="pcli-app-feat-card">
+                <div class="pcli-app-feat-ico">🛡️</div>
+                <h4>Laudos &amp; Garantias</h4>
+                <p>Consulte certificados PMOC com fotos Antes x Depois e baixe os PDFs oficiais quando precisar.</p>
+              </div>
+              <div class="pcli-app-feat-card">
+                <div class="pcli-app-feat-ico">🧾</div>
+                <h4>NFs &amp; Orçamentos</h4>
+                <p>Baixe suas Notas Fiscais (NFS-e) e aprove propostas comerciais direto pelo celular.</p>
+              </div>
+              <div class="pcli-app-feat-card">
+                <div class="pcli-app-feat-ico">🔒</div>
+                <h4>Privado &amp; Exclusivo</h4>
+                <p>App dedicado somente ao Portal do Cliente — protegido pelo seu e-mail e senha pessoal.</p>
+              </div>
+            </div>
+
+            <div class="pcli-app-guide-box" id="pcli-app-guide-box">
+              <div class="pcli-app-guide-head">
+                <div>
+                  <h4>📱 Como instalar no seu aparelho</h4>
+                  <p>Escolha seu sistema abaixo (já detectamos automaticamente o seu dispositivo):</p>
+                </div>
+                <div class="pcli-os-tabs">
+                  <button type="button" id="pcli-os-btn-android" class="pcli-os-tab active"
+                    onclick="selecionarGuiaAppCliente('android')">🤖 Android</button>
+                  <button type="button" id="pcli-os-btn-ios" class="pcli-os-tab"
+                    onclick="selecionarGuiaAppCliente('ios')">🍎 iPhone / iPad</button>
+                  <button type="button" id="pcli-os-btn-desktop" class="pcli-os-tab"
+                    onclick="selecionarGuiaAppCliente('desktop')">💻 Computador</button>
+                </div>
+              </div>
+
+              <div id="pcli-os-panel-android" class="pcli-os-steps">
+                <div class="pcli-os-step">
+                  <span class="pcli-step-num">1</span>
+                  <div>
+                    <strong>Clique em "📲 Instalar App Agora"</strong> acima (ou toque nos 3 pontinhos <strong>⋮</strong> do Google Chrome).
+                  </div>
+                </div>
+                <div class="pcli-os-step">
+                  <span class="pcli-step-num">2</span>
+                  <div>
+                    Toque em <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.
+                  </div>
+                </div>
+                <div class="pcli-os-step">
+                  <span class="pcli-step-num">3</span>
+                  <div>
+                    Pronto! O ícone <strong>KlimaTek Cliente</strong> aparece na sua tela inicial e abre direto no seu Portal.
+                  </div>
+                </div>
+              </div>
+
+              <div id="pcli-os-panel-ios" class="pcli-os-steps" style="display:none;">
+                <div class="pcli-os-step">
+                  <span class="pcli-step-num">1</span>
+                  <div>
+                    Abra este site no navegador <strong>Safari</strong> do seu iPhone ou iPad.
+                  </div>
+                </div>
+                <div class="pcli-os-step">
+                  <span class="pcli-step-num">2</span>
+                  <div>
+                    Toque no botão <strong>Compartilhar (⬆️)</strong> na barra inferior do Safari.
+                  </div>
+                </div>
+                <div class="pcli-os-step">
+                  <span class="pcli-step-num">3</span>
+                  <div>
+                    Role para baixo, toque em <strong>"Adicionar à Tela de Início" (➕)</strong> e depois em <strong>"Adicionar"</strong>.
+                  </div>
+                </div>
+              </div>
+
+              <div id="pcli-os-panel-desktop" class="pcli-os-steps" style="display:none;">
+                <div class="pcli-os-step">
+                  <span class="pcli-step-num">1</span>
+                  <div>
+                    Clique no botão azul <strong>"📲 Instalar App Agora"</strong> acima.
+                  </div>
+                </div>
+                <div class="pcli-os-step">
+                  <span class="pcli-step-num">2</span>
+                  <div>
+                    Ou clique no ícone de <strong>instalação (⊕)</strong> no canto direito da barra de endereços do Chrome/Edge.
+                  </div>
+                </div>
+                <div class="pcli-os-step">
+                  <span class="pcli-step-num">3</span>
+                  <div>
+                    Confirme em <strong>"Instalar"</strong> — o App <strong>KlimaTek Cliente</strong> abrirá em janela própria!
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+
+      <!-- BARRA INFERIOR ESTILO APP NATIVO NO CELULAR -->
+      <nav class="pcli-bottom-nav" aria-label="Navegação do App Cliente">
+        <button type="button" id="pcli-bnav-laudos" class="pcli-bnav-btn active"
+          onclick="trocarAbaInternaPortalCliente('laudos')">
+          <span class="pcli-bnav-ico">🛡️</span>
+          <span>Laudos</span>
+        </button>
+        <button type="button" id="pcli-bnav-timeline" class="pcli-bnav-btn"
+          onclick="trocarAbaInternaPortalCliente('timeline')">
+          <span class="pcli-bnav-ico">📜</span>
+          <span>Histórico</span>
+        </button>
+        <button type="button" id="pcli-bnav-docs" class="pcli-bnav-btn"
+          onclick="trocarAbaInternaPortalCliente('docs')">
+          <span class="pcli-bnav-ico">🧾</span>
+          <span>NFs &amp; Docs</span>
+        </button>
+        <button type="button" id="pcli-bnav-app" class="pcli-bnav-btn"
+          onclick="trocarAbaInternaPortalCliente('app')">
+          <span class="pcli-bnav-ico">📲</span>
+          <span>Baixar App</span>
+        </button>
+      </nav>
 
       <!-- BOT ASSISTENTE IA EXCLUSIVO DO CLIENTE LOGADO -->
       <button type="button" id="pcli-bot-fab" class="pcli-bot-fab" onclick="alternarChatBotCliente()"
@@ -4852,7 +5018,7 @@
   <div id="laudo-print-area"></div>
 
   <script src="js/app.js?v=73"></script>
-  <script src="js/app.js?v=93"></script>
+  <script src="js/app.js?v=94"></script>
 </body>
 
 </html>
