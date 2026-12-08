@@ -63,7 +63,7 @@
           bannerTec.style.display = 'flex';
           bannerTec.innerHTML = `
             <div>
-              <div class="tech-jobs-title">👷 Meus Trabalhos Designados — ${escHtml(tecnicoLogado.nome)}</div>
+              <div class="tech-jobs-title">Meus Trabalhos Designados — ${escHtml(tecnicoLogado.nome)}</div>
               <div class="tech-jobs-sub">Todas as Ordens de Serviço atribuídas a você pelo gerente aparecem aqui automaticamente.</div>
             </div>
             <div class="tech-jobs-stats">
