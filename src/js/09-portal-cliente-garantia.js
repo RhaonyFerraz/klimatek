@@ -1160,10 +1160,16 @@
             <h3 style="font-family:var(--font-heading);font-size:1.12rem;margin:4px 0 2px;color:#ffffff;">Meu Painel BI de Climatização</h3>
             <div style="font-size:0.78rem;color:#cbd5e1;">Acompanhe em tempo real a saúde das suas garantias, histórico de atendimentos e cuidados dos seus equipamentos.</div>
           </div>
-          <a href="https://wa.me/5511998695746?text=${msgAgendar}" target="_blank" rel="noopener"
-            style="padding:9px 15px;border-radius:10px;background:linear-gradient(135deg,#25d366,#16a34a);color:#fff;font-size:0.78rem;font-weight:800;text-decoration:none;white-space:nowrap;">
-            📅 Agendar Preventiva
-          </a>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" onclick="exportarExcelPortalCliente()"
+              style="padding:9px 15px;border-radius:10px;border:1px solid rgba(56,189,248,0.55);background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:0.78rem;font-weight:800;cursor:pointer;white-space:nowrap;">
+              📊 Baixar Excel Completo
+            </button>
+            <a href="https://wa.me/5511998695746?text=${msgAgendar}" target="_blank" rel="noopener"
+              style="padding:9px 15px;border-radius:10px;background:linear-gradient(135deg,#25d366,#16a34a);color:#fff;font-size:0.78rem;font-weight:800;text-decoration:none;white-space:nowrap;">
+              📅 Agendar Preventiva
+            </a>
+          </div>
         </div>
 
         <div class="pcli-bi-insights">
@@ -1248,6 +1254,346 @@
           </div>
         </div>
       `;
+    }
+
+    /* ==================== EXPORTAÇÃO EXCEL HARMONIOSA MULTI-ABAS (EXCLUSIVA DO CLIENTE) ==================== */
+    function exportarExcelPortalCliente() {
+      if (!portalClienteAtual) {
+        alert('Acesse seu Portal do Cliente primeiro para baixar sua planilha.');
+        return;
+      }
+      const c = portalClienteAtual;
+      const nomeNorm = String(c.nome || '').trim().toLowerCase();
+      const emailNorm = String(c.email || '').trim().toLowerCase();
+      const telNorm = String(c.telefone || '').replace(/\D/g, '');
+      const pertence = (obj) => {
+        if (!obj) return false;
+        const n = String(obj.cliente || obj.nome || '').trim().toLowerCase();
+        const em = String(obj.email || '').trim().toLowerCase();
+        const t = String(obj.telefone || '').replace(/\D/g, '');
+        if (emailNorm && em && em === emailNorm) return true;
+        if (telNorm.length >= 8 && t.length >= 8 && t.slice(-8) === telNorm.slice(-8)) return true;
+        if (nomeNorm && n && n === nomeNorm) return true;
+        return false;
+      };
+
+      const laudos = portalClienteLaudos || [];
+      const ordens = obterListaOS().filter(pertence);
+      const orcamentos = obterListaOrcamentos().filter(pertence);
+
+      const gAtivas = laudos.filter(l => l._estado === 'ativa').length;
+      const gAndamento = laudos.filter(l => l._estado === 'andamento').length;
+      const gExpiradas = laudos.filter(l => l._estado === 'expirada').length;
+      const pctProt = laudos.length > 0 ? Math.round(((gAtivas + gAndamento) / laudos.length) * 100) : 100;
+      const orcAprov = orcamentos.filter(o => o.status === 'aprovado');
+      const totalInvestido = orcAprov.reduce((s, o) => s + Number(o.total || o.valor || 0), 0);
+      const qtdNFs = ordens.filter(o => o.nfArquivoNome).length;
+      const emitidoEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+      const xEsc = (v) => String(v === null || typeof v === 'undefined' ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+      const cellStr = (val, style = 'sCell', mergeAcross = 0) =>
+        `<Cell ss:StyleID="${style}"${mergeAcross > 0 ? ` ss:MergeAcross="${mergeAcross}"` : ''}><Data ss:Type="String">${xEsc(val)}</Data></Cell>`;
+      const cellNum = (val, style = 'sNum') =>
+        `<Cell ss:StyleID="${style}"><Data ss:Type="Number">${Number(val || 0)}</Data></Cell>`;
+
+      // ABA 1: RESUMO GERAL
+      const sheetResumo = `
+        <Worksheet ss:Name="Resumo Geral">
+          <Table>
+            <Column ss:Width="210"/>
+            <Column ss:Width="280"/>
+            <Column ss:Width="170"/>
+            <Column ss:Width="190"/>
+            <Row ss:Height="34">
+              ${cellStr('KLIMATEK CLIMATIZAÇÃO & SISTEMAS HVAC — RELATÓRIO EXCLUSIVO DO CLIENTE', 'sBanner', 3)}
+            </Row>
+            <Row ss:Height="22">
+              ${cellStr('Portal do Cliente • Emitido em ' + emitidoEm + ' • WhatsApp Oficial: +55 11 99869-5746 • klimatek.com.br', 'sSubBanner', 3)}
+            </Row>
+            <Row ss:Height="10"/>
+            <Row ss:Height="24">
+              ${cellStr('DADOS CADASTRAIS DO CLIENTE', 'sSecTitle', 3)}
+            </Row>
+            <Row ss:Height="22">${cellStr('Nome / Razão Social', 'sLabel')}${cellStr(c.nome || '—', 'sVal', 2)}</Row>
+            <Row ss:Height="22">${cellStr('Código do Cliente', 'sLabel')}${cellStr(c.id || 'KLIMATEK', 'sVal')}${cellStr('Telefone / WhatsApp', 'sLabel')}${cellStr(c.telefone || '—', 'sVal')}</Row>
+            <Row ss:Height="22">${cellStr('E-mail Cadastrado', 'sLabel')}${cellStr(c.email || '—', 'sVal')}${cellStr('Endereço', 'sLabel')}${cellStr(c.endereco || '—', 'sVal')}</Row>
+            <Row ss:Height="12"/>
+            <Row ss:Height="24">
+              ${cellStr('INDICADORES CONSOLIDADOS (PAINEL BI)', 'sSecTitle', 3)}
+            </Row>
+            <Row ss:Height="24">
+              ${cellStr('Indicador', 'sTh')}
+              ${cellStr('Resultado', 'sTh')}
+              ${cellStr('Detalhamento', 'sTh', 1)}
+            </Row>
+            <Row ss:Height="22">${cellStr('Total de Laudos PMOC', 'sCell')}${cellNum(laudos.length, 'sNumCenter')}${cellStr(`${gAtivas} ativa(s) • ${gAndamento} em atendimento • ${gExpiradas} expirada(s)`, 'sCell', 1)}</Row>
+            <Row ss:Height="22">${cellStr('Saúde das Garantias', 'sCellAlt')}${cellStr(pctProt + '% Protegido', 'sOk')}${cellStr('Percentual de equipamentos com garantia ativa ou em atendimento', 'sCellAlt', 1)}</Row>
+            <Row ss:Height="22">${cellStr('Ordens de Serviço (O.S.)', 'sCell')}${cellNum(ordens.length, 'sNumCenter')}${cellStr('Histórico completo de atendimentos realizados e agendados', 'sCell', 1)}</Row>
+            <Row ss:Height="22">${cellStr('Propostas / Orçamentos', 'sCellAlt')}${cellNum(orcamentos.length, 'sNumCenter')}${cellStr(`${orcAprov.length} proposta(s) aprovada(s) • ${orcamentos.length - orcAprov.length} pendente(s)`, 'sCellAlt', 1)}</Row>
+            <Row ss:Height="22">${cellStr('Total Investido em Climatização', 'sCell')}${cellNum(totalInvestido, 'sMoneyBold')}${cellStr('Soma das propostas comerciais aprovadas', 'sCell', 1)}</Row>
+            <Row ss:Height="22">${cellStr('Notas Fiscais (NFS-e)', 'sCellAlt')}${cellNum(qtdNFs, 'sNumCenter')}${cellStr('Disponíveis para download no Portal do Cliente KLIMATEK', 'sCellAlt', 1)}</Row>
+          </Table>
+        </Worksheet>`;
+
+      // ABA 2: LAUDOS E GARANTIAS
+      const rowsLaudos = laudos.length > 0 ? laudos.map((l, idx) => {
+        const st = idx % 2 === 1 ? 'sCellAlt' : 'sCell';
+        const stBadge = l._estado === 'ativa' ? 'sOk' : (l._estado === 'andamento' ? 'sInfo' : 'sWarn');
+        const stTxt = l._estado === 'ativa' ? 'Garantia Ativa' : (l._estado === 'andamento' ? 'Em Atendimento' : 'Garantia Expirada');
+        const eq = `${l.marca || '—'} ${l.modelo && l.modelo !== '—' ? l.modelo : ''}`.trim();
+        return `<Row ss:Height="22">
+          ${cellStr(l.numLaudo || l.os || '—', st)}
+          ${cellStr(l.os || '—', st)}
+          ${cellStr(eq, st)}
+          ${cellStr(l.btu || '—', st)}
+          ${cellStr(l.tipoServ || 'Climatização', st)}
+          ${cellStr(l.tecnico || 'Equipe KLIMATEK', st)}
+          ${cellStr(l.dataServFmt || formatarDataBR(l.dataServ || l.dataServStr || '') || '—', st)}
+          ${cellStr(l.dataFimFmt || '—', st)}
+          ${cellStr(typeof l._dias === 'number' ? (l._dias > 0 ? `${l._dias} dia(s)` : 'Expirada') : '—', st)}
+          ${cellStr(stTxt, stBadge)}
+        </Row>`;
+      }).join('') : `<Row ss:Height="22">${cellStr('Nenhum laudo registrado ainda.', 'sCell', 9)}</Row>`;
+
+      const sheetLaudos = `
+        <Worksheet ss:Name="Laudos e Garantias">
+          <Table>
+            <Column ss:Width="130"/><Column ss:Width="110"/><Column ss:Width="150"/><Column ss:Width="90"/>
+            <Column ss:Width="170"/><Column ss:Width="135"/><Column ss:Width="95"/><Column ss:Width="105"/>
+            <Column ss:Width="95"/><Column ss:Width="120"/>
+            <Row ss:Height="30">${cellStr('LAUDOS TÉCNICOS PMOC & CERTIFICADOS DE GARANTIA — ' + (c.nome || 'CLIENTE'), 'sBanner', 9)}</Row>
+            <Row ss:Height="24">
+              ${cellStr('Código Laudo', 'sTh')}${cellStr('Nº O.S.', 'sTh')}${cellStr('Equipamento / Marca', 'sTh')}${cellStr('BTUs', 'sTh')}
+              ${cellStr('Tipo de Serviço', 'sTh')}${cellStr('Técnico', 'sTh')}${cellStr('Data Serviço', 'sTh')}${cellStr('Garantia Até', 'sTh')}
+              ${cellStr('Dias Restantes', 'sTh')}${cellStr('Status', 'sTh')}
+            </Row>
+            ${rowsLaudos}
+          </Table>
+        </Worksheet>`;
+
+      // ABA 3: ORDENS DE SERVIÇO
+      const rowsOS = ordens.length > 0 ? ordens.map((o, idx) => {
+        const st = idx % 2 === 1 ? 'sCellAlt' : 'sCell';
+        const stBadge = o.status === 'finalizado' ? 'sOk' : (o.status === 'andamento' ? 'sInfo' : 'sWarn');
+        const stTxt = o.status === 'finalizado' ? 'Concluído' : (o.status === 'andamento' ? 'Em Execução' : 'Agendado');
+        const eq = [o.marca, o.modelo, o.btu].filter(Boolean).join(' ') || '—';
+        return `<Row ss:Height="22">
+          ${cellStr(o.id || '—', st)}
+          ${cellStr(o.dataAgendada ? formatarDataBR(o.dataAgendada) : (o.dataCriacao || '—'), st)}
+          ${cellStr(o.tipoServ || o.servico || 'Atendimento', st)}
+          ${cellStr(eq, st)}
+          ${cellStr(o.tecnicoNome || 'Equipe KLIMATEK', st)}
+          ${cellStr(stTxt, stBadge)}
+          ${cellStr(o.checkinHora || '—', st)}
+          ${cellStr(o.checkoutHora || '—', st)}
+          ${cellStr(o.nfArquivoNome ? 'Disponível (' + o.nfArquivoNome + ')' : '—', st)}
+        </Row>`;
+      }).join('') : `<Row ss:Height="22">${cellStr('Nenhuma Ordem de Serviço registrada ainda.', 'sCell', 8)}</Row>`;
+
+      const sheetOS = `
+        <Worksheet ss:Name="Ordens de Servico">
+          <Table>
+            <Column ss:Width="115"/><Column ss:Width="95"/><Column ss:Width="175"/><Column ss:Width="160"/>
+            <Column ss:Width="135"/><Column ss:Width="110"/><Column ss:Width="85"/><Column ss:Width="85"/><Column ss:Width="170"/>
+            <Row ss:Height="30">${cellStr('HISTÓRICO DE ORDENS DE SERVIÇO — ' + (c.nome || 'CLIENTE'), 'sBanner', 8)}</Row>
+            <Row ss:Height="24">
+              ${cellStr('Nº O.S.', 'sTh')}${cellStr('Data', 'sTh')}${cellStr('Serviço', 'sTh')}${cellStr('Equipamento', 'sTh')}
+              ${cellStr('Técnico', 'sTh')}${cellStr('Status', 'sTh')}${cellStr('Chegada', 'sTh')}${cellStr('Término', 'sTh')}${cellStr('Nota Fiscal', 'sTh')}
+            </Row>
+            ${rowsOS}
+          </Table>
+        </Worksheet>`;
+
+      // ABA 4: PROPOSTAS E NOTAS FISCAIS
+      const rowsDocs = [];
+      let somaPropostas = 0;
+      orcamentos.forEach((o, idx) => {
+        const st = idx % 2 === 1 ? 'sCellAlt' : 'sCell';
+        const val = Number(o.total || o.valor || 0);
+        somaPropostas += val;
+        const aprov = o.status === 'aprovado';
+        rowsDocs.push(`<Row ss:Height="22">
+          ${cellStr(o.id || '—', st)}
+          ${cellStr('Proposta Comercial', st)}
+          ${cellStr(o.dataEmissao ? formatarDataBR(o.dataEmissao) : '—', st)}
+          ${cellStr(aprov ? 'Aprovada' : 'Pendente', aprov ? 'sOk' : 'sWarn')}
+          ${cellStr(o.pagamento || 'Pix / Cartão', st)}
+          ${cellNum(val, 'sMoney')}
+          ${cellStr('https://klimatek.com.br/?orc=' + encodeURIComponent(o.id || '') + '&pdf=1', st)}
+        </Row>`);
+      });
+      ordens.filter(o => o.nfArquivoNome).forEach((o, idx) => {
+        const st = (orcamentos.length + idx) % 2 === 1 ? 'sCellAlt' : 'sCell';
+        rowsDocs.push(`<Row ss:Height="22">
+          ${cellStr(o.id || '—', st)}
+          ${cellStr('Nota Fiscal (NFS-e)', st)}
+          ${cellStr(o.nfArquivoEm || (o.dataAgendada ? formatarDataBR(o.dataAgendada) : '—'), st)}
+          ${cellStr('Emitida', 'sOk')}
+          ${cellStr(o.nfArquivoNome || 'NF', st)}
+          ${cellNum(Number(o.valorFinal || o.valor || 0), 'sMoney')}
+          ${cellStr('https://klimatek.com.br/?nf=' + encodeURIComponent(o.id || ''), st)}
+        </Row>`);
+      });
+      const rowsDocsHtml = rowsDocs.length > 0
+        ? rowsDocs.join('') + `<Row ss:Height="24">${cellStr('TOTAL DE PROPOSTAS LISTADAS', 'sTotalLbl', 4)}${cellNum(somaPropostas, 'sMoneyBold')}${cellStr('', 'sTotalLbl')}</Row>`
+        : `<Row ss:Height="22">${cellStr('Nenhuma proposta ou nota fiscal registrada ainda.', 'sCell', 6)}</Row>`;
+
+      const sheetDocs = `
+        <Worksheet ss:Name="Propostas e NFs">
+          <Table>
+            <Column ss:Width="120"/><Column ss:Width="135"/><Column ss:Width="95"/><Column ss:Width="105"/>
+            <Column ss:Width="150"/><Column ss:Width="115"/><Column ss:Width="250"/>
+            <Row ss:Height="30">${cellStr('PROPOSTAS COMERCIAIS & NOTAS FISCAIS — ' + (c.nome || 'CLIENTE'), 'sBanner', 6)}</Row>
+            <Row ss:Height="24">
+              ${cellStr('Código', 'sTh')}${cellStr('Documento', 'sTh')}${cellStr('Data', 'sTh')}${cellStr('Status', 'sTh')}
+              ${cellStr('Pagamento / Arquivo', 'sTh')}${cellStr('Valor (R$)', 'sTh')}${cellStr('Link Oficial KLIMATEK', 'sTh')}
+            </Row>
+            ${rowsDocsHtml}
+          </Table>
+        </Worksheet>`;
+
+      const workbookXml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="Default" ss:Name="Normal">
+      <Alignment ss:Vertical="Center" ss:WrapText="1"/>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#0F172A"/>
+    </Style>
+    <Style ss:ID="sBanner">
+      <Alignment ss:Horizontal="Left" ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="13" ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#0B1324" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="sSubBanner">
+      <Alignment ss:Horizontal="Left" ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="9.5" ss:Bold="1" ss:Color="#E0F2FE"/>
+      <Interior ss:Color="#0284C7" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="sSecTitle">
+      <Alignment ss:Horizontal="Left" ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="10.5" ss:Bold="1" ss:Color="#0369A1"/>
+      <Interior ss:Color="#E0F2FE" ss:Pattern="Solid"/>
+      <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0284C7"/></Borders>
+    </Style>
+    <Style ss:ID="sLabel">
+      <Alignment ss:Horizontal="Left" ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#334155"/>
+      <Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+      </Borders>
+    </Style>
+    <Style ss:ID="sVal">
+      <Alignment ss:Horizontal="Left" ss:Vertical="Center" ss:WrapText="1"/>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#0F172A"/>
+      <Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+      </Borders>
+    </Style>
+    <Style ss:ID="sTh">
+      <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#0F1E3A" ss:Pattern="Solid"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#38BDF8"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E293B"/>
+      </Borders>
+    </Style>
+    <Style ss:ID="sCell">
+      <Alignment ss:Horizontal="Left" ss:Vertical="Center" ss:WrapText="1"/>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#0F172A"/>
+      <Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#F1F5F9"/>
+      </Borders>
+    </Style>
+    <Style ss:ID="sCellAlt">
+      <Alignment ss:Horizontal="Left" ss:Vertical="Center" ss:WrapText="1"/>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#0F172A"/>
+      <Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+      </Borders>
+    </Style>
+    <Style ss:ID="sNumCenter">
+      <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="10.5" ss:Bold="1" ss:Color="#0369A1"/>
+      <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders>
+    </Style>
+    <Style ss:ID="sMoney">
+      <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#0F172A"/>
+      <NumberFormat ss:Format="&quot;R$ &quot;#,##0.00"/>
+      <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders>
+    </Style>
+    <Style ss:ID="sMoneyBold">
+      <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="10.5" ss:Bold="1" ss:Color="#15803D"/>
+      <Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/>
+      <NumberFormat ss:Format="&quot;R$ &quot;#,##0.00"/>
+      <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#16A34A"/></Borders>
+    </Style>
+    <Style ss:ID="sTotalLbl">
+      <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#0B1324"/>
+      <Interior ss:Color="#E0F2FE" ss:Pattern="Solid"/>
+      <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0284C7"/></Borders>
+    </Style>
+    <Style ss:ID="sOk">
+      <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#15803D"/>
+      <Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/>
+      <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#86EFAC"/></Borders>
+    </Style>
+    <Style ss:ID="sInfo">
+      <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#0369A1"/>
+      <Interior ss:Color="#E0F2FE" ss:Pattern="Solid"/>
+      <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7DD3FC"/></Borders>
+    </Style>
+    <Style ss:ID="sWarn">
+      <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#B45309"/>
+      <Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/>
+      <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCD34D"/></Borders>
+    </Style>
+  </Styles>
+  ${sheetResumo}
+  ${sheetLaudos}
+  ${sheetOS}
+  ${sheetDocs}
+</Workbook>`;
+
+      const nomeArquivo = 'KLIMATEK_Relatorio_' + String(c.nome || 'Cliente')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 32) +
+        '_' + obterHojeISO() + '.xls';
+
+      const blob = new Blob([workbookXml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+        a.remove();
+      }, 1500);
     }
 
     function renderizarDocsPortalCliente() {
