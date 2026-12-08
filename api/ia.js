@@ -93,23 +93,41 @@ export async function handleIA(request, env, url) {
     }
   }
 
-  // ==================== ASSISTENTE IA EXCLUSIVO DOS TÉCNICOS (API 100% SEPARADA) ====================
+  // ==================== ASSISTENTE IA EXCLUSIVO DOS TÉCNICOS (MULTI-CHAVE COM FAILOVER AUTOMÁTICO) ====================
+  const coletarChavesTecnico = () => {
+    const brutas = [
+      env && env.AI_TECNICO_API_KEY,
+      env && env.AI_TECNICO_API_KEY_2,
+      env && env.AI_TECNICO_API_KEY_3,
+      env && env.AI_TECNICO_API_KEY_4
+    ];
+    const lista = [];
+    brutas.forEach(raw => {
+      String(raw || '').split(/[\n,;]+/).forEach(k => {
+        const limpa = k.trim();
+        if (limpa && !lista.includes(limpa)) lista.push(limpa);
+      });
+    });
+    return lista;
+  };
+
   if (url.pathname === '/api/ai/tecnico/status' && request.method === 'GET') {
-    const k = String((env && env.AI_TECNICO_API_KEY) || '').trim();
+    const chaves = coletarChavesTecnico();
+    const k = chaves[0] || '';
     const provider = !k ? 'none'
       : k.startsWith('gsk_') ? 'groq'
       : k.startsWith('sk-or-') ? 'openrouter'
       : k.startsWith('sk-') ? 'openai'
       : 'gemini';
     return Response.json(
-      { configured: Boolean(k), dedicatedKey: Boolean(k), provider },
+      { configured: chaves.length > 0, dedicatedKey: chaves.length > 0, provider, keysCount: chaves.length },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
   if (url.pathname === '/api/ai/tecnico' && request.method === 'POST') {
-    const apiKey = String((env && env.AI_TECNICO_API_KEY) || '').trim();
-    if (!apiKey) {
+    const chavesTecnico = coletarChavesTecnico();
+    if (chavesTecnico.length === 0) {
       return Response.json({
         ok: false,
         notConfigured: true,
@@ -142,79 +160,90 @@ export async function handleIA(request, env, url) {
       `6. TOM DE CONVERSA: O chat já exibiu uma saudação inicial. NÃO comece suas respostas com "Olá", "Oi", "Tudo bem?" ou saudações repetitivas — seja direto, objetivo, organizado em tópicos curtos e prático para leitura rápida no celular em campo.\n\n` +
       `DADOS EXCLUSIVOS DO TÉCNICO LOGADO:\n${JSON.stringify(contextoTecnico)}`;
 
-    try {
-      // 1) Provedores OpenAI-compatíveis (Groq gsk_, OpenRouter sk-or-, OpenAI sk-, ou URL customizada)
-      const isOpenAICompat = apiKey.startsWith('gsk_') || apiKey.startsWith('sk-') || Boolean(env && env.AI_TECNICO_URL);
-      if (isOpenAICompat) {
-        let endpoint = String((env && env.AI_TECNICO_URL) || '').trim();
-        let model = String((env && env.AI_TECNICO_MODEL) || '').trim();
-        let provider = 'openai';
+    let ultimoErroTec = 'Limite temporário atingido nas chaves da IA dos Técnicos.';
 
-        if (apiKey.startsWith('gsk_')) {
-          endpoint = endpoint || 'https://api.groq.com/openai/v1/chat/completions';
-          model = model || 'llama-3.3-70b-versatile';
-          provider = 'groq';
-        } else if (apiKey.startsWith('sk-or-')) {
-          endpoint = endpoint || 'https://openrouter.ai/api/v1/chat/completions';
-          model = model || 'openai/gpt-4o-mini';
-          provider = 'openrouter';
-        } else {
-          endpoint = endpoint || 'https://api.openai.com/v1/chat/completions';
-          model = model || 'gpt-4o-mini';
-          provider = 'openai';
+    for (let idx = 0; idx < chavesTecnico.length; idx++) {
+      const apiKey = chavesTecnico[idx];
+      try {
+        // 1) Provedores OpenAI-compatíveis (Groq gsk_, OpenRouter sk-or-, OpenAI sk-, ou URL customizada)
+        const isOpenAICompat = apiKey.startsWith('gsk_') || apiKey.startsWith('sk-') || Boolean(env && env.AI_TECNICO_URL);
+        if (isOpenAICompat) {
+          let endpoint = String((env && env.AI_TECNICO_URL) || '').trim();
+          let model = String((env && env.AI_TECNICO_MODEL) || '').trim();
+          let provider = 'openai';
+
+          if (apiKey.startsWith('gsk_')) {
+            endpoint = endpoint || 'https://api.groq.com/openai/v1/chat/completions';
+            model = model || 'llama-3.3-70b-versatile';
+            provider = 'groq';
+          } else if (apiKey.startsWith('sk-or-')) {
+            endpoint = endpoint || 'https://openrouter.ai/api/v1/chat/completions';
+            model = model || 'openai/gpt-4o-mini';
+            provider = 'openrouter';
+          } else {
+            endpoint = endpoint || 'https://api.openai.com/v1/chat/completions';
+            model = model || 'gpt-4o-mini';
+            provider = 'openai';
+          }
+
+          const messages = [{ role: 'system', content: systemPromptTec }];
+          historico.forEach(h => {
+            if (h && h.texto) {
+              messages.push({ role: h.role === 'bot' ? 'assistant' : 'user', content: String(h.texto).slice(0, 800) });
+            }
+          });
+          messages.push({ role: 'user', content: pergunta });
+
+          const oRes = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 750 })
+          });
+          const oData = await oRes.json().catch(() => ({}));
+          const respTxt = oData?.choices?.[0]?.message?.content || '';
+          if (oRes.ok && respTxt) {
+            return Response.json({ ok: true, resposta: respTxt.trim(), provider, model, keySlot: idx + 1, totalKeys: chavesTecnico.length, dedicatedKey: true });
+          }
+          ultimoErroTec = oData?.error?.message || `HTTP ${oRes.status} (${provider})`;
+          continue;
         }
 
-        const messages = [{ role: 'system', content: systemPromptTec }];
+        // 2) Google Gemini (chaves AIza... ou AQ....): fallback automático 2.5-flash → 2.5-flash-lite → próxima chave!
+        const contents = [];
         historico.forEach(h => {
           if (h && h.texto) {
-            messages.push({ role: h.role === 'bot' ? 'assistant' : 'user', content: String(h.texto).slice(0, 800) });
+            contents.push({
+              role: h.role === 'bot' ? 'model' : 'user',
+              parts: [{ text: String(h.texto).slice(0, 800) }]
+            });
           }
         });
-        messages.push({ role: 'user', content: pergunta });
+        contents.push({ role: 'user', parts: [{ text: pergunta }] });
 
-        const oRes = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-          body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 750 })
-        });
-        const oData = await oRes.json();
-        const respTxt = oData?.choices?.[0]?.message?.content || '';
-        if (!oRes.ok || !respTxt) {
-          return Response.json({ ok: false, error: oData?.error?.message || `Erro na API ${provider} (Técnico).` }, { status: 502 });
-        }
-        return Response.json({ ok: true, resposta: respTxt.trim(), provider, dedicatedKey: true });
-      }
-
-      // 2) Google Gemini (chaves AIza... ou AQ....)
-      const contents = [];
-      historico.forEach(h => {
-        if (h && h.texto) {
-          contents.push({
-            role: h.role === 'bot' ? 'model' : 'user',
-            parts: [{ text: String(h.texto).slice(0, 800) }]
+        const modelosGemini = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+        for (const modeloG of modelosGemini) {
+          const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modeloG}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPromptTec }] },
+              contents,
+              generationConfig: { temperature: 0.3, maxOutputTokens: 750 }
+            })
           });
+          const gData = await gRes.json().catch(() => ({}));
+          const respTxt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (gRes.ok && respTxt) {
+            return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'gemini', model: modeloG, keySlot: idx + 1, totalKeys: chavesTecnico.length, dedicatedKey: true });
+          }
+          ultimoErroTec = gData?.error?.message || `HTTP ${gRes.status} (${modeloG})`;
         }
-      });
-      contents.push({ role: 'user', parts: [{ text: pergunta }] });
-
-      const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPromptTec }] },
-          contents,
-          generationConfig: { temperature: 0.3, maxOutputTokens: 750 }
-        })
-      });
-      const gData = await gRes.json();
-      const respTxt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      if (!gRes.ok || !respTxt) {
-        return Response.json({ ok: false, error: gData?.error?.message || 'Erro na API Gemini (Técnico).' }, { status: 502 });
+      } catch (err) {
+        ultimoErroTec = 'Falha de comunicação com a IA dos Técnicos.';
       }
-      return Response.json({ ok: true, resposta: respTxt.trim(), provider: 'gemini', dedicatedKey: true });
-    } catch (err) {
-      return Response.json({ ok: false, error: 'Falha de comunicação com a IA dos Técnicos.' }, { status: 502 });
     }
+
+    return Response.json({ ok: false, error: ultimoErroTec }, { status: 502 });
   }
 
   // ==================== ASSISTENTE IA EXCLUSIVO DA GERÊNCIA (MULTI-CHAVE COM FAILOVER AUTOMÁTICO) ====================
