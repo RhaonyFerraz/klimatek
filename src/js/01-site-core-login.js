@@ -744,6 +744,15 @@
       abrirModal('modal-zoom-selo');
     }
 
+    function fecharTodosModais() {
+      document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+      document.getElementById('portal-sidebar-drawer')?.classList.remove('open');
+      document.getElementById('portal-drawer-backdrop')?.classList.remove('open');
+      document.getElementById('hamburger')?.classList.remove('open');
+      document.getElementById('nav-mobile')?.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
     function abrirModal(id) {
       const el = document.getElementById(id);
       if (el) {
@@ -756,12 +765,43 @@
       const el = document.getElementById(id);
       if (el) {
         el.classList.remove('active');
-        document.body.style.overflow = '';
+      }
+      // Ao fechar o Portal ERP ou o Portal do Cliente, fecha qualquer sub-janela/modal empilhada para nunca sobrar janela fantasma na página inicial
+      if (id === 'modal-portal' || id === 'modal-portal-cliente') {
+        fecharTodosModais();
+        if (!document.body.classList.contains('pcli-app-mode') && window.location.search) {
+          try {
+            const p = new URLSearchParams(window.location.search);
+            if (p.has('orc') || p.has('laudo') || p.has('cliente') || p.has('os') || p.has('d') || p.has('portal_cliente')) {
+              window.history.replaceState({}, document.title, window.location.pathname);
+            }
+          } catch (e) {}
+        }
+      } else {
+        const aindaAberto = document.querySelector('.modal-overlay.active');
+        if (!aindaAberto) document.body.style.overflow = '';
       }
       if (id === 'modal-aprovar-orcamento-cliente' && window.location.search.includes('orc=')) {
         try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
       }
     }
+
+    // Evita bug de bfcache (botão Voltar do navegador/celular ressuscitando a última janela aberta na página inicial)
+    window.addEventListener('pageshow', function(e) {
+      const isStandalone = typeof estaEmModoStandalonePWA === 'function' && estaEmModoStandalonePWA();
+      if (e.persisted && !isStandalone && !document.body.classList.contains('pcli-app-mode')) {
+        fecharTodosModais();
+      }
+    });
+
+    // Se voltar para uma âncora da página inicial (#hero, #servicos, etc.), limpa qualquer janela solta
+    window.addEventListener('hashchange', function() {
+      const h = (window.location.hash || '').toLowerCase();
+      const homeAnchors = ['', '#', '#hero', '#servicos', '#servico-hvac', '#calculadora', '#porque', '#certificacoes', '#contato'];
+      if (homeAnchors.includes(h) && !document.body.classList.contains('pcli-app-mode')) {
+        fecharTodosModais();
+      }
+    });
 
     // Fechar modais ao clicar no overlay escuro
     document.addEventListener('click', function(e) {
@@ -961,5 +1001,5 @@
       if (typeof resetarEstadoBotTecnico === 'function') resetarEstadoBotTecnico();
       if (typeof resetarEstadoBotGerencia === 'function') resetarEstadoBotGerencia();
       if (typeof desativarModoPWA === 'function') desativarModoPWA();
-      fecharModal('modal-portal');
+      fecharTodosModais();
     }
