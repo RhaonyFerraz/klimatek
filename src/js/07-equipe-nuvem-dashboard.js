@@ -375,7 +375,8 @@
       'klimatek_estoque_mov_db',
       'klimatek_avaliacoes_db',
       'klimatek_auditoria_db',
-      'klimatek_pagamentos_cfg'
+      'klimatek_pagamentos_cfg',
+      'klimatek_push_avisos_db'
     ];
     let cloudSyncInterval = null;
     let cloudUltimaSinc = '';
@@ -701,6 +702,7 @@
             if (typeof verificarEventosTempoRealGerente === 'function') verificarEventosTempoRealGerente(false);
             if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(false);
             if (typeof verificarMensagensTecnicoPush === 'function') verificarMensagensTecnicoPush(false);
+            if (typeof verificarAvisosPushTecnico === 'function') verificarAvisosPushTecnico();
             if (document.getElementById('tab-content-escalacao')?.classList.contains('active')) renderizarEscalacaoTecnicos();
             if (document.getElementById('tab-content-contratos')?.classList.contains('active')) renderizarContratosPMOC();
             if (document.getElementById('tab-content-estoque')?.classList.contains('active')) renderizarModuloEstoque();

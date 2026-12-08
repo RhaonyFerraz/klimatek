@@ -882,6 +882,7 @@
         setTimeout(() => {
           if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(true);
           if (typeof verificarMensagensTecnicoPush === 'function') verificarMensagensTecnicoPush(true);
+          if (typeof verificarAvisosPushTecnico === 'function') verificarAvisosPushTecnico();
         }, 300);
       }
 

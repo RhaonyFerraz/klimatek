@@ -96,7 +96,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=73" />
-  <link rel="stylesheet" href="css/style.css?v=88" />
+  <link rel="stylesheet" href="css/style.css?v=89" />
 </head>
 
 <body>
@@ -1705,6 +1705,12 @@
                 style="padding:7px 12px;font-size:0.78rem;white-space:nowrap;" onclick="abrirModalFolhaTecnico()"
                 title="Imprimir folha A4 com os serviços selecionados para o técnico (1ª via técnico + 2ª via controle)">
                 🖨️ Folha do Técnico
+              </button>
+              <button type="button" class="crm-action-btn"
+                style="padding:7px 12px;font-size:0.78rem;white-space:nowrap;background:linear-gradient(135deg,#f59e0b,#d97706);color:#ffffff;border:none;font-weight:800;"
+                onclick="abrirModalEnviarPushGerente()"
+                title="Enviar mensagem Push personalizada para todos os técnicos ou para um técnico específico">
+                📢 Enviar Push
               </button>
             </div>
           </div>
@@ -4788,11 +4794,62 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL ENVIAR MENSAGEM PUSH PERSONALIZADA (EXCLUSIVO GERENTE) ==================== -->
+  <div class="modal-overlay" id="modal-enviar-push-gerente" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:560px;">
+      <button class="modal-close" onclick="fecharModal('modal-enviar-push-gerente')" aria-label="Fechar">✕</button>
+      <div class="modal-tag" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;">📢 Central de Avisos Push</div>
+      <h2 class="modal-title" style="font-size:1.2rem;margin-top:6px;">Enviar Mensagem Push para Equipe</h2>
+      <p class="modal-subtitle" style="margin-bottom:14px;">
+        Envie um aviso instantâneo para <strong>todos os técnicos</strong> ou escolha <strong>um técnico específico</strong> (somente ele receberá).
+      </p>
+
+      <form id="form-enviar-push-gerente" onsubmit="dispararAvisoPushGerente(event)" style="display:flex;flex-direction:column;gap:11px;">
+        <div class="laudo-grid">
+          <div class="laudo-field">
+            <label for="push-ger-destino">Destinatário *</label>
+            <select id="push-ger-destino" required>
+              <option value="todos">📢 Todos os Técnicos</option>
+            </select>
+          </div>
+          <div class="laudo-field">
+            <label for="push-ger-prioridade">Prioridade</label>
+            <select id="push-ger-prioridade">
+              <option value="normal">🔔 Aviso Normal</option>
+              <option value="urgente">🚨 Urgente (Destaque Vermelho)</option>
+            </select>
+          </div>
+        </div>
+        <div class="laudo-field">
+          <label for="push-ger-titulo">Título do Aviso *</label>
+          <input type="text" id="push-ger-titulo" placeholder="Ex: Aviso Importante • Alteração de Rota / Peça no Carro" required maxlength="80" />
+        </div>
+        <div class="laudo-field">
+          <label for="push-ger-msg">Mensagem Personalizada *</label>
+          <textarea id="push-ger-msg" rows="3" placeholder="Escreva aqui a mensagem que será enviada por Push para o celular/PC do técnico..." required maxlength="500"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-enviar-push-gerente')">Cancelar</button>
+          <button type="submit" class="btn-emitir" style="background:linear-gradient(135deg,#f59e0b,#d97706);">
+            🚀 Disparar Mensagem Push
+          </button>
+        </div>
+      </form>
+
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;">
+        <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:#475569;margin-bottom:8px;">
+          📜 Últimos Avisos Push Enviados
+        </div>
+        <div id="push-ger-historico" style="display:flex;flex-direction:column;gap:7px;max-height:210px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
   <script src="js/app.js?v=73"></script>
-  <script src="js/app.js?v=88"></script>
+  <script src="js/app.js?v=89"></script>
 </body>
 
 </html>
