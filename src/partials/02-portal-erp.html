@@ -211,6 +211,14 @@
             <circle cx="15" cy="14" r="1" />
           </svg> <span>IA Gerencial</span> <span class="tab-badge-gerencia">360°</span>
         </button>
+        <button class="portal-tab-btn" id="tab-btn-enviar-push"
+          onclick="fecharMenuPortalMobile(); abrirModalEnviarPushGerente()" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg> <span>Enviar Push</span> <span class="tab-badge-gerencia" style="background:rgba(245,158,11,0.22);color:#fbbf24;">AVISO</span>
+        </button>
         <button class="portal-tab-btn" id="tab-btn-arquivo-os" onclick="trocarAbaPortal('arquivo-os')"
           style="display:none;">
           <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -552,12 +560,6 @@
                 style="padding:7px 12px;font-size:0.78rem;white-space:nowrap;" onclick="abrirModalFolhaTecnico()"
                 title="Imprimir folha A4 com os serviços selecionados para o técnico (1ª via técnico + 2ª via controle)">
                 🖨️ Folha do Técnico
-              </button>
-              <button type="button" class="crm-action-btn"
-                style="padding:7px 12px;font-size:0.78rem;white-space:nowrap;background:linear-gradient(135deg,#f59e0b,#d97706);color:#ffffff;border:none;font-weight:800;"
-                onclick="abrirModalEnviarPushGerente()"
-                title="Enviar mensagem Push personalizada para todos os técnicos ou para um técnico específico">
-                📢 Enviar Push
               </button>
             </div>
           </div>

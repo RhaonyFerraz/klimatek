@@ -826,6 +826,8 @@
         document.getElementById('tab-btn-dashboard').style.display = 'inline-flex';
         const btnBotGerG = document.getElementById('tab-btn-bot-gerencia');
         if (btnBotGerG) btnBotGerG.style.display = 'inline-flex';
+        const btnPushGerG = document.getElementById('tab-btn-enviar-push');
+        if (btnPushGerG) btnPushGerG.style.display = 'inline-flex';
         const btnArqOsG = document.getElementById('tab-btn-arquivo-os');
         if (btnArqOsG) btnArqOsG.style.display = 'inline-flex';
         document.getElementById('tab-btn-equipe').style.display = 'inline-flex';
@@ -853,6 +855,8 @@
         document.getElementById('tab-btn-dashboard').style.display = 'none';
         const btnBotGerT = document.getElementById('tab-btn-bot-gerencia');
         if (btnBotGerT) btnBotGerT.style.display = 'none';
+        const btnPushGerT = document.getElementById('tab-btn-enviar-push');
+        if (btnPushGerT) btnPushGerT.style.display = 'none';
         const btnArqOsT = document.getElementById('tab-btn-arquivo-os');
         if (btnArqOsT) btnArqOsT.style.display = 'none';
         document.getElementById('tab-btn-equipe').style.display = 'none';
