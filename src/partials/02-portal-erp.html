@@ -64,6 +64,11 @@
             onclick="abrirDiretoNuvem()">
             💾 Modo Local
           </button>
+          <button id="btn-copiar-link-gerente" class="crm-action-btn portal-desktop-only"
+            style="display:none;background:linear-gradient(135deg,#16a34a,#15803d);border-color:transparent;color:#ffffff;font-size:0.76rem;font-weight:800;white-space:nowrap;"
+            onclick="copiarLinkSiteGerente(this)" title="Copiar link oficial KLIMATEK com card para WhatsApp">
+            🔗 Copiar Link
+          </button>
           <button id="btn-atalho-backup" class="crm-action-btn portal-desktop-only"
             style="display:none;background:#f0f9ff;border-color:#7dd3fc;color:#0369a1;font-size:0.78rem;"
             onclick="abrirDiretoBackupExcel()">
@@ -247,6 +252,11 @@
             style="background:rgba(245,158,11,0.18);color:#fde68a;border-color:rgba(245,158,11,0.45);font-weight:800;"
             onclick="ativarNotificacoesPushUsuario();">
             🔔 Ativar Notificações Push
+          </button>
+          <button type="button" id="btn-mobile-copiar-link" class="portal-drawer-foot-btn"
+            style="display:none;background:rgba(22,163,74,0.22);color:#bbf7d0;border-color:rgba(74,222,128,0.45);font-weight:800;"
+            onclick="copiarLinkSiteGerente(this);">
+            🔗 Copiar Link
           </button>
           <button type="button" id="btn-mobile-nuvem" class="portal-drawer-foot-btn" style="display:none;"
             onclick="fecharMenuPortalMobile(); abrirDiretoNuvem();">

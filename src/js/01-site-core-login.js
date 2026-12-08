@@ -875,6 +875,10 @@
         if (lblDir) lblDir.style.display = '';
         const btnAtalhoBkp = document.getElementById('btn-atalho-backup');
         if (btnAtalhoBkp) btnAtalhoBkp.style.display = 'inline-flex';
+        const btnCopiarLinkG = document.getElementById('btn-copiar-link-gerente');
+        if (btnCopiarLinkG) btnCopiarLinkG.style.display = 'inline-flex';
+        const btnMobCopiarLinkG = document.getElementById('btn-mobile-copiar-link');
+        if (btnMobCopiarLinkG) btnMobCopiarLinkG.style.display = '';
         const btnStatusNuvemG = document.getElementById('btn-status-nuvem');
         if (btnStatusNuvemG) btnStatusNuvemG.style.display = '';
         const btnMobNuvemG = document.getElementById('btn-mobile-nuvem');
@@ -910,6 +914,10 @@
         if (lblDir) lblDir.style.display = 'none';
         const btnAtalhoBkp = document.getElementById('btn-atalho-backup');
         if (btnAtalhoBkp) btnAtalhoBkp.style.display = 'none';
+        const btnCopiarLinkT = document.getElementById('btn-copiar-link-gerente');
+        if (btnCopiarLinkT) btnCopiarLinkT.style.display = 'none';
+        const btnMobCopiarLinkT = document.getElementById('btn-mobile-copiar-link');
+        if (btnMobCopiarLinkT) btnMobCopiarLinkT.style.display = 'none';
         const btnStatusNuvemT = document.getElementById('btn-status-nuvem');
         if (btnStatusNuvemT) btnStatusNuvemT.style.display = 'none';
         const btnMobNuvemT = document.getElementById('btn-mobile-nuvem');
@@ -993,6 +1001,43 @@
           box.style.animation = 'none';
           setTimeout(() => { box.style.animation = ''; }, 10);
         }
+      }
+    }
+
+    function copiarLinkSiteGerente(btnEl) {
+      const texto = 'KLIMATEK — Instalação, Manutenção de Ar-Condicionado e Sistemas HVAC https://share.google/kO78zVQq44XgBDV4i';
+      const confirmar = () => {
+        if (btnEl) {
+          const orig = btnEl.dataset.origText || btnEl.textContent;
+          btnEl.dataset.origText = orig;
+          btnEl.textContent = '✅ Link Copiado!';
+          setTimeout(() => { btnEl.textContent = orig; }, 2200);
+        } else {
+          alert('✅ Link KLIMATEK copiado! Agora é só colar no WhatsApp.');
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(confirmar).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = texto;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          ta.remove();
+          confirmar();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = texto;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+        confirmar();
       }
     }
 
