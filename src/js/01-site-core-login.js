@@ -1008,36 +1008,29 @@
       const texto = 'KLIMATEK — Instalação, Manutenção de Ar-Condicionado e Sistemas HVAC https://share.google/kO78zVQq44XgBDV4i';
       const confirmar = () => {
         if (btnEl) {
-          const orig = btnEl.dataset.origText || btnEl.textContent;
+          const orig = btnEl.dataset.origText || btnEl.textContent.trim();
           btnEl.dataset.origText = orig;
-          btnEl.textContent = '✅ Link Copiado!';
-          setTimeout(() => { btnEl.textContent = orig; }, 2200);
+          btnEl.textContent = '✅ Copiado!';
+          setTimeout(() => { btnEl.textContent = orig; }, 2000);
         } else {
           alert('✅ Link KLIMATEK copiado! Agora é só colar no WhatsApp.');
         }
       };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(texto).then(confirmar).catch(() => {
-          const ta = document.createElement('textarea');
-          ta.value = texto;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          try { document.execCommand('copy'); } catch (e) {}
-          ta.remove();
-          confirmar();
-        });
-      } else {
+      const copiarFallback = () => {
         const ta = document.createElement('textarea');
         ta.value = texto;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;';
         document.body.appendChild(ta);
         ta.select();
         try { document.execCommand('copy'); } catch (e) {}
         ta.remove();
         confirmar();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(confirmar).catch(copiarFallback);
+      } else {
+        copiarFallback();
       }
     }
 
