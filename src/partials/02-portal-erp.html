@@ -50,10 +50,10 @@
           <div class="tech-name-badge portal-desktop-only" id="tech-badge">👷 Técnico</div>
         </div>
         <div class="portal-header-actions-wrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button id="btn-instalar-pwa" class="crm-action-btn portal-desktop-only"
-            style="display:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-color:transparent;font-size:0.76rem;box-shadow:0 4px 12px rgba(37,99,235,0.25);"
+          <button id="btn-instalar-pwa" class="crm-action-btn"
+            style="display:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-color:transparent;font-size:0.76rem;box-shadow:0 4px 12px rgba(37,99,235,0.25);white-space:nowrap;"
             onclick="instalarAppPWA()">
-            📲 Instalar App
+            📲 <span class="pwa-btn-txt-full">Instalar App</span><span class="pwa-btn-txt-short">App</span>
           </button>
           <button id="btn-status-nuvem" class="cloud-pill" title="Status do Banco de Dados na Nuvem"
             onclick="abrirDiretoNuvem()">
@@ -225,6 +225,11 @@
         </button>
 
         <div class="portal-drawer-mobile-foot">
+          <button type="button" id="btn-instalar-pwa-mobile" class="portal-drawer-foot-btn"
+            style="display:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#ffffff;border-color:transparent;font-weight:800;"
+            onclick="fecharMenuPortalMobile(); instalarAppPWA();">
+            📲 Baixar / Instalar App
+          </button>
           <button type="button" class="portal-drawer-foot-btn" onclick="fecharMenuPortalMobile(); abrirDiretoNuvem();">
             ☁️ Status da Nuvem &amp; VPS
           </button>

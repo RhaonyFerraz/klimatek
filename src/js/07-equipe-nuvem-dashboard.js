@@ -783,13 +783,20 @@
       return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     }
 
+    function atualizarVisibilidadeBotoesPWA(mostrar) {
+      const btn = document.getElementById('btn-instalar-pwa');
+      const btnMob = document.getElementById('btn-instalar-pwa-mobile');
+      const val = (mostrar && !estaEmModoStandalonePWA()) ? 'inline-flex' : 'none';
+      if (btn) btn.style.display = val;
+      if (btnMob) btnMob.style.display = (mostrar && !estaEmModoStandalonePWA()) ? 'flex' : 'none';
+    }
+
     // Intercepta o prompt de instalação do navegador: bloqueia para visitantes públicos!
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       if (tecnicoLogado && (tecnicoLogado.cargo === 'gerente' || tecnicoLogado.cargo === 'tecnico')) {
         deferredInstallPrompt = e;
-        const btn = document.getElementById('btn-instalar-pwa');
-        if (btn && !estaEmModoStandalonePWA()) btn.style.display = 'inline-flex';
+        atualizarVisibilidadeBotoesPWA(true);
       } else {
         deferredInstallPrompt = null;
       }
@@ -797,8 +804,7 @@
 
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
-      const btn = document.getElementById('btn-instalar-pwa');
-      if (btn) btn.style.display = 'none';
+      atualizarVisibilidadeBotoesPWA(false);
     });
 
     function ativarModoPWAAutorizado(usuarioObj) {
@@ -829,11 +835,8 @@
         });
       }
 
-      // Exibe o botão "📲 Instalar App" dentro do Portal Técnico (se ainda não estiver instalado)
-      const btn = document.getElementById('btn-instalar-pwa');
-      if (btn) {
-        btn.style.display = estaEmModoStandalonePWA() ? 'none' : 'inline-flex';
-      }
+      // Exibe os botões "📲 Instalar App" (topo + gaveta mobile) dentro do Portal (se ainda não estiver instalado)
+      atualizarVisibilidadeBotoesPWA(true);
     }
 
     function desativarModoPWA() {
@@ -841,8 +844,7 @@
       const link = document.getElementById('klimatek-pwa-manifest');
       if (link) link.remove();
       deferredInstallPrompt = null;
-      const btn = document.getElementById('btn-instalar-pwa');
-      if (btn) btn.style.display = 'none';
+      atualizarVisibilidadeBotoesPWA(false);
     }
 
     async function instalarAppPWA() {
@@ -859,8 +861,7 @@
         const choice = await deferredInstallPrompt.userChoice;
         if (choice && choice.outcome === 'accepted') {
           deferredInstallPrompt = null;
-          const btn = document.getElementById('btn-instalar-pwa');
-          if (btn) btn.style.display = 'none';
+          atualizarVisibilidadeBotoesPWA(false);
         }
       } else {
         abrirModal('modal-guia-pwa');

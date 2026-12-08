@@ -909,7 +909,8 @@
     .portal-mobile-aba-titulo,
     .portal-drawer-mobile-head,
     .portal-drawer-mobile-foot,
-    .portal-drawer-backdrop {
+    .portal-drawer-backdrop,
+    .pwa-btn-txt-short {
       display: none;
     }
 
@@ -1044,6 +1045,13 @@
       #modal-portal .portal-mobile-aba-titulo {
         font-size: 0.84rem !important;
       }
+      #btn-instalar-pwa {
+        padding: 6px 9px !important;
+        font-size: 0.74rem !important;
+        height: 34px !important;
+      }
+      .pwa-btn-txt-full { display: none !important; }
+      .pwa-btn-txt-short { display: inline !important; }
     }
 
     @media (max-width: 960px) {
