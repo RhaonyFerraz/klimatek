@@ -13650,62 +13650,85 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
     function buscarRegistrosRelevantesGerencia(pergunta, dados) {
       const qRaw = String(pergunta || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      const stop = new Set(['qual','quais','como','esta','estao','para','sobre','tudo','todos','todas','esse','essa','isso','aqui','hoje','ontem','agora','quero','saber','fazer','onde','quando','quem','porque','mais','menos','muito','pouco','pelo','pela','pelos','pelas','com','sem','dos','das','nos','nas','uma','uns','umas','que','por','meu','minha','meus','minhas','nosso','nossa','gerente','sistema','klimatek','resumo','geral','executivo']);
-      const tokens = qRaw.split(/[^a-z0-9-]+/).filter(t => t.length >= 3 && !stop.has(t)).slice(0, 8);
-      if (tokens.length === 0) return null;
+      const stop = new Set(['qual','quais','como','esta','estao','para','sobre','tudo','todos','todas','esse','essa','isso','aqui','hoje','ontem','agora','quero','saber','fazer','onde','quando','quem','porque','mais','menos','muito','pouco','pelo','pela','pelos','pelas','com','sem','dos','das','nos','nas','uma','uns','umas','que','por','meu','minha','meus','minhas','nosso','nossa','gerente','sistema','klimatek','resumo','geral','executivo','quanto','quantos','quantas','total','valor','valores','lista','liste','mostre','mostrar']);
+      const mesesMap = {
+        janeiro: '-01-', fevereiro: '-02-', marco: '-03-', abril: '-04-', maio: '-05-', junho: '-06-',
+        julho: '-07-', agosto: '-08-', setembro: '-09-', outubro: '-10-', novembro: '-11-', dezembro: '-12-'
+      };
+      const rawTokens = qRaw.split(/[^a-z0-9-]+/).filter(t => t.length >= 2 && !stop.has(t));
+      const tokens = [];
+      rawTokens.forEach(t => {
+        if (mesesMap[t]) tokens.push(mesesMap[t]);
+        else if (t.length >= 3 || /^\d+$/.test(t)) tokens.push(t);
+      });
+      const uniqTokens = [...new Set(tokens)].slice(0, 10);
+      if (uniqTokens.length === 0) return null;
 
-      const bate = (obj) => {
-        const txt = JSON.stringify(obj || {}).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        return tokens.some(tok => txt.includes(tok));
+      // Pontuação por relevância: registros que batem em MAIS palavras-chave vêm sempre primeiro!
+      const filtrarRanqueado = (arr, max) => {
+        const scored = [];
+        for (const obj of (arr || [])) {
+          const txt = JSON.stringify(obj || {}).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          let score = 0;
+          for (const tok of uniqTokens) {
+            if (txt.includes(tok)) score++;
+          }
+          if (score > 0) scored.push({ obj, score });
+        }
+        scored.sort((a, b) => b.score - a.score);
+        return scored.slice(0, max).map(s => s.obj);
       };
 
-      const osMatch = dados.listaOS.filter(bate).slice(0, 20).map(o => ({
+      const osMatch = filtrarRanqueado(dados.listaOS, 20).map(o => ({
         id: o.id, cliente: o.cliente, telefone: o.telefone || '', endereco: o.endereco || '',
         tecnico: o.tecnicoNome || o.tecnico || o.tecnicoId || '', data: o.dataAgendada || '', hora: o.horaAgendada || '',
-        status: o.status, prioridade: o.prioridade || 'normal', servico: o.tipoServ || o.servico || '',
+        status: o.status, arquivada: Boolean(o.arquivada), prioridade: o.prioridade || 'normal', servico: o.tipoServ || o.servico || '',
         equipamento: [o.marca, o.modelo, o.btu].filter(Boolean).join(' ') || o.equipamento || '',
+        valorFinal: Number(o.valorFinal || o.valor || 0),
+        desconto: Number(o.descontoValor || 0),
         pagamentoConfirmado: Boolean(o.pagamentoOk || o.pagamentoAprovadoMP || o.pagamentoRecebidoCliente || o.pagamentoConfirmado),
         origemOrcamento: o.origemOrcamentoId || (String(o.modelo || '').startsWith('ORC-') ? o.modelo : ''),
         emitirNF: Boolean(o.emitirNF === true || o.emitirNF === 'sim'),
         nfAnexada: Boolean(o.nfArquivoNome || o.nfAnexoData || o.nfAnexoUrl),
         laudoStatusCentral: o.laudoStatusCentral || '',
         obsOrcamento: o.obsOrcamento || '',
-        infoAdicionaisGerente: o.infoAdicionaisGerente || '',
+        obsFinaisGerente: o.obsFinaisGerente || o.infoAdicionaisGerente || '',
         veiculo: [o.veiculoCarro, o.veiculoCor, o.veiculoPlaca].filter(Boolean).join(' / ')
       }));
 
-      const crmMatch = dados.listaCRM.filter(bate).slice(0, 15).map(c => ({
+      const crmMatch = filtrarRanqueado(dados.listaCRM, 15).map(c => ({
         nome: c.nome || '', telefone: c.telefone || '', email: c.email || '',
         documento: c.cpfCnpj || c.cpf || c.documento || '', tipo: c.tipoPessoa || c.tipo || '',
         estagio: c.statusFunil || c.estagio || c.status || '',
         origem: c.origem || '', endereco: c.endereco || '', obs: c.obs || ''
       }));
 
-      const finMatch = dados.listaFin.filter(bate).slice(0, 15).map(f => ({
+      const finMatch = filtrarRanqueado(dados.listaFin, 20).map(f => ({
         desc: f.desc || f.descricao || '', cliente: f.cliente || '', tipo: f.tipo,
         status: f.status, valor: Number(f.valor || 0), forma: f.forma || '', data: f.data || ''
       }));
 
-      const orcMatch = dados.listaOrc.filter(bate).slice(0, 12).map(o => ({
+      const orcMatch = filtrarRanqueado(dados.listaOrc, 15).map(o => ({
         id: o.id || '', cliente: o.cliente || '', valor: Number(o.total || o.valor || 0),
+        desconto: Number(o.descontoValor || 0),
         status: o.status || '', data: o.dataEmissao || o.data || '', obs: o.obs || ''
       }));
 
-      const laudosMatch = dados.listaLaudos.filter(bate).slice(0, 12).map(l => ({
+      const laudosMatch = filtrarRanqueado(dados.listaLaudos, 12).map(l => ({
         id: l.numLaudo || l.id || '', cliente: l.cliente || '',
         equipamento: [l.marca, l.modelo, l.btu].filter(Boolean).join(' ') || l.equipamento || '',
         tecnico: l.tecnico || '', data: l.dataServStr || l.data || '',
         proxManut: l.pmocProxData || l.proxManut || '', garantia: l.dataFimFmt || l.garantia || ''
       }));
 
-      const contratosMatch = dados.listaContratos.filter(bate).slice(0, 10);
-      const estoqueMatch = dados.listaEstoque.filter(bate).slice(0, 10);
+      const contratosMatch = filtrarRanqueado(dados.listaContratos, 10);
+      const estoqueMatch = filtrarRanqueado(dados.listaEstoque, 10);
 
       const totalEncontrados = osMatch.length + crmMatch.length + finMatch.length + orcMatch.length + laudosMatch.length + contratosMatch.length + estoqueMatch.length;
       if (totalEncontrados === 0) return null;
 
       return {
-        termosBuscados: tokens,
+        termosBuscados: uniqTokens,
         osEncontradas: osMatch,
         crmEncontrados: crmMatch,
         financeiroEncontrados: finMatch,
@@ -13746,14 +13769,18 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         listaAuditoria = JSON.parse(localStorage.getItem('klimatek_auditoria_db') || '[]');
       } catch (e) {}
 
-      // 1. O.S. & Produtividade por Técnico (campos reais do ERP KLIMATEK)
-      const osAbertas = listaOS.filter(o => o.status === 'aberto');
-      const osAndamento = listaOS.filter(o => o.status === 'andamento');
+      // 1. O.S. & Produtividade por Técnico (campos reais do ERP KLIMATEK, separando ativas vs arquivadas)
+      const osArquivadas = listaOS.filter(o => o.arquivada === true);
+      const osVisiveis = listaOS.filter(o => o.arquivada !== true);
+      const osAbertas = osVisiveis.filter(o => o.status === 'aberto');
+      const osAndamento = osVisiveis.filter(o => o.status === 'andamento');
       const osFinalizadas = listaOS.filter(o => o.status === 'finalizado');
-      const osHoje = listaOS.filter(o => (o.dataAgendada || '') === hojeISO);
-      const osUrgentes = listaOS.filter(o => o.status !== 'finalizado' && o.prioridade === 'urgente');
-      const osEmTrajeto = listaOS.filter(o => o.status === 'andamento' && !o.checkinHora);
-      const osAguardandoPgto = listaOS.filter(o => {
+      const osHoje = osVisiveis.filter(o => (o.dataAgendada || '') === hojeISO);
+      const osUrgentes = osVisiveis.filter(o => o.status !== 'finalizado' && o.prioridade === 'urgente');
+      const osEmTrajeto = osVisiveis.filter(o => o.status === 'andamento' && !o.checkinHora);
+      const osForaDoServico = osVisiveis.filter(o => o.foraDoServico === true && o.status !== 'finalizado');
+      const osComMsgNaoLida = osVisiveis.filter(o => Boolean(o.msgNaoLidaGerente));
+      const osAguardandoPgto = osVisiveis.filter(o => {
         const veioOrc = Boolean(o.origemOrcamentoId || String(o.modelo || '').startsWith('ORC-') || String(o.desc || '').includes('APROVADO DIGITALMENTE'));
         const estaPago = Boolean(o.pagamentoOk || o.pagamentoAprovadoMP || o.pagamentoRecebidoCliente || o.pagamentoConfirmado);
         return veioOrc && !estaPago;
@@ -13764,14 +13791,15 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const produtividadeTecnicos = {};
       listaOS.forEach(o => {
         const t = o.tecnicoNome || o.tecnico || o.tecnicoId || 'Sem técnico';
-        if (!produtividadeTecnicos[t]) produtividadeTecnicos[t] = { abertas: 0, emAndamento: 0, finalizadas: 0, urgentes: 0 };
+        if (!produtividadeTecnicos[t]) produtividadeTecnicos[t] = { abertas: 0, emAndamento: 0, finalizadas: 0, urgentes: 0, foraDoServico: 0 };
         if (o.status === 'finalizado') produtividadeTecnicos[t].finalizadas++;
         else if (o.status === 'andamento') produtividadeTecnicos[t].emAndamento++;
         else produtividadeTecnicos[t].abertas++;
         if (o.status !== 'finalizado' && o.prioridade === 'urgente') produtividadeTecnicos[t].urgentes++;
+        if (o.status !== 'finalizado' && o.foraDoServico) produtividadeTecnicos[t].foraDoServico++;
       });
 
-      // 2. Financeiro, Comparativo Mensal & Top Clientes
+      // 2. Financeiro, Série Mensal (6 meses), Formas de Pagamento, Conversão de Orçamentos & Top Clientes
       const receitasPagasArr = listaFin.filter(f => f.tipo === 'receita' && f.status === 'pago');
       const recPagas = receitasPagasArr.reduce((s, f) => s + Number(f.valor || 0), 0);
       const recPendentes = listaFin.filter(f => f.tipo === 'receita' && f.status !== 'pago').reduce((s, f) => s + Number(f.valor || 0), 0);
@@ -13780,7 +13808,33 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const recMesAtual = receitasPagasArr.filter(f => String(f.data || '').startsWith(mesAtualPrefix)).reduce((s, f) => s + Number(f.valor || 0), 0);
       const recMesAnt = receitasPagasArr.filter(f => String(f.data || '').startsWith(mesAnteriorPrefix)).reduce((s, f) => s + Number(f.valor || 0), 0);
       const despMesAtual = listaFin.filter(f => f.tipo === 'despesa' && String(f.data || '').startsWith(mesAtualPrefix)).reduce((s, f) => s + Number(f.valor || 0), 0);
+      const despMesAnt = listaFin.filter(f => f.tipo === 'despesa' && String(f.data || '').startsWith(mesAnteriorPrefix)).reduce((s, f) => s + Number(f.valor || 0), 0);
       const ticketMedio = receitasPagasArr.length > 0 ? (recPagas / receitasPagasArr.length) : 0;
+      const variacaoRecMesPct = recMesAnt > 0 ? Number((((recMesAtual - recMesAnt) / recMesAnt) * 100).toFixed(1)) : null;
+
+      // Série pré-calculada dos últimos 6 meses (zero erro de conta para a IA!)
+      const historicoMensal6Meses = [];
+      for (let i = 5; i >= 0; i--) {
+        const dm = new Date(agora.getFullYear(), agora.getMonth() - i, 1);
+        const pref = `${dm.getFullYear()}-${String(dm.getMonth() + 1).padStart(2, '0')}`;
+        const rM = receitasPagasArr.filter(f => String(f.data || '').startsWith(pref)).reduce((s, f) => s + Number(f.valor || 0), 0);
+        const dM = listaFin.filter(f => f.tipo === 'despesa' && String(f.data || '').startsWith(pref)).reduce((s, f) => s + Number(f.valor || 0), 0);
+        const osM = listaOS.filter(o => String(o.dataAgendada || '').startsWith(pref)).length;
+        historicoMensal6Meses.push({
+          mes: pref,
+          receitaPaga: Number(rM.toFixed(2)),
+          despesa: Number(dM.toFixed(2)),
+          lucroLiquido: Number((rM - dM).toFixed(2)),
+          qtdOS: osM
+        });
+      }
+
+      // Formas de pagamento recebidas
+      const receitasPorForma = {};
+      receitasPagasArr.forEach(f => {
+        const fm = String(f.forma || 'Não informada').trim();
+        receitasPorForma[fm] = Number(((receitasPorForma[fm] || 0) + Number(f.valor || 0)).toFixed(2));
+      });
 
       const fatPorCliente = {};
       receitasPagasArr.forEach(f => {
@@ -13794,6 +13848,10 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
       const orcAbertos = listaOrc.filter(o => o.status !== 'aprovado' && o.status !== 'recusado');
       const orcAprovados = listaOrc.filter(o => o.status === 'aprovado');
+      const valorOrcAbertos = orcAbertos.reduce((s, o) => s + Number(o.total || o.valor || 0), 0);
+      const taxaConversaoOrcPct = listaOrc.length > 0 ? Number(((orcAprovados.length / listaOrc.length) * 100).toFixed(1)) : 0;
+      const totalDescontosOrc = listaOrc.reduce((s, o) => s + Number(o.descontoValor || 0), 0);
+      const avisosPushRecentes = typeof obterAvisosPush === 'function' ? obterAvisosPush().slice(0, 8) : [];
 
       // 3. CRM & Radar de Retorno
       const crmPorEstagio = {};
@@ -13849,12 +13907,15 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         },
         resumoExecutivo: {
           osTotal: listaOS.length,
+          osArquivadas: osArquivadas.length,
           osAbertas: osAbertas.length,
           osEmAndamento: osAndamento.length,
           osFinalizadas: osFinalizadas.length,
           osHoje: osHoje.length,
           osUrgentes: osUrgentes.length,
           osEmTrajeto: osEmTrajeto.length,
+          osForaDoServico: osForaDoServico.length,
+          osComMensagemNaoLida: osComMsgNaoLida.length,
           osAguardandoPagamento: osAguardandoPgto.length,
           osNFPendente: osNFPendente.length,
           osLaudosAguardandoRevisao: osLaudosRevisao.length,
@@ -13864,10 +13925,16 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           saldoLiquidoTotal: Number((recPagas - despesasTot).toFixed(2)),
           receitaMesAtual: Number(recMesAtual.toFixed(2)),
           receitaMesAnterior: Number(recMesAnt.toFixed(2)),
+          variacaoReceitaMesPct: variacaoRecMesPct,
           despesaMesAtual: Number(despMesAtual.toFixed(2)),
+          despesaMesAnterior: Number(despMesAnt.toFixed(2)),
+          lucroMesAtual: Number((recMesAtual - despMesAtual).toFixed(2)),
           ticketMedio: Number(ticketMedio.toFixed(2)),
           orcamentosAbertos: orcAbertos.length,
+          valorOrcamentosAbertos: Number(valorOrcAbertos.toFixed(2)),
           orcamentosAprovados: orcAprovados.length,
+          taxaConversaoOrcamentosPct: taxaConversaoOrcPct,
+          totalDescontosConcedidos: Number(totalDescontosOrc.toFixed(2)),
           crmTotal: listaCRM.length,
           crmPorEstagio,
           clientesRadarRetorno: retornoElegiveis.length,
@@ -13881,6 +13948,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           estoqueItensCriticos: estoqueBaixo.length,
           equipeTotal: listaEquipe.length
         },
+        historicoMensal6Meses,
+        receitasPorForma,
         buscaDireta,
         produtividadeTecnicos,
         topClientesFaturamento,
@@ -13916,7 +13985,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           desc: f.desc || f.descricao || '', cliente: f.cliente || '', tipo: f.tipo, valor: Number(f.valor || 0), data: f.data || ''
         })),
         orcamentosRecentes: listaOrc.slice(0, 15).map(o => ({
-          id: o.id || '', cliente: o.cliente || '', valor: Number(o.total || o.valor || 0), status: o.status || 'aberto', data: o.data || ''
+          id: o.id || '', cliente: o.cliente || '', valor: Number(o.total || o.valor || 0), status: o.status || 'aberto', data: o.dataEmissao || o.data || ''
         })),
         crmRecentes: listaCRM.slice(0, 20).map(c => ({
           nome: c.nome || '', telefone: c.telefone || '', estagio: c.statusFunil || c.estagio || c.status || '', origem: c.origem || '', tipo: c.tipoPessoa || c.tipo || ''
@@ -13935,10 +14004,23 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         equipeLista: listaEquipe.map(t => ({
           nome: t.nome || '', cargo: t.cargo || '', titulo: t.titulo || ''
         })),
+        avisosPushRecentes: avisosPushRecentes.map(p => ({
+          publico: p.publico || 'tecnicos', destino: p.destinoNome || p.destino, titulo: p.titulo, enviadoEm: p.enviadoEm || '', lidos: p.lidoPor ? Object.keys(p.lidoPor).length : 0
+        })),
         auditoriaRecente: listaAuditoria.slice(0, 10).map(a => ({
           acao: a.acao || '', detalhe: a.detalhe || '', usuario: a.usuario || '', data: a.dataHora || a.data || ''
         }))
       };
+    }
+
+    function formatarMarkdownSeguroIA(texto) {
+      const seguro = escHtml(String(texto || ''));
+      return seguro
+        .replace(/^###\s+(.+)$/gm, '<div style="font-weight:800;color:#0b1324;font-size:0.92rem;margin:8px 0 4px;">$1</div>')
+        .replace(/^##\s+(.+)$/gm, '<div style="font-weight:900;color:#0369a1;font-size:0.96rem;margin:10px 0 4px;">$1</div>')
+        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`\n]+)`/g, '<code style="background:#e2e8f0;padding:1px 5px;border-radius:4px;font-size:0.82em;">$1</code>')
+        .replace(/\n/g, '<br>');
     }
 
     function adicionarMensagemBotGerencia(role, texto, isTemp) {
@@ -13948,7 +14030,11 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       div.className = 'bot-tec-msg ' + (role === 'user' ? 'user' : 'bot');
       if (isTemp) div.dataset.temp = '1';
       const txtEl = document.createElement('div');
-      txtEl.textContent = texto;
+      if (role === 'user' || isTemp) {
+        txtEl.textContent = texto;
+      } else {
+        txtEl.innerHTML = formatarMarkdownSeguroIA(texto);
+      }
       div.appendChild(txtEl);
       if (role !== 'user' && !isTemp) {
         const actions = document.createElement('div');
@@ -13958,7 +14044,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         btnCopy.className = 'bot-ger-copy-btn';
         btnCopy.textContent = '📋 Copiar';
         btnCopy.onclick = () => {
-          navigator.clipboard?.writeText(texto).then(() => {
+          const textoLimpo = String(texto || '').replace(/\*\*/g, '');
+          navigator.clipboard?.writeText(textoLimpo).then(() => {
             btnCopy.textContent = '✅ Copiado!';
             setTimeout(() => { btnCopy.textContent = '📋 Copiar'; }, 1800);
           }).catch(() => {});
