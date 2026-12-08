@@ -96,7 +96,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=73" />
-  <link rel="stylesheet" href="css/style.css?v=87" />
+  <link rel="stylesheet" href="css/style.css?v=88" />
 </head>
 
 <body>
@@ -1208,6 +1208,11 @@
             onclick="instalarAppPWA()">
             📲 <span class="pwa-btn-txt-full">Instalar App</span><span class="pwa-btn-txt-short">App</span>
           </button>
+          <button id="btn-ativar-push-desktop" class="crm-action-btn portal-desktop-only"
+            style="background:#fffbeb;border-color:#f59e0b;color:#92400e;font-size:0.76rem;font-weight:800;white-space:nowrap;"
+            onclick="ativarNotificacoesPushUsuario()" title="Ativar ou testar notificações push neste aparelho">
+            🔔 Ativar Notificações
+          </button>
           <button id="btn-status-nuvem" class="cloud-pill" title="Status do Banco de Dados na Nuvem"
             onclick="abrirDiretoNuvem()">
             💾 Modo Local
@@ -1382,6 +1387,11 @@
             style="display:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#ffffff;border-color:transparent;font-weight:800;"
             onclick="fecharMenuPortalMobile(); instalarAppPWA();">
             📲 Baixar / Instalar App
+          </button>
+          <button type="button" id="btn-ativar-push-mobile" class="portal-drawer-foot-btn"
+            style="background:rgba(245,158,11,0.18);color:#fde68a;border-color:rgba(245,158,11,0.45);font-weight:800;"
+            onclick="ativarNotificacoesPushUsuario();">
+            🔔 Ativar Notificações Push
           </button>
           <button type="button" class="portal-drawer-foot-btn" onclick="fecharMenuPortalMobile(); abrirDiretoNuvem();">
             ☁️ Status da Nuvem &amp; VPS
@@ -4782,7 +4792,7 @@
   <div id="laudo-print-area"></div>
 
   <script src="js/app.js?v=73"></script>
-  <script src="js/app.js?v=87"></script>
+  <script src="js/app.js?v=88"></script>
 </body>
 
 </html>

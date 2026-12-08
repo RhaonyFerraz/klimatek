@@ -872,13 +872,17 @@
         Notification.requestPermission().catch(() => {});
       }
       modoCampoOSAtivo = false;
+      if (typeof atualizarEstadoBotaoPush === 'function') atualizarEstadoBotaoPush();
       if (isGerente) {
         setTimeout(() => {
           if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente();
           if (typeof verificarEventosTempoRealGerente === 'function') verificarEventosTempoRealGerente(true);
         }, 400);
       } else {
-        setTimeout(() => { if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(true); }, 300);
+        setTimeout(() => {
+          if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(true);
+          if (typeof verificarMensagensTecnicoPush === 'function') verificarMensagensTecnicoPush(true);
+        }, 300);
       }
 
       fecharModal('modal-login');

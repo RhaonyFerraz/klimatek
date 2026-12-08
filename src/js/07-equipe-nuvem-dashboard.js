@@ -700,6 +700,7 @@
             if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente();
             if (typeof verificarEventosTempoRealGerente === 'function') verificarEventosTempoRealGerente(false);
             if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(false);
+            if (typeof verificarMensagensTecnicoPush === 'function') verificarMensagensTecnicoPush(false);
             if (document.getElementById('tab-content-escalacao')?.classList.contains('active')) renderizarEscalacaoTecnicos();
             if (document.getElementById('tab-content-contratos')?.classList.contains('active')) renderizarContratosPMOC();
             if (document.getElementById('tab-content-estoque')?.classList.contains('active')) renderizarModuloEstoque();

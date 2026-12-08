@@ -872,13 +872,17 @@
         Notification.requestPermission().catch(() => {});
       }
       modoCampoOSAtivo = false;
+      if (typeof atualizarEstadoBotaoPush === 'function') atualizarEstadoBotaoPush();
       if (isGerente) {
         setTimeout(() => {
           if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente();
           if (typeof verificarEventosTempoRealGerente === 'function') verificarEventosTempoRealGerente(true);
         }, 400);
       } else {
-        setTimeout(() => { if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(true); }, 300);
+        setTimeout(() => {
+          if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(true);
+          if (typeof verificarMensagensTecnicoPush === 'function') verificarMensagensTecnicoPush(true);
+        }, 300);
       }
 
       fecharModal('modal-login');
@@ -8027,6 +8031,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
             if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente();
             if (typeof verificarEventosTempoRealGerente === 'function') verificarEventosTempoRealGerente(false);
             if (typeof verificarNovasOSTecnico === 'function') verificarNovasOSTecnico(false);
+            if (typeof verificarMensagensTecnicoPush === 'function') verificarMensagensTecnicoPush(false);
             if (document.getElementById('tab-content-escalacao')?.classList.contains('active')) renderizarEscalacaoTecnicos();
             if (document.getElementById('tab-content-contratos')?.classList.contains('active')) renderizarContratosPMOC();
             if (document.getElementById('tab-content-estoque')?.classList.contains('active')) renderizarModuloEstoque();
@@ -14063,5 +14068,114 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       });
 
       gerenteEventosSnapshot = atual;
+    }
+
+    /* ================= BOTÃO ATIVAR NOTIFICAÇÕES PUSH (GERENTE E TÉCNICOS) ================= */
+    function atualizarEstadoBotaoPush() {
+      const btnD = document.getElementById('btn-ativar-push-desktop');
+      const btnM = document.getElementById('btn-ativar-push-mobile');
+      const suporta = ('Notification' in window);
+      const perm = suporta ? Notification.permission : 'unsupported';
+
+      const aplicar = (el, isMob) => {
+        if (!el) return;
+        if (!suporta) {
+          el.textContent = isMob ? '🔕 Push indisponível neste navegador' : '🔕 Sem Push';
+          return;
+        }
+        if (perm === 'granted') {
+          el.textContent = isMob ? '🔔 Notificações Ativas ✓ (Testar)' : '🔔 Push Ativo ✓';
+          el.style.background = isMob ? 'rgba(22,163,74,0.22)' : '#dcfce7';
+          el.style.borderColor = isMob ? 'rgba(34,197,94,0.5)' : '#22c55e';
+          el.style.color = isMob ? '#86efac' : '#15803d';
+        } else if (perm === 'denied') {
+          el.textContent = isMob ? '🔕 Notificações Bloqueadas' : '🔕 Push Bloqueado';
+          el.style.background = isMob ? 'rgba(239,68,68,0.18)' : '#fee2e2';
+          el.style.borderColor = isMob ? 'rgba(239,68,68,0.45)' : '#ef4444';
+          el.style.color = isMob ? '#fca5a5' : '#b91c1c';
+        } else {
+          el.textContent = isMob ? '🔔 Ativar Notificações Push' : '🔔 Ativar Notificações';
+          el.style.background = isMob ? 'rgba(245,158,11,0.18)' : '#fffbeb';
+          el.style.borderColor = isMob ? 'rgba(245,158,11,0.45)' : '#f59e0b';
+          el.style.color = isMob ? '#fde68a' : '#92400e';
+        }
+      };
+      aplicar(btnD, false);
+      aplicar(btnM, true);
+    }
+
+    async function ativarNotificacoesPushUsuario() {
+      if (!('Notification' in window)) {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        alert(isIOS
+          ? '📱 No iPhone (iOS), primeiro instale o App na Tela de Início (Compartilhar → Adicionar à Tela de Início) e depois abra o App instalado para ativar as Notificações Push!'
+          : 'ℹ️ Este navegador não suporta Notificações Push nativas. Recomendamos abrir pelo Google Chrome.');
+        return;
+      }
+
+      if (Notification.permission === 'denied') {
+        alert('🔕 As notificações foram bloqueadas anteriormente neste navegador.\n\nPara liberar: toque no ícone de cadeado/configurações ao lado de "klimatek.com.br" na barra de endereço → Permissões → Notificações → Permitir, e recarregue a página.');
+        atualizarEstadoBotaoPush();
+        return;
+      }
+
+      if (Notification.permission === 'granted') {
+        tocarSomAlertaGerente('mensagem');
+        const cargoTxt = (tecnicoLogado && tecnicoLogado.cargo === 'gerente') ? 'Gerência' : 'Técnico';
+        dispararNotificacaoNativaGerente(`✅ KLIMATEK (${cargoTxt})`, 'Notificações Push ativas e funcionando perfeitamente neste aparelho!');
+        alert('✅ Notificações Push já estão ativas! Enviamos uma notificação de teste agora.');
+        atualizarEstadoBotaoPush();
+        return;
+      }
+
+      try {
+        const perm = await Notification.requestPermission();
+        atualizarEstadoBotaoPush();
+        if (perm === 'granted') {
+          tocarSomAlertaGerente('pagamento');
+          const cargoTxt = (tecnicoLogado && tecnicoLogado.cargo === 'gerente') ? 'Gerência' : 'Técnico';
+          dispararNotificacaoNativaGerente(`🔔 KLIMATEK (${cargoTxt})`, 'Notificações Push ativadas com sucesso neste aparelho!');
+          alert('✅ Notificações Push ativadas com sucesso!');
+        } else {
+          alert('ℹ️ Permissão não concedida. Você pode ativar a qualquer momento clicando novamente em "🔔 Ativar Notificações".');
+        }
+      } catch (e) {
+        alert('⚠️ Não foi possível solicitar a permissão de notificação neste navegador.');
+      }
+    }
+
+    let tecnicoMsgsSnapshot = null;
+
+    function verificarMensagensTecnicoPush(inicializarSomente) {
+      if (!tecnicoLogado || tecnicoLogado.cargo === 'gerente') {
+        tecnicoMsgsSnapshot = null;
+        return;
+      }
+      const minhas = obterMinhasOSIsoladasTecnico();
+      const mapaAtual = new Map();
+      minhas.forEach(o => {
+        const nGer = Array.isArray(o.mensagensHistorico)
+          ? o.mensagensHistorico.filter(m => m && m.cargo === 'gerente').length
+          : 0;
+        const temInfo = Boolean(o.infoAdicionaisNaoLida && o.infoAdicionaisGerente) ? 1 : 0;
+        mapaAtual.set(o.id, nGer + temInfo);
+      });
+
+      if (inicializarSomente || !tecnicoMsgsSnapshot) {
+        tecnicoMsgsSnapshot = mapaAtual;
+        return;
+      }
+
+      minhas.forEach(o => {
+        const nAtual = mapaAtual.get(o.id) || 0;
+        const nPrev  = tecnicoMsgsSnapshot.get(o.id) || 0;
+        if (nAtual > nPrev && (o.histNaoLidaTecnico || o.infoAdicionaisNaoLida)) {
+          const ultGer = (o.mensagensHistorico || []).filter(m => m && m.cargo === 'gerente').slice(-1)[0];
+          const txt = ultGer ? ultGer.texto : (o.infoAdicionaisGerente || 'Nova orientação da Gerência.');
+          dispararNotificacaoNativaGerente(`💬 Mensagem da Gerência — ${o.id}`, `${o.cliente || ''}: "${String(txt).slice(0, 90)}"`);
+        }
+      });
+
+      tecnicoMsgsSnapshot = mapaAtual;
     }
   
