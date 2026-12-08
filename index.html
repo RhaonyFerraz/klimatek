@@ -96,7 +96,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=73" />
-  <link rel="stylesheet" href="css/style.css?v=92" />
+  <link rel="stylesheet" href="css/style.css?v=93" />
 </head>
 
 <body>
@@ -1401,10 +1401,11 @@
             onclick="ativarNotificacoesPushUsuario();">
             🔔 Ativar Notificações Push
           </button>
-          <button type="button" class="portal-drawer-foot-btn" onclick="fecharMenuPortalMobile(); abrirDiretoNuvem();">
+          <button type="button" id="btn-mobile-nuvem" class="portal-drawer-foot-btn" style="display:none;"
+            onclick="fecharMenuPortalMobile(); abrirDiretoNuvem();">
             ☁️ Status da Nuvem &amp; VPS
           </button>
-          <button type="button" class="portal-drawer-foot-btn"
+          <button type="button" id="btn-mobile-backup" class="portal-drawer-foot-btn" style="display:none;"
             onclick="fecharMenuPortalMobile(); abrirDiretoBackupExcel();">
             📊 Excel &amp; Backup
           </button>
@@ -4851,7 +4852,7 @@
   <div id="laudo-print-area"></div>
 
   <script src="js/app.js?v=73"></script>
-  <script src="js/app.js?v=92"></script>
+  <script src="js/app.js?v=93"></script>
 </body>
 
 </html>

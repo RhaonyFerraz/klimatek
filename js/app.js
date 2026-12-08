@@ -835,6 +835,12 @@
         if (lblDir) lblDir.style.display = '';
         const btnAtalhoBkp = document.getElementById('btn-atalho-backup');
         if (btnAtalhoBkp) btnAtalhoBkp.style.display = 'inline-flex';
+        const btnStatusNuvemG = document.getElementById('btn-status-nuvem');
+        if (btnStatusNuvemG) btnStatusNuvemG.style.display = '';
+        const btnMobNuvemG = document.getElementById('btn-mobile-nuvem');
+        if (btnMobNuvemG) btnMobNuvemG.style.display = '';
+        const btnMobBkpG = document.getElementById('btn-mobile-backup');
+        if (btnMobBkpG) btnMobBkpG.style.display = '';
         document.getElementById('box-filtro-tecnico-gerente').style.display = 'flex';
       } else {
         badge.textContent = `👷 ${encontrado.nome} • ${encontrado.titulo}`;
@@ -864,6 +870,12 @@
         if (lblDir) lblDir.style.display = 'none';
         const btnAtalhoBkp = document.getElementById('btn-atalho-backup');
         if (btnAtalhoBkp) btnAtalhoBkp.style.display = 'none';
+        const btnStatusNuvemT = document.getElementById('btn-status-nuvem');
+        if (btnStatusNuvemT) btnStatusNuvemT.style.display = 'none';
+        const btnMobNuvemT = document.getElementById('btn-mobile-nuvem');
+        if (btnMobNuvemT) btnMobNuvemT.style.display = 'none';
+        const btnMobBkpT = document.getElementById('btn-mobile-backup');
+        if (btnMobBkpT) btnMobBkpT.style.display = 'none';
         document.getElementById('box-filtro-tecnico-gerente').style.display = 'none';
       }
       sincronizarSelectsTecnicos();
