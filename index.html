@@ -96,7 +96,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=73" />
-  <link rel="stylesheet" href="css/style.css?v=96" />
+  <link rel="stylesheet" href="css/style.css?v=97" />
 </head>
 
 <body>
@@ -3872,6 +3872,8 @@
           <div class="pcli-nav-tabs">
             <button type="button" id="pcli-view-btn-laudos" class="pcli-nav-tab active"
               onclick="trocarAbaInternaPortalCliente('laudos')">📄 Meus Laudos &amp; Garantias</button>
+            <button type="button" id="pcli-view-btn-bi" class="pcli-nav-tab"
+              onclick="trocarAbaInternaPortalCliente('bi')">📊 Meu Painel BI</button>
             <button type="button" id="pcli-view-btn-timeline" class="pcli-nav-tab"
               onclick="trocarAbaInternaPortalCliente('timeline')">📜 Minha Linha do Tempo</button>
             <button type="button" id="pcli-view-btn-docs" class="pcli-nav-tab"
@@ -3905,6 +3907,10 @@
             <div class="portal-cli-list" id="pcli-laudos-list">
               <!-- Cards dinâmicos de laudos do cliente -->
             </div>
+          </div>
+
+          <div id="pcli-sec-bi" style="display:none;">
+            <div id="pcli-bi-root"></div>
           </div>
 
           <div id="pcli-sec-timeline" style="display:none;">
@@ -4065,6 +4071,11 @@
           <span class="pcli-bnav-ico">🛡️</span>
           <span>Laudos</span>
         </button>
+        <button type="button" id="pcli-bnav-bi" class="pcli-bnav-btn"
+          onclick="trocarAbaInternaPortalCliente('bi')">
+          <span class="pcli-bnav-ico">📊</span>
+          <span>Painel BI</span>
+        </button>
         <button type="button" id="pcli-bnav-timeline" class="pcli-bnav-btn"
           onclick="trocarAbaInternaPortalCliente('timeline')">
           <span class="pcli-bnav-ico">📜</span>
@@ -4073,12 +4084,12 @@
         <button type="button" id="pcli-bnav-docs" class="pcli-bnav-btn"
           onclick="trocarAbaInternaPortalCliente('docs')">
           <span class="pcli-bnav-ico">🧾</span>
-          <span>NFs &amp; Docs</span>
+          <span>Docs</span>
         </button>
         <button type="button" id="pcli-bnav-app" class="pcli-bnav-btn"
           onclick="trocarAbaInternaPortalCliente('app')">
           <span class="pcli-bnav-ico">📲</span>
-          <span>Baixar App</span>
+          <span>App</span>
         </button>
       </nav>
 
@@ -5035,7 +5046,7 @@
   <div id="laudo-print-area"></div>
 
   <script src="js/app.js?v=73"></script>
-  <script src="js/app.js?v=96"></script>
+  <script src="js/app.js?v=97"></script>
 </body>
 
 </html>

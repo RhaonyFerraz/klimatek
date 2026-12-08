@@ -11357,6 +11357,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
       trocarAbaInternaPortalCliente('laudos');
       renderizarLaudosPortalCliente();
+      renderizarBIPortalCliente();
       renderizarLinhaDoTempoPortalCliente();
       renderizarDocsPortalCliente();
       if (typeof resetarChatBotCliente === 'function') resetarChatBotCliente();
@@ -11560,7 +11561,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     }
 
     function trocarAbaInternaPortalCliente(aba) {
-      const abas = ['laudos', 'timeline', 'docs', 'app'];
+      const abas = ['laudos', 'bi', 'timeline', 'docs', 'app'];
       abas.forEach(a => {
         const sec = document.getElementById('pcli-sec-' + a);
         const btn = document.getElementById('pcli-view-btn-' + a);
@@ -11569,9 +11570,287 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         if (btn) btn.classList.toggle('active', a === aba);
         if (bnav) bnav.classList.toggle('active', a === aba);
       });
+      if (aba === 'bi') renderizarBIPortalCliente();
       if (aba === 'timeline') renderizarLinhaDoTempoPortalCliente();
       if (aba === 'docs') renderizarDocsPortalCliente();
       if (aba === 'app' && typeof ativarModoPWACliente === 'function') ativarModoPWACliente();
+    }
+
+    /* ==================== GRÁFICOS BI DINÂMICOS DO CLIENTE (100% PRIVADO) ==================== */
+    function renderizarBIPortalCliente() {
+      const root = document.getElementById('pcli-bi-root');
+      if (!root || !portalClienteAtual) return;
+
+      const c = portalClienteAtual;
+      const nomeNorm = String(c.nome || '').trim().toLowerCase();
+      const emailNorm = String(c.email || '').trim().toLowerCase();
+      const telNorm = String(c.telefone || '').replace(/\D/g, '');
+      const pertence = (obj) => {
+        if (!obj) return false;
+        const n = String(obj.cliente || obj.nome || '').trim().toLowerCase();
+        const em = String(obj.email || '').trim().toLowerCase();
+        const t = String(obj.telefone || '').replace(/\D/g, '');
+        if (emailNorm && em && em === emailNorm) return true;
+        if (telNorm.length >= 8 && t.length >= 8 && t.slice(-8) === telNorm.slice(-8)) return true;
+        if (nomeNorm && n && n === nomeNorm) return true;
+        return false;
+      };
+
+      const laudos = portalClienteLaudos || [];
+      const ordens = obterListaOS().filter(pertence);
+      const orcamentos = obterListaOrcamentos().filter(pertence);
+
+      // 1. Garantias (Donut)
+      const gAtivas = laudos.filter(l => l._estado === 'ativa').length;
+      const gAndamento = laudos.filter(l => l._estado === 'andamento').length;
+      const gExpiradas = laudos.filter(l => l._estado === 'expirada').length;
+      const gTotal = laudos.length;
+      const pctProtegido = gTotal > 0 ? Math.round(((gAtivas + gAndamento) / gTotal) * 100) : 100;
+
+      // 2. Investimento total do cliente (orçamentos aprovados)
+      const orcAprov = orcamentos.filter(o => o.status === 'aprovado');
+      const totalInvestido = orcAprov.reduce((s, o) => s + Number(o.total || o.valor || 0), 0);
+      const qtdNFs = ordens.filter(o => o.nfArquivoNome).length;
+
+      // 3. Equipamentos únicos + próxima manutenção
+      const equipMap = {};
+      laudos.forEach(l => {
+        const eq = `${l.marca || 'Ar-Condicionado'} ${l.btu && l.btu !== '—' ? l.btu : ''}`.trim();
+        equipMap[eq] = (equipMap[eq] || 0) + 1;
+      });
+      const totalEquip = Object.keys(equipMap).length || ordens.length;
+
+      const ativasComDias = laudos.filter(l => l._estado === 'ativa' && typeof l._dias === 'number').sort((a, b) => a._dias - b._dias);
+      const proxVenc = ativasComDias[0] || null;
+      const proxTexto = proxVenc
+        ? `${proxVenc._dias} dia(s)`
+        : (gExpiradas > 0 ? 'Preventiva recomendada' : 'Em dia');
+      const proxSub = proxVenc
+        ? `Próxima validade: ${proxVenc.dataFimFmt || '—'} (${proxVenc.marca || 'Equipamento'})`
+        : (gExpiradas > 0 ? 'Agende sua higienização preventiva PMOC' : 'Todos os serviços acompanhados pela KLIMATEK');
+
+      // 4. Série dos últimos 6 meses (Atendimentos + Investimento)
+      const mesesNomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      const agora = new Date();
+      const serie6m = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(agora.getFullYear(), agora.getMonth() - i, 1);
+        const pref = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const qtdOsM = ordens.filter(o => String(o.dataAgendada || o.dataCriacao || '').startsWith(pref)).length;
+        const qtdLaudM = laudos.filter(l => String(l.dataServStr || l.dataServ || '').startsWith(pref)).length;
+        const invM = orcAprov.filter(o => String(o.dataEmissao || o.data || '').startsWith(pref)).reduce((s, o) => s + Number(o.total || o.valor || 0), 0);
+        serie6m.push({
+          label: `${mesesNomes[d.getMonth()]}/${String(d.getFullYear()).slice(-2)}`,
+          qtd: Math.max(qtdOsM, qtdLaudM),
+          valor: invM
+        });
+      }
+      const maxQtd = Math.max(1, ...serie6m.map(m => m.qtd));
+
+      // SVG Barras 6 meses
+      const barW = 46;
+      const gap = 22;
+      const chartW = serie6m.length * (barW + gap) + 30;
+      const chartH = 155;
+      const barsSvg = `
+        <svg viewBox="0 0 ${chartW} ${chartH}" style="width:100%;height:auto;display:block;overflow:visible;">
+          <defs>
+            <linearGradient id="pcliBarGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#2563eb"/>
+            </linearGradient>
+          </defs>
+          <line x1="12" y1="122" x2="${chartW - 12}" y2="122" stroke="#e2e8f0" stroke-width="1.5"/>
+          ${serie6m.map((m, idx) => {
+            const x = 18 + idx * (barW + gap);
+            const h = m.qtd > 0 ? Math.max(14, Math.round((m.qtd / maxQtd) * 86)) : 4;
+            const y = 122 - h;
+            return `
+              <g>
+                <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="7" fill="${m.qtd > 0 ? 'url(#pcliBarGrad)' : '#e2e8f0'}"/>
+                <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="800" fill="${m.qtd > 0 ? '#0369a1' : '#94a3b8'}">${m.qtd}</text>
+                <text x="${x + barW / 2}" y="140" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">${m.label}</text>
+              </g>
+            `;
+          }).join('')}
+        </svg>
+      `;
+
+      // SVG Donut Garantias
+      const r = 52;
+      const circ = 2 * Math.PI * r;
+      const segs = [
+        { val: gAtivas, cor: '#16a34a', lbl: '✅ Garantias Ativas' },
+        { val: gAndamento, cor: '#0ea5e9', lbl: '🔧 Em Atendimento' },
+        { val: gExpiradas, cor: '#f59e0b', lbl: '⚠️ Expiradas / Revisar' }
+      ];
+      let offset = 0;
+      const donutArcs = gTotal > 0 ? segs.map(s => {
+        if (s.val <= 0) return '';
+        const dash = (s.val / gTotal) * circ;
+        const arc = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${s.cor}" stroke-width="18" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 70 70)"/>`;
+        offset += dash;
+        return arc;
+      }).join('') : `<circle cx="70" cy="70" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="18"/>`;
+
+      const donutSvg = `
+        <svg viewBox="0 0 140 140" style="width:144px;height:144px;flex-shrink:0;">
+          <circle cx="70" cy="70" r="${r}" fill="none" stroke="#f1f5f9" stroke-width="18"/>
+          ${donutArcs}
+          <text x="70" y="66" text-anchor="middle" font-size="22" font-weight="900" fill="#0b1324">${pctProtegido}%</text>
+          <text x="70" y="83" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748b">PROTEGIDO</text>
+        </svg>
+      `;
+
+      // 5. Serviços por tipo (Barras Horizontais)
+      const tipoMap = {};
+      [...laudos, ...ordens].forEach(item => {
+        const tp = String(item.tipoServ || item.servico || 'Climatização / PMOC').trim();
+        tipoMap[tp] = (tipoMap[tp] || 0) + 1;
+      });
+      const tiposOrdenados = Object.entries(tipoMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const totalTipos = tiposOrdenados.reduce((s, [, v]) => s + v, 0) || 1;
+      const coresBarras = ['#0284c7', '#16a34a', '#7c3aed', '#f59e0b', '#ec4899'];
+
+      const servicosHtml = tiposOrdenados.length > 0 ? tiposOrdenados.map(([nome, qtd], i) => {
+        const pct = Math.round((qtd / totalTipos) * 100);
+        return `
+          <div class="pcli-bi-bar-row">
+            <div class="pcli-bi-bar-meta">
+              <span>${escHtml(nome)}</span>
+              <span style="color:#0369a1;">${qtd} (${pct}%)</span>
+            </div>
+            <div class="pcli-bi-bar-track">
+              <div class="pcli-bi-bar-fill" style="width:${pct}%;background:${coresBarras[i % coresBarras.length]};"></div>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div style="font-size:0.8rem;color:#64748b;text-align:center;padding:18px;">Seus serviços aparecerão aqui assim que realizados.</div>`;
+
+      // 6. Termômetro de Garantia por Equipamento
+      const termometroHtml = laudos.length > 0 ? laudos.slice(0, 6).map(l => {
+        const eq = `${l.marca || 'Equipamento'} ${l.btu && l.btu !== '—' ? '• ' + l.btu : ''}`.trim();
+        let pct = 100, cor = '#16a34a', statusTxt = 'Garantia Ativa';
+        if (l._estado === 'expirada') {
+          pct = 8; cor = '#ef4444'; statusTxt = 'Expirada — Recomenda-se revisão';
+        } else if (l._estado === 'andamento') {
+          pct = 50; cor = '#0ea5e9'; statusTxt = 'Em atendimento técnico';
+        } else if (typeof l._dias === 'number') {
+          const base = Number(l.garantiaDias || 180);
+          pct = Math.max(12, Math.min(100, Math.round((l._dias / base) * 100)));
+          cor = l._dias <= 30 ? '#f59e0b' : '#16a34a';
+          statusTxt = `Restam ${l._dias} dia(s) • até ${l.dataFimFmt || '—'}`;
+        }
+        return `
+          <div class="pcli-bi-bar-row">
+            <div class="pcli-bi-bar-meta">
+              <span>❄️ ${escHtml(eq)} <span style="color:#64748b;font-weight:600;">(${escHtml(l.numLaudo || l.os || '')})</span></span>
+              <span style="color:${cor};font-size:0.72rem;">${escHtml(statusTxt)}</span>
+            </div>
+            <div class="pcli-bi-bar-track">
+              <div class="pcli-bi-bar-fill" style="width:${pct}%;background:${cor};"></div>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div style="font-size:0.8rem;color:#64748b;text-align:center;padding:18px;">Nenhum laudo de equipamento registrado ainda.</div>`;
+
+      const msgAgendar = encodeURIComponent(`Olá KLIMATEK! Vi no meu Painel BI do Portal do Cliente (${c.nome || ''}) e gostaria de agendar uma manutenção preventiva.`);
+
+      root.innerHTML = `
+        <div class="pcli-bi-header">
+          <div>
+            <div style="font-size:0.68rem;font-weight:800;letter-spacing:0.06em;color:#7dd3fc;text-transform:uppercase;">📊 Inteligência Exclusiva da Sua Conta</div>
+            <h3 style="font-family:var(--font-heading);font-size:1.12rem;margin:4px 0 2px;color:#ffffff;">Meu Painel BI de Climatização</h3>
+            <div style="font-size:0.78rem;color:#cbd5e1;">Acompanhe em tempo real a saúde das suas garantias, histórico de atendimentos e cuidados dos seus equipamentos.</div>
+          </div>
+          <a href="https://wa.me/5511998695746?text=${msgAgendar}" target="_blank" rel="noopener"
+            style="padding:9px 15px;border-radius:10px;background:linear-gradient(135deg,#25d366,#16a34a);color:#fff;font-size:0.78rem;font-weight:800;text-decoration:none;white-space:nowrap;">
+            📅 Agendar Preventiva
+          </a>
+        </div>
+
+        <div class="pcli-bi-insights">
+          <div class="pcli-bi-insight" style="border-top:4px solid #16a34a;">
+            <div class="pcli-bi-insight-lbl">🛡️ Saúde das Garantias</div>
+            <div class="pcli-bi-insight-val" style="color:#15803d;">${pctProtegido}%</div>
+            <div class="pcli-bi-insight-sub">${gAtivas} ativa(s) de ${gTotal} laudo(s) registrado(s)</div>
+          </div>
+          <div class="pcli-bi-insight" style="border-top:4px solid #0ea5e9;">
+            <div class="pcli-bi-insight-lbl">❄️ Equipamentos / Serviços</div>
+            <div class="pcli-bi-insight-val" style="color:#0369a1;">${totalEquip}</div>
+            <div class="pcli-bi-insight-sub">${ordens.length} O.S. • ${qtdNFs} Nota(s) Fiscal(is)</div>
+          </div>
+          <div class="pcli-bi-insight" style="border-top:4px solid #7c3aed;">
+            <div class="pcli-bi-insight-lbl">💰 Total Investido</div>
+            <div class="pcli-bi-insight-val" style="color:#6d28d9;">${formatarMoedaBR(totalInvestido)}</div>
+            <div class="pcli-bi-insight-sub">${orcAprov.length} proposta(s) aprovada(s)</div>
+          </div>
+          <div class="pcli-bi-insight" style="border-top:4px solid #f59e0b;">
+            <div class="pcli-bi-insight-lbl">📅 Próxima Revisão</div>
+            <div class="pcli-bi-insight-val" style="color:#b45309;font-size:1.05rem;">${escHtml(proxTexto)}</div>
+            <div class="pcli-bi-insight-sub">${escHtml(proxSub)}</div>
+          </div>
+        </div>
+
+        <div class="pcli-bi-grid">
+          <div class="pcli-bi-card">
+            <div class="pcli-bi-card-head">
+              <div>
+                <h4 class="pcli-bi-card-title">🛡️ Saúde das Minhas Garantias</h4>
+                <p class="pcli-bi-card-sub">Distribuição atual de todos os seus certificados PMOC</p>
+              </div>
+              <span class="pcli-bi-pill">${gTotal} Total</span>
+            </div>
+            <div class="pcli-bi-donut-wrap">
+              ${donutSvg}
+              <div class="pcli-bi-leg">
+                ${segs.map(s => `
+                  <div class="pcli-bi-leg-item">
+                    <span style="display:inline-flex;align-items:center;gap:7px;">
+                      <span style="width:10px;height:10px;border-radius:999px;background:${s.cor};display:inline-block;"></span>
+                      ${s.lbl}
+                    </span>
+                    <strong style="color:${s.cor};">${s.val}</strong>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="pcli-bi-card">
+            <div class="pcli-bi-card-head">
+              <div>
+                <h4 class="pcli-bi-card-title">📈 Atendimentos nos Últimos 6 Meses</h4>
+                <p class="pcli-bi-card-sub">Evolução mensal das manutenções e serviços realizados</p>
+              </div>
+              <span class="pcli-bi-pill">6 Meses</span>
+            </div>
+            <div style="padding-top:6px;">${barsSvg}</div>
+          </div>
+
+          <div class="pcli-bi-card">
+            <div class="pcli-bi-card-head">
+              <div>
+                <h4 class="pcli-bi-card-title">🔧 Serviços Realizados por Tipo</h4>
+                <p class="pcli-bi-card-sub">O que mais cuidamos nos seus ambientes</p>
+              </div>
+              <span class="pcli-bi-pill">Perfil Técnico</span>
+            </div>
+            <div>${servicosHtml}</div>
+          </div>
+
+          <div class="pcli-bi-card">
+            <div class="pcli-bi-card-head">
+              <div>
+                <h4 class="pcli-bi-card-title">🌡️ Termômetro de Garantia por Equipamento</h4>
+                <p class="pcli-bi-card-sub">Tempo restante de cobertura de cada máquina</p>
+              </div>
+              <span class="pcli-bi-pill">Ao Vivo</span>
+            </div>
+            <div>${termometroHtml}</div>
+          </div>
+        </div>
+      `;
     }
 
     function renderizarDocsPortalCliente() {

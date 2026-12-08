@@ -1632,7 +1632,7 @@
       }
       .pcli-bottom-nav {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(5, 1fr);
         background: #ffffff;
         border-top: 1px solid #e2e8f0;
         padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
@@ -1664,6 +1664,151 @@
         color: #0284c7;
         background: #f0f9ff;
       }
+    }
+
+    /* ==================== PAINEL BI DINÂMICO DO CLIENTE ==================== */
+    .pcli-bi-header {
+      background: linear-gradient(135deg, #0b1324 0%, #0f1e3a 60%, #0c4a6e 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow: 0 10px 26px rgba(11, 19, 36, 0.16);
+    }
+    .pcli-bi-insights {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .pcli-bi-insight {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .pcli-bi-insight-lbl {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      margin-bottom: 5px;
+    }
+    .pcli-bi-insight-val {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #0b1324;
+      line-height: 1.15;
+    }
+    .pcli-bi-insight-sub {
+      font-size: 0.74rem;
+      color: #475569;
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+    .pcli-bi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .pcli-bi-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .pcli-bi-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pcli-bi-card-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #0b1324;
+      margin: 0;
+    }
+    .pcli-bi-card-sub {
+      font-size: 0.74rem;
+      color: #64748b;
+      margin: 2px 0 0;
+    }
+    .pcli-bi-pill {
+      font-size: 0.69rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .pcli-bi-donut-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .pcli-bi-leg {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      min-width: 170px;
+    }
+    .pcli-bi-leg-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .pcli-bi-bar-row {
+      margin-bottom: 10px;
+    }
+    .pcli-bi-bar-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 4px;
+    }
+    .pcli-bi-bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .pcli-bi-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (max-width: 900px) {
+      .pcli-bi-insights { grid-template-columns: repeat(2, 1fr); }
+      .pcli-bi-grid { grid-template-columns: 1fr; }
     }
 
   
