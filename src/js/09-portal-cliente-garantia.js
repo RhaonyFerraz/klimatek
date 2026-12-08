@@ -251,6 +251,12 @@
         localStorage.setItem('klimatek_cliente_sessao', JSON.stringify({ email, nome: cli.nome, id: cli.id, telefone: cli.telefone || '', endereco: cli.endereco || '' }));
         fecharModal('modal-consulta');
         abrirPortalDoCliente(cli);
+      } catch (err) {
+        console.error('Erro ao entrar no Portal do Cliente:', err);
+        if (errEl) {
+          errEl.textContent = '❌ Erro ao acessar o Portal do Cliente. Recarregue a página e tente novamente.';
+          errEl.style.display = 'block';
+        }
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = '🔐 Entrar no Portal do Cliente'; }
       }
@@ -1043,6 +1049,22 @@
       const cAndamento = lista.filter(l => l._estado === 'andamento').length;
       const cExpiradas = lista.filter(l => l._estado === 'expirada').length;
 
+      const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+      setT('pcli-stat-total', cTotal);
+      setT('pcli-stat-ativas', cAtivas);
+      setT('pcli-stat-andamento', cAndamento);
+      setT('pcli-cnt-todos', cTotal);
+      setT('pcli-cnt-ativa', cAtivas);
+      setT('pcli-cnt-andamento', cAndamento);
+      setT('pcli-cnt-expirada', cExpiradas);
+
+      const termo = (document.getElementById('pcli-busca')?.value || '').toLowerCase().trim();
+      let exibicao = lista.map((item, origIdx) => ({ ...item, _origIdx: origIdx }));
+
+      if (filtroPortalClienteAtual !== 'todos') {
+        exibicao = exibicao.filter(l => l._estado === filtroPortalClienteAtual);
+      }
+
       if (termo) {
         exibicao = exibicao.filter(l =>
           (l.numLaudo && l.numLaudo.toLowerCase().includes(termo)) ||
@@ -1113,6 +1135,21 @@
       const l = portalClienteLaudos[idx];
       if (!l) return;
       renderizarCertificadoDigital(l);
+    }
+
+    function abrirLaudoDoPortal(codigo) {
+      const cod = String(codigo || '').trim().toLowerCase();
+      if (!cod) return;
+      const idx = (portalClienteLaudos || []).findIndex(l =>
+        String(l.numLaudo || '').trim().toLowerCase() === cod ||
+        String(l.os || '').trim().toLowerCase() === cod
+      );
+      if (idx >= 0) {
+        verLaudoDoPortalCliente(idx);
+        return;
+      }
+      const l = buscarLaudoBanco(codigo);
+      if (l) renderizarCertificadoDigital(l);
     }
 
     function baixarPdfLaudoPortalCliente(idx) {
