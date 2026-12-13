@@ -14850,7 +14850,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (inp && !textoForcado) inp.value = '';
 
       adicionarMensagemBotGerencia('user', pergunta, false);
-      const nomeMotor = botGerenciaMotorAtual === 'meta' ? '🦙 Meta AI' : '✨ Gemini 360°';
+      const nomeMotor = botGerenciaMotorAtual === 'meta' ? '🤖 NICK' : '✨ Bella';
       const typingEl = adicionarMensagemBotGerencia('bot', `⏳ ${nomeMotor} varrendo 100% do ERP e analisando dados 360°...`, true);
       if (btn) btn.disabled = true;
 
@@ -14878,7 +14878,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         }
 
         const resp = String(data.resposta || '').trim();
-        const badgeResp = data.provider === 'meta' ? '🦙 Meta AI (Muse)' : '✨ Gemini 360°';
+        const badgeResp = data.provider === 'meta' ? '🤖 NICK' : '✨ Bella';
         adicionarMensagemBotGerencia('bot', resp, false, badgeResp);
         botGerenciaHistorico.push({ role: 'user', texto: pergunta });
         botGerenciaHistorico.push({ role: 'bot', texto: resp });
