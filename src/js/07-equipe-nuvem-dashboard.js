@@ -57,10 +57,15 @@
                 <div>📋 O.S.: <strong style="color:#0284c7;">${osCount} vinculadas</strong></div>
                 <div>📞 Tel: <strong style="color:#0f172a;">${t.telefone || '—'}</strong></div>
                 <div>🏅 CREA: <strong style="color:#0f172a;">${t.crea || '—'}</strong></div>
+                <div style="grid-column:1/-1;padding-top:4px;border-top:1px dashed #e2e8f0;font-size:0.73rem;">
+                  ${(!t.precisaTrocarSenha && typeof ehHashSenhaForte === 'function' && ehHashSenhaForte(t.senhaHash))
+                    ? '<span style="color:#15803d;font-weight:700;">🔐 Senha protegida (PBKDF2 + salt único • invisível)</span>'
+                    : '<span style="color:#b45309;font-weight:700;">⚠️ Redefinição obrigatória de senha no próximo login</span>'}
+                </div>
               </div>
 
               <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;">
-                <button class="crm-action-btn primary" onclick="abrirModalFormTecnico('${t.usuario}')">✏️ Editar / Senha</button>
+                <button class="crm-action-btn primary" onclick="abrirModalFormTecnico('${t.usuario}')">✏️ Editar / Redefinir</button>
                 ${!isRhaony ? `
                   <button class="crm-action-btn" onclick="alternarAtivoTecnico('${t.usuario}')">${ativo ? '⏸ Desativar' : '▶ Reativar'}</button>
                   <button class="crm-action-btn danger" onclick="excluirTecnico('${t.usuario}')">🗑️</button>
@@ -89,7 +94,7 @@
           document.getElementById('tec-titulo').value = t.titulo || '';
           uInput.value = t.usuario;
           uInput.readOnly = (t.usuario === 'rhaony');
-          if (sInput) { sInput.value = ''; sInput.required = false; sInput.placeholder = 'Deixe em branco para manter a senha atual'; }
+          if (sInput) { sInput.value = ''; sInput.required = false; sInput.placeholder = 'Deixe em branco para manter (nova senha exige troca no login)'; }
           document.getElementById('tec-cargo').value = t.cargo || 'tecnico';
           document.getElementById('tec-crea').value = t.crea || '';
           document.getElementById('tec-telefone').value = t.telefone || '';
@@ -98,7 +103,7 @@
         document.getElementById('tec-orig-usuario').value = '';
         document.getElementById('modal-tec-titulo').textContent = 'Cadastrar Novo Técnico';
         uInput.readOnly = false;
-        if (sInput) { sInput.value = ''; sInput.required = true; sInput.placeholder = 'Digite a senha (mín. 6 caracteres)'; }
+        if (sInput) { sInput.value = ''; sInput.required = true; sInput.placeholder = 'Senha provisória (mín. 8 caracteres)'; }
         document.getElementById('tec-cargo').value = 'tecnico';
       }
 
@@ -120,13 +125,13 @@
         alert('Preencha Nome, Usuário de Login e Senha.');
         return;
       }
-      if (senha && senha.length < 6) {
-        alert('Por segurança, a senha deve ter no mínimo 6 caracteres.');
+      if (senha && senha.length < 8) {
+        alert('Por segurança, a senha deve ter no mínimo 8 caracteres.');
         return;
       }
 
       const lista = obterListaTecnicos();
-      const novoHash = senha ? await gerarHashSenha(senha) : null;
+      const novoHash = senha ? await gerarHashSenhaForte(senha) : null;
 
       if (orig) {
         const idx = lista.findIndex(t => t.usuario === orig);
@@ -135,11 +140,13 @@
             alert('Já existe outro técnico com esse usuário de login.');
             return;
           }
+          const ehProprioUsuario = tecnicoLogado && tecnicoLogado.usuario === orig;
           const atualizado = {
             ...lista[idx],
             nome, titulo,
             usuario: orig === 'rhaony' ? 'rhaony' : usuario,
             senhaHash: novoHash || lista[idx].senhaHash,
+            precisaTrocarSenha: novoHash ? (!ehProprioUsuario) : Boolean(lista[idx].precisaTrocarSenha),
             cargo: orig === 'rhaony' ? 'gerente' : cargo,
             crea, telefone
           };
@@ -151,7 +158,7 @@
           alert(`O usuário "${usuario}" já está em uso. Escolha outro login.`);
           return;
         }
-        lista.push({ usuario, senhaHash: novoHash, nome, cargo, titulo, crea, telefone, ativo: true });
+        lista.push({ usuario, senhaHash: novoHash, precisaTrocarSenha: true, nome, cargo, titulo, crea, telefone, ativo: true });
       }
 
       salvarListaTecnicos(lista);
@@ -891,7 +898,7 @@
           return false;
         }
         const tec = obterListaTecnicos().find(t => t.usuario === sess.usuario && t.ativo !== false);
-        if (!tec) {
+        if (!tec || tec.precisaTrocarSenha || (typeof ehHashSenhaForte === 'function' && !ehHashSenhaForte(tec.senhaHash))) {
           localStorage.removeItem('klimatek_sessao_pwa');
           return false;
         }

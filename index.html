@@ -95,7 +95,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=108" />
+  <link rel="stylesheet" href="css/style.css?v=109" />
 </head>
 
 <body>
@@ -1179,6 +1179,34 @@
           <strong>KLIMATEK</strong>. Em caso de perda de senha, solicite à Gerência.
         </p>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL REDEFINIÇÃO OBRIGATÓRIA DE SENHA (SEGURANÇA PBKDF2) ==================== -->
+  <div class="modal-overlay" id="modal-troca-senha-obrigatoria" role="dialog" aria-modal="true" aria-labelledby="troca-obg-titulo">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /></div>
+      <div class="modal-tag" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;">🔐 Atualização Obrigatória de Segurança</div>
+      <h2 class="modal-title" id="troca-obg-titulo" style="font-size:1.22rem;">Defina sua Nova Senha</h2>
+      <p class="modal-subtitle" style="margin-bottom:12px;">
+        Conta: <strong id="troca-obg-usuario-nome">—</strong><br />
+        Por segurança, todas as contas precisam cadastrar uma nova senha pessoal. Ela será protegida com criptografia forte (PBKDF2 + salt único) e <strong>ninguém — nem a gerência — poderá visualizá-la</strong>.
+      </p>
+
+      <form onsubmit="salvarNovaSenhaObrigatoria(event)">
+        <div class="login-field">
+          <label for="troca-obg-senha1">Nova Senha (mín. 8 caracteres, letras e números) *</label>
+          <input type="password" id="troca-obg-senha1" placeholder="Crie uma senha forte" minlength="8" required autocomplete="new-password" />
+        </div>
+        <div class="login-field">
+          <label for="troca-obg-senha2">Confirmar Nova Senha *</label>
+          <input type="password" id="troca-obg-senha2" placeholder="Repita a nova senha" minlength="8" required autocomplete="new-password" />
+        </div>
+        <div id="troca-obg-erro" style="display:none;color:#dc2626;font-size:0.78rem;font-weight:700;margin-bottom:10px;"></div>
+        <button type="submit" id="btn-troca-obg-salvar" class="btn-login">🔐 Salvar Nova Senha e Entrar</button>
+        <button type="button" class="btn-limpar" style="width:100%;margin-top:8px;text-align:center;" onclick="cancelarTrocaSenhaObrigatoria()">Cancelar e Sair</button>
+      </form>
     </div>
   </div>
 
@@ -5069,7 +5097,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=108"></script>
+  <script src="js/app.js?v=109"></script>
 </body>
 
 </html>

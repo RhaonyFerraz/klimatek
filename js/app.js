@@ -290,7 +290,7 @@
       return result;
     }
 
-    async function gerarHashSenha(senhaPlana) {
+    async function gerarHashSenhaLegado(senhaPlana) {
       const texto = AUTH_SALT + String(senhaPlana || '');
       try {
         if (window.crypto && window.crypto.subtle) {
@@ -300,6 +300,99 @@
         }
       } catch (e) {}
       return sha256Sync(unescape(encodeURIComponent(texto)));
+    }
+
+    function bytesParaHex(bytes) {
+      return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function hexParaBytes(hex) {
+      const limpo = String(hex || '').trim();
+      const out = new Uint8Array(limpo.length / 2);
+      for (let i = 0; i < out.length; i++) out[i] = parseInt(limpo.slice(i * 2, i * 2 + 2), 16);
+      return out;
+    }
+
+    function compararConstante(a, b) {
+      const sa = String(a || '');
+      const sb = String(b || '');
+      if (sa.length !== sb.length || sa.length === 0) return false;
+      let diff = 0;
+      for (let i = 0; i < sa.length; i++) diff |= (sa.charCodeAt(i) ^ sb.charCodeAt(i));
+      return diff === 0;
+    }
+
+    function ehHashSenhaForte(hashArmazenado) {
+      return String(hashArmazenado || '').startsWith('pbkdf2_sha256$');
+    }
+
+    // Hash forte PBKDF2-HMAC-SHA256 (210.000 iterações, padrão OWASP) com salt aleatório único de 128 bits por usuário
+    async function gerarHashSenhaForte(senhaPlana) {
+      const senhaStr = String(senhaPlana || '');
+      const iteracoes = 210000;
+      const saltBytes = new Uint8Array(16);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(saltBytes);
+      } else {
+        for (let i = 0; i < saltBytes.length; i++) saltBytes[i] = Math.floor(Math.random() * 256);
+      }
+      const saltHex = bytesParaHex(saltBytes);
+      if (window.crypto && window.crypto.subtle) {
+        const keyMat = await window.crypto.subtle.importKey(
+          'raw',
+          new TextEncoder().encode(senhaStr),
+          { name: 'PBKDF2' },
+          false,
+          ['deriveBits']
+        );
+        const bits = await window.crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt: saltBytes, iterations: iteracoes, hash: 'SHA-256' },
+          keyMat,
+          256
+        );
+        return `pbkdf2_sha256$${iteracoes}$${saltHex}$${bytesParaHex(new Uint8Array(bits))}`;
+      }
+      // Fallback seguro caso Web Crypto não esteja disponível (ex: file://)
+      let acc = sha256Sync(unescape(encodeURIComponent(saltHex + ':' + senhaStr)));
+      for (let i = 0; i < 4000; i++) acc = sha256Sync(acc + ':' + saltHex);
+      return `pbkdf2_sha256$4000$${saltHex}$${acc}`;
+    }
+
+    async function gerarHashSenha(senhaPlana) {
+      return gerarHashSenhaForte(senhaPlana);
+    }
+
+    async function verificarSenhaHash(senhaPlana, hashArmazenado) {
+      const stored = String(hashArmazenado || '').trim();
+      if (!stored) return false;
+      if (stored.startsWith('pbkdf2_sha256$')) {
+        const partes = stored.split('$');
+        if (partes.length !== 4) return false;
+        const iter = parseInt(partes[1], 10) || 210000;
+        const saltHex = partes[2];
+        const expectedHex = partes[3];
+        if (window.crypto && window.crypto.subtle && iter > 4000) {
+          const keyMat = await window.crypto.subtle.importKey(
+            'raw',
+            new TextEncoder().encode(String(senhaPlana || '')),
+            { name: 'PBKDF2' },
+            false,
+            ['deriveBits']
+          );
+          const bits = await window.crypto.subtle.deriveBits(
+            { name: 'PBKDF2', salt: hexParaBytes(saltHex), iterations: iter, hash: 'SHA-256' },
+            keyMat,
+            256
+          );
+          return compararConstante(bytesParaHex(new Uint8Array(bits)), expectedHex);
+        }
+        let acc = sha256Sync(unescape(encodeURIComponent(saltHex + ':' + String(senhaPlana || ''))));
+        for (let i = 0; i < iter; i++) acc = sha256Sync(acc + ':' + saltHex);
+        return compararConstante(acc, expectedHex);
+      }
+      // Compatibilidade transitória com hash legado SHA-256 (somente para autenticar e forçar troca imediata)
+      const legado = await gerarHashSenhaLegado(senhaPlana);
+      return compararConstante(legado, stored);
     }
 
     /* ============================================================
@@ -803,17 +896,21 @@
       }
     });
 
-    // Fechar modais ao clicar no overlay escuro
+    // Fechar modais ao clicar no overlay escuro (exceto redefinição obrigatória de senha)
     document.addEventListener('click', function(e) {
       if (e.target && e.target.classList.contains('modal-overlay')) {
+        if (e.target.id === 'modal-troca-senha-obrigatoria') return;
         fecharModal(e.target.id);
       }
     });
 
-    // Fechar com a tecla ESC
+    // Fechar com a tecla ESC (exceto redefinição obrigatória de senha)
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') {
-        document.querySelectorAll('.modal-overlay.active').forEach(m => fecharModal(m.id));
+        document.querySelectorAll('.modal-overlay.active').forEach(m => {
+          if (m.id === 'modal-troca-senha-obrigatoria') return;
+          fecharModal(m.id);
+        });
       }
     });
 
@@ -973,16 +1070,23 @@
         return;
       }
 
-      const hashDigitado = await gerarHashSenha(senha);
-      const encontrado = obterListaTecnicos().find(t =>
-        t.usuario === usuario &&
-        t.senhaHash === hashDigitado &&
-        t.ativo !== false
-      );
+      let encontrado = null;
+      const candidatos = obterListaTecnicos().filter(t => t && t.usuario === usuario && t.ativo !== false);
+      for (const cand of candidatos) {
+        if (await verificarSenhaHash(senha, cand.senhaHash)) {
+          encontrado = cand;
+          break;
+        }
+      }
 
       if (encontrado) {
         localStorage.removeItem('klimatek_login_lock');
         erro.textContent = 'Usuário ou senha incorretos. Tente novamente.';
+        // Força redefinição obrigatória de senha para todas as contas legadas ou marcadas com precisaTrocarSenha
+        if (encontrado.precisaTrocarSenha || !ehHashSenhaForte(encontrado.senhaHash)) {
+          abrirModalTrocaSenhaObrigatoria(encontrado, senha);
+          return;
+        }
         completarSessaoAutenticada(encontrado);
       } else {
         const novasTentativas = (lock.tentativas || 0) + 1;
@@ -1001,6 +1105,86 @@
           box.style.animation = 'none';
           setTimeout(() => { box.style.animation = ''; }, 10);
         }
+      }
+    }
+
+    let usuarioPendenteTrocaSenha = null;
+    let senhaAnteriorPendenteTroca = '';
+
+    function abrirModalTrocaSenhaObrigatoria(usuarioObj, senhaAtualDigitada) {
+      usuarioPendenteTrocaSenha = usuarioObj;
+      senhaAnteriorPendenteTroca = String(senhaAtualDigitada || '');
+      fecharModal('modal-login');
+      const nomeEl = document.getElementById('troca-obg-usuario-nome');
+      if (nomeEl) nomeEl.textContent = `${usuarioObj.nome || usuarioObj.usuario} (${usuarioObj.usuario})`;
+      const s1 = document.getElementById('troca-obg-senha1');
+      const s2 = document.getElementById('troca-obg-senha2');
+      const err = document.getElementById('troca-obg-erro');
+      if (s1) s1.value = '';
+      if (s2) s2.value = '';
+      if (err) { err.textContent = ''; err.style.display = 'none'; }
+      abrirModal('modal-troca-senha-obrigatoria');
+      setTimeout(() => s1?.focus(), 180);
+    }
+
+    function cancelarTrocaSenhaObrigatoria() {
+      usuarioPendenteTrocaSenha = null;
+      senhaAnteriorPendenteTroca = '';
+      if (typeof desativarModoPWA === 'function') desativarModoPWA();
+      fecharTodosModais();
+    }
+
+    async function salvarNovaSenhaObrigatoria(e) {
+      if (e) e.preventDefault();
+      if (!usuarioPendenteTrocaSenha) return;
+      const s1 = (document.getElementById('troca-obg-senha1')?.value || '').trim();
+      const s2 = (document.getElementById('troca-obg-senha2')?.value || '').trim();
+      const err = document.getElementById('troca-obg-erro');
+      const btn = document.getElementById('btn-troca-obg-salvar');
+      const mostrarErro = (msg) => { if (err) { err.textContent = msg; err.style.display = 'block'; } };
+      if (err) err.style.display = 'none';
+
+      if (s1.length < 8) {
+        mostrarErro('A nova senha deve ter no mínimo 8 caracteres.');
+        return;
+      }
+      if (!/[A-Za-z]/.test(s1) || !/\d/.test(s1)) {
+        mostrarErro('Use letras e números na nova senha para maior segurança.');
+        return;
+      }
+      if (s1 !== s2) {
+        mostrarErro('As duas senhas digitadas não conferem.');
+        return;
+      }
+      if (senhaAnteriorPendenteTroca && s1 === senhaAnteriorPendenteTroca) {
+        mostrarErro('A nova senha precisa ser diferente da senha anterior.');
+        return;
+      }
+      if (await verificarSenhaHash(s1, usuarioPendenteTrocaSenha.senhaHash)) {
+        mostrarErro('A nova senha precisa ser diferente da senha atual.');
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = '🔐 Criptografando...'; }
+      try {
+        const novoHash = await gerarHashSenhaForte(s1);
+        const lista = obterListaTecnicos();
+        const idx = lista.findIndex(t => t && t.usuario === usuarioPendenteTrocaSenha.usuario);
+        let atualizado = { ...usuarioPendenteTrocaSenha, senhaHash: novoHash, precisaTrocarSenha: false, senhaAtualizadaEm: new Date().toISOString() };
+        delete atualizado.senha;
+        if (idx !== -1) {
+          lista[idx] = atualizado;
+          salvarListaTecnicos(lista);
+        }
+        if (typeof registrarAuditoria === 'function') {
+          registrarAuditoria('SENHA_REDEFINIDA_SEGURANCA', `Usuário ${atualizado.usuario} migrou para hash PBKDF2 com salt único`);
+        }
+        usuarioPendenteTrocaSenha = null;
+        senhaAnteriorPendenteTroca = '';
+        fecharModal('modal-troca-senha-obrigatoria');
+        completarSessaoAutenticada(atualizado);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔐 Salvar Nova Senha e Entrar'; }
       }
     }
 
@@ -7493,10 +7677,15 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
                 <div>📋 O.S.: <strong style="color:#0284c7;">${osCount} vinculadas</strong></div>
                 <div>📞 Tel: <strong style="color:#0f172a;">${t.telefone || '—'}</strong></div>
                 <div>🏅 CREA: <strong style="color:#0f172a;">${t.crea || '—'}</strong></div>
+                <div style="grid-column:1/-1;padding-top:4px;border-top:1px dashed #e2e8f0;font-size:0.73rem;">
+                  ${(!t.precisaTrocarSenha && typeof ehHashSenhaForte === 'function' && ehHashSenhaForte(t.senhaHash))
+                    ? '<span style="color:#15803d;font-weight:700;">🔐 Senha protegida (PBKDF2 + salt único • invisível)</span>'
+                    : '<span style="color:#b45309;font-weight:700;">⚠️ Redefinição obrigatória de senha no próximo login</span>'}
+                </div>
               </div>
 
               <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;">
-                <button class="crm-action-btn primary" onclick="abrirModalFormTecnico('${t.usuario}')">✏️ Editar / Senha</button>
+                <button class="crm-action-btn primary" onclick="abrirModalFormTecnico('${t.usuario}')">✏️ Editar / Redefinir</button>
                 ${!isRhaony ? `
                   <button class="crm-action-btn" onclick="alternarAtivoTecnico('${t.usuario}')">${ativo ? '⏸ Desativar' : '▶ Reativar'}</button>
                   <button class="crm-action-btn danger" onclick="excluirTecnico('${t.usuario}')">🗑️</button>
@@ -7525,7 +7714,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           document.getElementById('tec-titulo').value = t.titulo || '';
           uInput.value = t.usuario;
           uInput.readOnly = (t.usuario === 'rhaony');
-          if (sInput) { sInput.value = ''; sInput.required = false; sInput.placeholder = 'Deixe em branco para manter a senha atual'; }
+          if (sInput) { sInput.value = ''; sInput.required = false; sInput.placeholder = 'Deixe em branco para manter (nova senha exige troca no login)'; }
           document.getElementById('tec-cargo').value = t.cargo || 'tecnico';
           document.getElementById('tec-crea').value = t.crea || '';
           document.getElementById('tec-telefone').value = t.telefone || '';
@@ -7534,7 +7723,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         document.getElementById('tec-orig-usuario').value = '';
         document.getElementById('modal-tec-titulo').textContent = 'Cadastrar Novo Técnico';
         uInput.readOnly = false;
-        if (sInput) { sInput.value = ''; sInput.required = true; sInput.placeholder = 'Digite a senha (mín. 6 caracteres)'; }
+        if (sInput) { sInput.value = ''; sInput.required = true; sInput.placeholder = 'Senha provisória (mín. 8 caracteres)'; }
         document.getElementById('tec-cargo').value = 'tecnico';
       }
 
@@ -7556,13 +7745,13 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         alert('Preencha Nome, Usuário de Login e Senha.');
         return;
       }
-      if (senha && senha.length < 6) {
-        alert('Por segurança, a senha deve ter no mínimo 6 caracteres.');
+      if (senha && senha.length < 8) {
+        alert('Por segurança, a senha deve ter no mínimo 8 caracteres.');
         return;
       }
 
       const lista = obterListaTecnicos();
-      const novoHash = senha ? await gerarHashSenha(senha) : null;
+      const novoHash = senha ? await gerarHashSenhaForte(senha) : null;
 
       if (orig) {
         const idx = lista.findIndex(t => t.usuario === orig);
@@ -7571,11 +7760,13 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
             alert('Já existe outro técnico com esse usuário de login.');
             return;
           }
+          const ehProprioUsuario = tecnicoLogado && tecnicoLogado.usuario === orig;
           const atualizado = {
             ...lista[idx],
             nome, titulo,
             usuario: orig === 'rhaony' ? 'rhaony' : usuario,
             senhaHash: novoHash || lista[idx].senhaHash,
+            precisaTrocarSenha: novoHash ? (!ehProprioUsuario) : Boolean(lista[idx].precisaTrocarSenha),
             cargo: orig === 'rhaony' ? 'gerente' : cargo,
             crea, telefone
           };
@@ -7587,7 +7778,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           alert(`O usuário "${usuario}" já está em uso. Escolha outro login.`);
           return;
         }
-        lista.push({ usuario, senhaHash: novoHash, nome, cargo, titulo, crea, telefone, ativo: true });
+        lista.push({ usuario, senhaHash: novoHash, precisaTrocarSenha: true, nome, cargo, titulo, crea, telefone, ativo: true });
       }
 
       salvarListaTecnicos(lista);
@@ -8327,7 +8518,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           return false;
         }
         const tec = obterListaTecnicos().find(t => t.usuario === sess.usuario && t.ativo !== false);
-        if (!tec) {
+        if (!tec || tec.precisaTrocarSenha || (typeof ehHashSenhaForte === 'function' && !ehHashSenhaForte(tec.senhaHash))) {
           localStorage.removeItem('klimatek_sessao_pwa');
           return false;
         }
@@ -10909,7 +11100,6 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       try {
         if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
         const chave = chaveAuthEmailCliente(email);
-        const hashDigitado = await gerarHashSenha(senha);
 
         let reg = null;
         try {
@@ -10930,12 +11120,32 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           }
           return;
         }
-        if (reg.hash !== hashDigitado) {
+        const senhaValida = typeof verificarSenhaHash === 'function'
+          ? await verificarSenhaHash(senha, reg.hash)
+          : (reg.hash === await gerarHashSenha(senha));
+        if (!senhaValida) {
           if (errEl) {
             errEl.textContent = '❌ Senha incorreta. Tente novamente.';
             errEl.style.display = 'block';
           }
           return;
+        }
+        // Upgrade silencioso de hash legado SHA-256 para PBKDF2 com salt único
+        if (typeof ehHashSenhaForte === 'function' && !ehHashSenhaForte(reg.hash)) {
+          try {
+            const novoHashCli = await gerarHashSenhaForte(senha);
+            const pacoteUp = { ...reg, hash: novoHashCli, migradoEm: new Date().toISOString() };
+            delete pacoteUp.senha;
+            const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+            if (cfg) {
+              fetch(montarUrlEndpointNuvem(cfg, `clientes_auth/${chave}`), {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pacoteUp)
+              }).catch(() => {});
+            }
+            localStorage.setItem(`klimatek_cli_auth_${chave}`, JSON.stringify(pacoteUp));
+          } catch (eUp) {}
         }
 
         const cli = localizarClientePorEmail(email) || { id: reg.id || 'KLIMATEK', nome: reg.nome || email, email, telefone: reg.telefone || '', endereco: reg.endereco || '' };

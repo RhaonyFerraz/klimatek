@@ -218,7 +218,6 @@
       try {
         if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
         const chave = chaveAuthEmailCliente(email);
-        const hashDigitado = await gerarHashSenha(senha);
 
         let reg = null;
         try {
@@ -239,12 +238,32 @@
           }
           return;
         }
-        if (reg.hash !== hashDigitado) {
+        const senhaValida = typeof verificarSenhaHash === 'function'
+          ? await verificarSenhaHash(senha, reg.hash)
+          : (reg.hash === await gerarHashSenha(senha));
+        if (!senhaValida) {
           if (errEl) {
             errEl.textContent = '❌ Senha incorreta. Tente novamente.';
             errEl.style.display = 'block';
           }
           return;
+        }
+        // Upgrade silencioso de hash legado SHA-256 para PBKDF2 com salt único
+        if (typeof ehHashSenhaForte === 'function' && !ehHashSenhaForte(reg.hash)) {
+          try {
+            const novoHashCli = await gerarHashSenhaForte(senha);
+            const pacoteUp = { ...reg, hash: novoHashCli, migradoEm: new Date().toISOString() };
+            delete pacoteUp.senha;
+            const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+            if (cfg) {
+              fetch(montarUrlEndpointNuvem(cfg, `clientes_auth/${chave}`), {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pacoteUp)
+              }).catch(() => {});
+            }
+            localStorage.setItem(`klimatek_cli_auth_${chave}`, JSON.stringify(pacoteUp));
+          } catch (eUp) {}
         }
 
         const cli = localizarClientePorEmail(email) || { id: reg.id || 'KLIMATEK', nome: reg.nome || email, email, telefone: reg.telefone || '', endereco: reg.endereco || '' };
