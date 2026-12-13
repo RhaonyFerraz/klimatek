@@ -452,12 +452,26 @@
       window.open(url, '_blank', 'noopener');
     }
 
-    // Equipe técnica padrão (APENAS HASH SHA-256 — ZERO SENHAS EM TEXTO PURO — CONTA ADMIN REMOVIDA)
-    const TECNICOS_PADRAO = [
-      { usuario: 'rhaony',   senhaHash: '155d21f40886e243564a634dfc46fd3aff459f623a06db89bd8f0bd2ef1289bb', nome: 'Rhaony',          cargo: 'gerente', titulo: 'Gerente Geral',         crea: 'CREA-SP Autorizado', telefone: '(11) 99869-5746', ativo: true },
-      { usuario: 'tecnico1', senhaHash: '3835a906e0f5b9ebeefdaf862a6097102f1bb2028fc4eecb0b0c95347b139c45', nome: 'Carlos Oliveira', cargo: 'tecnico', titulo: 'Técnico de Instalação', crea: 'NR-10 / NR-35',      telefone: '(11) 98888-1111', ativo: true },
-      { usuario: 'tecnico2', senhaHash: 'a6784c4f33dcf27c8c5064dea9f3cd4885cf32bdf3403ac6a29268af30337664', nome: 'Ana Ferreira',    cargo: 'tecnico', titulo: 'Técnica de Manutenção', crea: 'CREA-SP 506912/D',   telefone: '(11) 98888-2222', ativo: true }
-    ];
+    // ZERO credenciais ou hashes fixos no front-end — autenticação 100% no servidor (/api/cloud/auth/login)
+    const TECNICOS_PADRAO = [];
+
+    function obterTokenAuthERP() {
+      try { return sessionStorage.getItem('klimatek_auth_token') || localStorage.getItem('klimatek_auth_token') || ''; } catch (e) { return ''; }
+    }
+    function salvarTokenAuthERP(tok) {
+      try {
+        if (tok) {
+          sessionStorage.setItem('klimatek_auth_token', tok);
+          localStorage.setItem('klimatek_auth_token', tok);
+        }
+      } catch (e) {}
+    }
+    function limparTokenAuthERP() {
+      try {
+        sessionStorage.removeItem('klimatek_auth_token');
+        localStorage.removeItem('klimatek_auth_token');
+      } catch (e) {}
+    }
 
     function obterListaTecnicos() {
       if (!localStorage.getItem('klimatek_tecnicos_db')) {
@@ -1071,23 +1085,34 @@
       }
 
       let encontrado = null;
-      const candidatos = obterListaTecnicos().filter(t => t && t.usuario === usuario && t.ativo !== false);
-      for (const cand of candidatos) {
-        if (await verificarSenhaHash(senha, cand.senhaHash)) {
-          encontrado = cand;
-          break;
+      let precisaTrocarServer = false;
+      try {
+        const resAuth = await fetch('/api/cloud/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario, senha })
+        });
+        const dataAuth = await resAuth.json().catch(() => ({}));
+        if (resAuth.ok && dataAuth.ok && dataAuth.usuario && dataAuth.token) {
+          salvarTokenAuthERP(dataAuth.token);
+          encontrado = dataAuth.usuario;
+          precisaTrocarServer = Boolean(dataAuth.precisaTrocarSenha);
         }
+      } catch (errNet) {
+        erro.textContent = '⚠️ Sem conexão com o servidor de autenticação. Tente novamente.';
+        erro.classList.add('show');
+        return;
       }
 
       if (encontrado) {
         localStorage.removeItem('klimatek_login_lock');
         erro.textContent = 'Usuário ou senha incorretos. Tente novamente.';
-        // Força redefinição obrigatória de senha para todas as contas legadas ou marcadas com precisaTrocarSenha
-        if (encontrado.precisaTrocarSenha || !ehHashSenhaForte(encontrado.senhaHash)) {
+        if (precisaTrocarServer || encontrado.precisaTrocarSenha) {
           abrirModalTrocaSenhaObrigatoria(encontrado, senha);
           return;
         }
         completarSessaoAutenticada(encontrado);
+        if (typeof sincronizarDaNuvem === 'function') sincronizarDaNuvem(false);
       } else {
         const novasTentativas = (lock.tentativas || 0) + 1;
         if (novasTentativas >= LOGIN_MAX_TENTATIVAS) {
@@ -1167,15 +1192,19 @@
 
       if (btn) { btn.disabled = true; btn.textContent = '🔐 Criptografando...'; }
       try {
-        const novoHash = await gerarHashSenhaForte(s1);
-        const lista = obterListaTecnicos();
-        const idx = lista.findIndex(t => t && t.usuario === usuarioPendenteTrocaSenha.usuario);
-        let atualizado = { ...usuarioPendenteTrocaSenha, senhaHash: novoHash, precisaTrocarSenha: false, senhaAtualizadaEm: new Date().toISOString() };
-        delete atualizado.senha;
-        if (idx !== -1) {
-          lista[idx] = atualizado;
-          salvarListaTecnicos(lista);
+        const tok = obterTokenAuthERP();
+        const resRedef = await fetch('/api/cloud/auth/redefinir', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+          body: JSON.stringify({ novaSenha: s1 })
+        });
+        const dataRedef = await resRedef.json().catch(() => ({}));
+        if (!resRedef.ok || !dataRedef.ok) {
+          mostrarErro(dataRedef.error || 'Falha ao redefinir a senha no servidor.');
+          return;
         }
+        if (dataRedef.token) salvarTokenAuthERP(dataRedef.token);
+        const atualizado = dataRedef.usuario || { ...usuarioPendenteTrocaSenha, precisaTrocarSenha: false };
         if (typeof registrarAuditoria === 'function') {
           registrarAuditoria('SENHA_REDEFINIDA_SEGURANCA', `Usuário ${atualizado.usuario} migrou para hash PBKDF2 com salt único`);
         }
@@ -1183,6 +1212,9 @@
         senhaAnteriorPendenteTroca = '';
         fecharModal('modal-troca-senha-obrigatoria');
         completarSessaoAutenticada(atualizado);
+        if (typeof sincronizarDaNuvem === 'function') sincronizarDaNuvem(false);
+      } catch (errR) {
+        mostrarErro('Sem conexão com o servidor. Tente novamente.');
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = '🔐 Salvar Nova Senha e Entrar'; }
       }
@@ -1220,6 +1252,7 @@
 
     function fazerLogout() {
       tecnicoLogado = null;
+      limparTokenAuthERP();
       if (typeof resetarEstadoBotTecnico === 'function') resetarEstadoBotTecnico();
       if (typeof resetarEstadoBotGerencia === 'function') resetarEstadoBotGerencia();
       if (typeof desativarModoPWA === 'function') desativarModoPWA();
@@ -4640,13 +4673,14 @@
         else laudo = Object.values(db).find(l => l && l.os === os.id);
       } catch (e) {}
       if ((!laudo || !Array.isArray(laudo.fotos) || laudo.fotos.length === 0) && os.laudoNum) {
+        const cfgL = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
         const urlsBusca = [
-          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}.json`,
-          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/laudos_publicos/${encodeURIComponent(os.laudoNum)}.json`
+          montarUrlEndpointNuvem(cfgL, `klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}`),
+          montarUrlEndpointNuvem(cfgL, `laudos_publicos/${encodeURIComponent(os.laudoNum)}`)
         ];
         for (const u of urlsBusca) {
           try {
-            const resL = await fetch(u);
+            const resL = await fetch(u, { headers: typeof obterHeadersNuvem === 'function' ? obterHeadersNuvem(false) : {} });
             if (resL.ok) {
               const lCloud = await resL.json();
               if (lCloud && typeof lCloud === 'object') {
@@ -4687,13 +4721,14 @@
 
       // Fallback na nuvem (klimatek_laudos_db + laudos_publicos) caso o técnico tenha enviado de outro aparelho
       if ((!laudo || !Array.isArray(laudo.fotos) || laudo.fotos.length === 0) && os.laudoNum) {
+        const cfgL = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
         const urlsBusca = [
-          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}.json`,
-          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/laudos_publicos/${encodeURIComponent(os.laudoNum)}.json`
+          montarUrlEndpointNuvem(cfgL, `klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}`),
+          montarUrlEndpointNuvem(cfgL, `laudos_publicos/${encodeURIComponent(os.laudoNum)}`)
         ];
         for (const u of urlsBusca) {
           try {
-            const resL = await fetch(u);
+            const resL = await fetch(u, { headers: typeof obterHeadersNuvem === 'function' ? obterHeadersNuvem(false) : {} });
             if (resL.ok) {
               const lCloud = await resL.json();
               if (lCloud && typeof lCloud === 'object') {
@@ -8010,30 +8045,38 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     let cloudIgnorarPush = false;
 
     const DEFAULT_CLOUD_CONFIG = {
-      url: 'https://klimatek-pro-default-rtdb.firebaseio.com',
+      url: '/api/cloud/db',
       token: ''
     };
 
     function obterConfigNuvem() {
       if (localStorage.getItem('klimatek_cloud_desconectado') === 'true') return null;
-      try {
-        const cfg = JSON.parse(localStorage.getItem('klimatek_cloud_config') || 'null');
-        return (cfg && cfg.url) ? cfg : DEFAULT_CLOUD_CONFIG;
-      } catch (e) {
-        return DEFAULT_CLOUD_CONFIG;
-      }
+      return DEFAULT_CLOUD_CONFIG;
+    }
+
+    function obterHeadersNuvem(comJson = false) {
+      const h = {};
+      if (comJson) h['Content-Type'] = 'application/json';
+      const tok = typeof obterTokenAuthERP === 'function' ? obterTokenAuthERP() : '';
+      if (tok) h['Authorization'] = 'Bearer ' + tok;
+      return h;
     }
 
     function normalizarUrlFirebase(rawUrl) {
       let u = String(rawUrl || '').trim().replace(/\/+$/, '');
-      if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+      if (u && !u.startsWith('/') && !/^https?:\/\//i.test(u)) u = 'https://' + u;
       return u;
     }
 
     function montarUrlEndpointNuvem(cfg, caminho) {
+      const limpo = String(caminho || '').replace(/^\/+|\/+$/g, '');
+      // Roteia SEMPRE pelo gateway autenticado /api/cloud/db (RBAC no Worker, sem expor Firebase ao cliente)
+      if (!cfg || !cfg.url || cfg.url.startsWith('/api/cloud/db') || cfg.url.includes('firebaseio.com')) {
+        return `/api/cloud/db${limpo ? '/' + limpo : ''}`;
+      }
       const base = normalizarUrlFirebase(cfg.url);
       const auth = cfg.token ? `?auth=${encodeURIComponent(cfg.token)}` : '';
-      return `${base}/klimatek_cloud${caminho ? '/' + caminho : ''}.json${auth}`;
+      return `${base}/klimatek_cloud${limpo ? '/' + limpo : ''}.json${auth}`;
     }
 
     function atualizarIndicadoresNuvem(estado = null) {
@@ -8231,7 +8274,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         atualizarIndicadoresNuvem('syncing');
         const res = await fetch(montarUrlEndpointNuvem(cfg, chave), {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: obterHeadersNuvem(true),
           body: JSON.stringify(dados)
         });
         if (res.ok) {
@@ -8272,7 +8315,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         };
         const res = await fetch(montarUrlEndpointNuvem(cfg, ''), {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: obterHeadersNuvem(true),
           body: JSON.stringify(pacote)
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -8288,9 +8331,15 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     async function sincronizarDaNuvem(mostrarAlerta = false) {
       const cfg = obterConfigNuvem();
       if (!cfg) return false;
+      const tok = typeof obterTokenAuthERP === 'function' ? obterTokenAuthERP() : '';
+      if (!tok) return false;
       try {
         atualizarIndicadoresNuvem('syncing');
-        const res = await fetch(montarUrlEndpointNuvem(cfg, ''));
+        const res = await fetch(montarUrlEndpointNuvem(cfg, ''), { headers: obterHeadersNuvem(false) });
+        if (res.status === 401 || res.status === 403) {
+          atualizarIndicadoresNuvem();
+          return false;
+        }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const dados = await res.json();
 

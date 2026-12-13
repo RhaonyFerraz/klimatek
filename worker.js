@@ -1,6 +1,7 @@
 import { handleMercadoPago } from './api/mercadopago.js';
 import { handleVps } from './api/vps.js';
 import { handleIA } from './api/ia.js';
+import { handleCloud } from './api/cloud.js';
 
 export default {
   async fetch(request, env) {
@@ -41,6 +42,11 @@ export default {
     if (url.pathname.startsWith('/api/ai/')) {
       const iaRes = await handleIA(request, env, url);
       if (iaRes) return iaRes;
+    }
+
+    if (url.pathname.startsWith('/api/cloud/')) {
+      const cloudRes = await handleCloud(request, env, url);
+      if (cloudRes) return cloudRes;
     }
 
     // Serve static assets for all other routes

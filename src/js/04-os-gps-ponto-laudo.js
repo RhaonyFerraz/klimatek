@@ -1140,13 +1140,14 @@
         else laudo = Object.values(db).find(l => l && l.os === os.id);
       } catch (e) {}
       if ((!laudo || !Array.isArray(laudo.fotos) || laudo.fotos.length === 0) && os.laudoNum) {
+        const cfgL = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
         const urlsBusca = [
-          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}.json`,
-          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/laudos_publicos/${encodeURIComponent(os.laudoNum)}.json`
+          montarUrlEndpointNuvem(cfgL, `klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}`),
+          montarUrlEndpointNuvem(cfgL, `laudos_publicos/${encodeURIComponent(os.laudoNum)}`)
         ];
         for (const u of urlsBusca) {
           try {
-            const resL = await fetch(u);
+            const resL = await fetch(u, { headers: typeof obterHeadersNuvem === 'function' ? obterHeadersNuvem(false) : {} });
             if (resL.ok) {
               const lCloud = await resL.json();
               if (lCloud && typeof lCloud === 'object') {
@@ -1187,13 +1188,14 @@
 
       // Fallback na nuvem (klimatek_laudos_db + laudos_publicos) caso o técnico tenha enviado de outro aparelho
       if ((!laudo || !Array.isArray(laudo.fotos) || laudo.fotos.length === 0) && os.laudoNum) {
+        const cfgL = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
         const urlsBusca = [
-          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}.json`,
-          `https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud/laudos_publicos/${encodeURIComponent(os.laudoNum)}.json`
+          montarUrlEndpointNuvem(cfgL, `klimatek_laudos_db/${encodeURIComponent(os.laudoNum)}`),
+          montarUrlEndpointNuvem(cfgL, `laudos_publicos/${encodeURIComponent(os.laudoNum)}`)
         ];
         for (const u of urlsBusca) {
           try {
-            const resL = await fetch(u);
+            const resL = await fetch(u, { headers: typeof obterHeadersNuvem === 'function' ? obterHeadersNuvem(false) : {} });
             if (resL.ok) {
               const lCloud = await resL.json();
               if (lCloud && typeof lCloud === 'object') {

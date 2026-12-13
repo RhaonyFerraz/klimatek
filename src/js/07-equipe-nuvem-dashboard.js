@@ -390,30 +390,38 @@
     let cloudIgnorarPush = false;
 
     const DEFAULT_CLOUD_CONFIG = {
-      url: 'https://klimatek-pro-default-rtdb.firebaseio.com',
+      url: '/api/cloud/db',
       token: ''
     };
 
     function obterConfigNuvem() {
       if (localStorage.getItem('klimatek_cloud_desconectado') === 'true') return null;
-      try {
-        const cfg = JSON.parse(localStorage.getItem('klimatek_cloud_config') || 'null');
-        return (cfg && cfg.url) ? cfg : DEFAULT_CLOUD_CONFIG;
-      } catch (e) {
-        return DEFAULT_CLOUD_CONFIG;
-      }
+      return DEFAULT_CLOUD_CONFIG;
+    }
+
+    function obterHeadersNuvem(comJson = false) {
+      const h = {};
+      if (comJson) h['Content-Type'] = 'application/json';
+      const tok = typeof obterTokenAuthERP === 'function' ? obterTokenAuthERP() : '';
+      if (tok) h['Authorization'] = 'Bearer ' + tok;
+      return h;
     }
 
     function normalizarUrlFirebase(rawUrl) {
       let u = String(rawUrl || '').trim().replace(/\/+$/, '');
-      if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+      if (u && !u.startsWith('/') && !/^https?:\/\//i.test(u)) u = 'https://' + u;
       return u;
     }
 
     function montarUrlEndpointNuvem(cfg, caminho) {
+      const limpo = String(caminho || '').replace(/^\/+|\/+$/g, '');
+      // Roteia SEMPRE pelo gateway autenticado /api/cloud/db (RBAC no Worker, sem expor Firebase ao cliente)
+      if (!cfg || !cfg.url || cfg.url.startsWith('/api/cloud/db') || cfg.url.includes('firebaseio.com')) {
+        return `/api/cloud/db${limpo ? '/' + limpo : ''}`;
+      }
       const base = normalizarUrlFirebase(cfg.url);
       const auth = cfg.token ? `?auth=${encodeURIComponent(cfg.token)}` : '';
-      return `${base}/klimatek_cloud${caminho ? '/' + caminho : ''}.json${auth}`;
+      return `${base}/klimatek_cloud${limpo ? '/' + limpo : ''}.json${auth}`;
     }
 
     function atualizarIndicadoresNuvem(estado = null) {
@@ -611,7 +619,7 @@
         atualizarIndicadoresNuvem('syncing');
         const res = await fetch(montarUrlEndpointNuvem(cfg, chave), {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: obterHeadersNuvem(true),
           body: JSON.stringify(dados)
         });
         if (res.ok) {
@@ -652,7 +660,7 @@
         };
         const res = await fetch(montarUrlEndpointNuvem(cfg, ''), {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: obterHeadersNuvem(true),
           body: JSON.stringify(pacote)
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -668,9 +676,15 @@
     async function sincronizarDaNuvem(mostrarAlerta = false) {
       const cfg = obterConfigNuvem();
       if (!cfg) return false;
+      const tok = typeof obterTokenAuthERP === 'function' ? obterTokenAuthERP() : '';
+      if (!tok) return false;
       try {
         atualizarIndicadoresNuvem('syncing');
-        const res = await fetch(montarUrlEndpointNuvem(cfg, ''));
+        const res = await fetch(montarUrlEndpointNuvem(cfg, ''), { headers: obterHeadersNuvem(false) });
+        if (res.status === 401 || res.status === 403) {
+          atualizarIndicadoresNuvem();
+          return false;
+        }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const dados = await res.json();
 

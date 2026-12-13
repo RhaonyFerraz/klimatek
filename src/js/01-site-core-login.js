@@ -452,12 +452,26 @@
       window.open(url, '_blank', 'noopener');
     }
 
-    // Equipe técnica padrão (APENAS HASH SHA-256 — ZERO SENHAS EM TEXTO PURO — CONTA ADMIN REMOVIDA)
-    const TECNICOS_PADRAO = [
-      { usuario: 'rhaony',   senhaHash: '155d21f40886e243564a634dfc46fd3aff459f623a06db89bd8f0bd2ef1289bb', nome: 'Rhaony',          cargo: 'gerente', titulo: 'Gerente Geral',         crea: 'CREA-SP Autorizado', telefone: '(11) 99869-5746', ativo: true },
-      { usuario: 'tecnico1', senhaHash: '3835a906e0f5b9ebeefdaf862a6097102f1bb2028fc4eecb0b0c95347b139c45', nome: 'Carlos Oliveira', cargo: 'tecnico', titulo: 'Técnico de Instalação', crea: 'NR-10 / NR-35',      telefone: '(11) 98888-1111', ativo: true },
-      { usuario: 'tecnico2', senhaHash: 'a6784c4f33dcf27c8c5064dea9f3cd4885cf32bdf3403ac6a29268af30337664', nome: 'Ana Ferreira',    cargo: 'tecnico', titulo: 'Técnica de Manutenção', crea: 'CREA-SP 506912/D',   telefone: '(11) 98888-2222', ativo: true }
-    ];
+    // ZERO credenciais ou hashes fixos no front-end — autenticação 100% no servidor (/api/cloud/auth/login)
+    const TECNICOS_PADRAO = [];
+
+    function obterTokenAuthERP() {
+      try { return sessionStorage.getItem('klimatek_auth_token') || localStorage.getItem('klimatek_auth_token') || ''; } catch (e) { return ''; }
+    }
+    function salvarTokenAuthERP(tok) {
+      try {
+        if (tok) {
+          sessionStorage.setItem('klimatek_auth_token', tok);
+          localStorage.setItem('klimatek_auth_token', tok);
+        }
+      } catch (e) {}
+    }
+    function limparTokenAuthERP() {
+      try {
+        sessionStorage.removeItem('klimatek_auth_token');
+        localStorage.removeItem('klimatek_auth_token');
+      } catch (e) {}
+    }
 
     function obterListaTecnicos() {
       if (!localStorage.getItem('klimatek_tecnicos_db')) {
@@ -1071,23 +1085,34 @@
       }
 
       let encontrado = null;
-      const candidatos = obterListaTecnicos().filter(t => t && t.usuario === usuario && t.ativo !== false);
-      for (const cand of candidatos) {
-        if (await verificarSenhaHash(senha, cand.senhaHash)) {
-          encontrado = cand;
-          break;
+      let precisaTrocarServer = false;
+      try {
+        const resAuth = await fetch('/api/cloud/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario, senha })
+        });
+        const dataAuth = await resAuth.json().catch(() => ({}));
+        if (resAuth.ok && dataAuth.ok && dataAuth.usuario && dataAuth.token) {
+          salvarTokenAuthERP(dataAuth.token);
+          encontrado = dataAuth.usuario;
+          precisaTrocarServer = Boolean(dataAuth.precisaTrocarSenha);
         }
+      } catch (errNet) {
+        erro.textContent = '⚠️ Sem conexão com o servidor de autenticação. Tente novamente.';
+        erro.classList.add('show');
+        return;
       }
 
       if (encontrado) {
         localStorage.removeItem('klimatek_login_lock');
         erro.textContent = 'Usuário ou senha incorretos. Tente novamente.';
-        // Força redefinição obrigatória de senha para todas as contas legadas ou marcadas com precisaTrocarSenha
-        if (encontrado.precisaTrocarSenha || !ehHashSenhaForte(encontrado.senhaHash)) {
+        if (precisaTrocarServer || encontrado.precisaTrocarSenha) {
           abrirModalTrocaSenhaObrigatoria(encontrado, senha);
           return;
         }
         completarSessaoAutenticada(encontrado);
+        if (typeof sincronizarDaNuvem === 'function') sincronizarDaNuvem(false);
       } else {
         const novasTentativas = (lock.tentativas || 0) + 1;
         if (novasTentativas >= LOGIN_MAX_TENTATIVAS) {
@@ -1167,15 +1192,19 @@
 
       if (btn) { btn.disabled = true; btn.textContent = '🔐 Criptografando...'; }
       try {
-        const novoHash = await gerarHashSenhaForte(s1);
-        const lista = obterListaTecnicos();
-        const idx = lista.findIndex(t => t && t.usuario === usuarioPendenteTrocaSenha.usuario);
-        let atualizado = { ...usuarioPendenteTrocaSenha, senhaHash: novoHash, precisaTrocarSenha: false, senhaAtualizadaEm: new Date().toISOString() };
-        delete atualizado.senha;
-        if (idx !== -1) {
-          lista[idx] = atualizado;
-          salvarListaTecnicos(lista);
+        const tok = obterTokenAuthERP();
+        const resRedef = await fetch('/api/cloud/auth/redefinir', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+          body: JSON.stringify({ novaSenha: s1 })
+        });
+        const dataRedef = await resRedef.json().catch(() => ({}));
+        if (!resRedef.ok || !dataRedef.ok) {
+          mostrarErro(dataRedef.error || 'Falha ao redefinir a senha no servidor.');
+          return;
         }
+        if (dataRedef.token) salvarTokenAuthERP(dataRedef.token);
+        const atualizado = dataRedef.usuario || { ...usuarioPendenteTrocaSenha, precisaTrocarSenha: false };
         if (typeof registrarAuditoria === 'function') {
           registrarAuditoria('SENHA_REDEFINIDA_SEGURANCA', `Usuário ${atualizado.usuario} migrou para hash PBKDF2 com salt único`);
         }
@@ -1183,6 +1212,9 @@
         senhaAnteriorPendenteTroca = '';
         fecharModal('modal-troca-senha-obrigatoria');
         completarSessaoAutenticada(atualizado);
+        if (typeof sincronizarDaNuvem === 'function') sincronizarDaNuvem(false);
+      } catch (errR) {
+        mostrarErro('Sem conexão com o servidor. Tente novamente.');
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = '🔐 Salvar Nova Senha e Entrar'; }
       }
@@ -1220,6 +1252,7 @@
 
     function fazerLogout() {
       tecnicoLogado = null;
+      limparTokenAuthERP();
       if (typeof resetarEstadoBotTecnico === 'function') resetarEstadoBotTecnico();
       if (typeof resetarEstadoBotGerencia === 'function') resetarEstadoBotGerencia();
       if (typeof desativarModoPWA === 'function') desativarModoPWA();
