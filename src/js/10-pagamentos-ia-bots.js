@@ -1172,7 +1172,23 @@
         .replace(/\n/g, '<br>');
     }
 
-    function adicionarMensagemBotGerencia(role, texto, isTemp) {
+    let botGerenciaMotorAtual = 'gemini';
+
+    function selecionarMotorBotGerencia(motor) {
+      botGerenciaMotorAtual = (motor === 'meta') ? 'meta' : 'gemini';
+      const bGem = document.getElementById('bot-ger-eng-gemini');
+      const bMet = document.getElementById('bot-ger-eng-meta');
+      if (bGem) {
+        bGem.style.background = botGerenciaMotorAtual === 'gemini' ? 'linear-gradient(135deg,#0ea5e9,#2563eb)' : 'transparent';
+        bGem.style.color = botGerenciaMotorAtual === 'gemini' ? '#ffffff' : '#cbd5e1';
+      }
+      if (bMet) {
+        bMet.style.background = botGerenciaMotorAtual === 'meta' ? 'linear-gradient(135deg,#7c3aed,#2563eb)' : 'transparent';
+        bMet.style.color = botGerenciaMotorAtual === 'meta' ? '#ffffff' : '#cbd5e1';
+      }
+    }
+
+    function adicionarMensagemBotGerencia(role, texto, isTemp, motorBadge) {
       const box = document.getElementById('bot-ger-mensagens');
       if (!box) return null;
       const div = document.createElement('div');
@@ -1188,6 +1204,12 @@
       if (role !== 'user' && !isTemp) {
         const actions = document.createElement('div');
         actions.className = 'bot-ger-msg-actions';
+        if (motorBadge) {
+          const tag = document.createElement('span');
+          tag.style.cssText = 'font-size:0.68rem;font-weight:800;color:#475569;background:#e2e8f0;padding:3px 8px;border-radius:999px;margin-right:auto;';
+          tag.textContent = motorBadge;
+          actions.appendChild(tag);
+        }
         const btnCopy = document.createElement('button');
         btnCopy.type = 'button';
         btnCopy.className = 'bot-ger-copy-btn';
@@ -1264,7 +1286,8 @@
       if (inp && !textoForcado) inp.value = '';
 
       adicionarMensagemBotGerencia('user', pergunta, false);
-      const typingEl = adicionarMensagemBotGerencia('bot', '⏳ Varrendo 100% do ERP e analisando dados 360°...', true);
+      const nomeMotor = botGerenciaMotorAtual === 'meta' ? '🦙 Meta AI' : '✨ Gemini 360°';
+      const typingEl = adicionarMensagemBotGerencia('bot', `⏳ ${nomeMotor} varrendo 100% do ERP e analisando dados 360°...`, true);
       if (btn) btn.disabled = true;
 
       try {
@@ -1274,6 +1297,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             pergunta,
+            provedor: botGerenciaMotorAtual,
             contextoGerencia,
             historico: botGerenciaHistorico.slice(-8)
           })
@@ -1283,14 +1307,15 @@
 
         if (!res.ok || !data.ok) {
           const msgErr = data.notConfigured
-            ? '⚙️ A API exclusiva da Gerência (AI_GERENCIA_API_KEY) ainda não foi configurada.'
+            ? ('⚙️ ' + (data.error || 'A chave desta IA ainda não foi configurada na Cloudflare.'))
             : ('⚠️ Não consegui concluir a análise agora: ' + (data.error || 'erro de conexão.'));
           adicionarMensagemBotGerencia('bot', msgErr, false);
           return;
         }
 
         const resp = String(data.resposta || '').trim();
-        adicionarMensagemBotGerencia('bot', resp, false);
+        const badgeResp = data.provider === 'meta' ? '🦙 Meta AI (Muse)' : '✨ Gemini 360°';
+        adicionarMensagemBotGerencia('bot', resp, false, badgeResp);
         botGerenciaHistorico.push({ role: 'user', texto: pergunta });
         botGerenciaHistorico.push({ role: 'bot', texto: resp });
         if (botGerenciaHistorico.length > 16) botGerenciaHistorico = botGerenciaHistorico.slice(-16);

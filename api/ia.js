@@ -300,8 +300,24 @@ export async function handleIA(request, env, url) {
     return lista;
   };
 
+  const coletarChavesMeta = () => {
+    const brutas = [
+      env && env.AI_META_API_KEY,
+      env && env.AI_META_API_KEY_2
+    ];
+    const lista = [];
+    brutas.forEach(raw => {
+      String(raw || '').split(/[\n,;]+/).forEach(k => {
+        const limpa = k.trim();
+        if (limpa && !lista.includes(limpa)) lista.push(limpa);
+      });
+    });
+    return lista;
+  };
+
   if (url.pathname === '/api/ai/gerencia/status' && request.method === 'GET') {
     const chaves = coletarChavesGerencia();
+    const chavesMeta = coletarChavesMeta();
     const k = chaves[0] || '';
     const provider = !k ? 'none'
       : k.startsWith('LLM_') ? 'meta'
@@ -310,26 +326,32 @@ export async function handleIA(request, env, url) {
       : k.startsWith('sk-') ? 'openai'
       : 'gemini';
     return Response.json(
-      { configured: chaves.length > 0, dedicatedKey: chaves.length > 0, provider, keysCount: chaves.length },
+      { configured: chaves.length > 0, dedicatedKey: chaves.length > 0, provider, keysCount: chaves.length, metaConfigured: chavesMeta.length > 0, metaKeysCount: chavesMeta.length },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
   if (url.pathname === '/api/ai/gerencia' && request.method === 'POST') {
-    const chavesGerencia = coletarChavesGerencia();
-    if (chavesGerencia.length === 0) {
-      return Response.json({
-        ok: false,
-        notConfigured: true,
-        error: 'A API exclusiva da Gerência (AI_GERENCIA_API_KEY) ainda não foi conectada.'
-      }, { status: 503 });
-    }
-
     let body;
     try {
       body = await request.json();
     } catch {
       return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 });
+    }
+
+    const provedorPedido = String(body.provedor || 'gemini').trim().toLowerCase();
+    const chavesMeta = coletarChavesMeta();
+    const chavesGerenciaBase = coletarChavesGerencia();
+    const chavesGerencia = provedorPedido === 'meta' ? chavesMeta : chavesGerenciaBase;
+
+    if (chavesGerencia.length === 0) {
+      return Response.json({
+        ok: false,
+        notConfigured: true,
+        error: provedorPedido === 'meta'
+          ? 'A IA 2 (Meta AI) ainda precisa da chave API (LLM_...) configurada em AI_META_API_KEY na Cloudflare. Enquanto isso, você pode usar a IA 1: Gemini!'
+          : 'A API exclusiva da Gerência (AI_GERENCIA_API_KEY) ainda não foi conectada.'
+      }, { status: 503 });
     }
 
     const pergunta = String(body.pergunta || '').trim().slice(0, 1500);
@@ -364,15 +386,15 @@ export async function handleIA(request, env, url) {
     for (let idx = 0; idx < chavesGerencia.length; idx++) {
       const apiKey = chavesGerencia[idx];
       try {
-        const isOpenAICompat = apiKey.startsWith('LLM_') || apiKey.startsWith('gsk_') || apiKey.startsWith('sk-') || Boolean(env && env.AI_GERENCIA_URL);
+        const isOpenAICompat = provedorPedido === 'meta' || apiKey.startsWith('LLM_') || apiKey.startsWith('gsk_') || apiKey.startsWith('sk-') || Boolean(env && env.AI_GERENCIA_URL);
         if (isOpenAICompat) {
           let endpoint = String((env && env.AI_GERENCIA_URL) || '').trim();
           let model = String((env && env.AI_GERENCIA_MODEL) || '').trim();
           let provider = 'openai';
 
-          if (apiKey.startsWith('LLM_')) {
-            endpoint = endpoint || 'https://api.meta.ai/v1/chat/completions';
-            model = model || 'muse-spark-1.3';
+          if (provedorPedido === 'meta' || apiKey.startsWith('LLM_')) {
+            endpoint = 'https://api.meta.ai/v1/chat/completions';
+            model = String((env && env.AI_META_MODEL) || 'muse-spark-1.3').trim();
             provider = 'meta';
           } else if (apiKey.startsWith('gsk_')) {
             endpoint = endpoint || 'https://api.groq.com/openai/v1/chat/completions';

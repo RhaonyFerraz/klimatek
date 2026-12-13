@@ -315,8 +315,20 @@
                     O.S., Escalação, CRM, PMOC, Estoque, Financeiro e Equipe</div>
                 </div>
               </div>
-              <button type="button" class="bot-tec-reset-btn" onclick="reiniciarChatBotGerencia()">🔄 Nova
-                Análise</button>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div style="display:inline-flex;background:rgba(15,23,42,0.55);border:1px solid rgba(255,255,255,0.2);border-radius:10px;padding:3px;gap:3px;">
+                  <button type="button" id="bot-ger-eng-gemini" onclick="selecionarMotorBotGerencia('gemini')"
+                    style="padding:5px 10px;border-radius:7px;border:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-size:0.74rem;font-weight:800;cursor:pointer;white-space:nowrap;">
+                    ✨ IA 1: Gemini
+                  </button>
+                  <button type="button" id="bot-ger-eng-meta" onclick="selecionarMotorBotGerencia('meta')"
+                    style="padding:5px 10px;border-radius:7px;border:none;background:transparent;color:#cbd5e1;font-size:0.74rem;font-weight:800;cursor:pointer;white-space:nowrap;">
+                    🦙 IA 2: Meta AI
+                  </button>
+                </div>
+                <button type="button" class="bot-tec-reset-btn" onclick="reiniciarChatBotGerencia()">🔄 Nova
+                  Análise</button>
+              </div>
             </div>
 
             <div id="bot-ger-resumo-strip" class="bot-ger-resumo-strip"></div>
