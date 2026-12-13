@@ -7845,20 +7845,78 @@
       .bot-tec-msg { max-width: 94%; font-size: 0.82rem; }
     }
 
-    /* Tema Executivo Dourado/Navy — IA Gerencial 360° */
-    .bot-ger-shell { border-color: #fde68a; }
-    .bot-ger-header { background: linear-gradient(135deg, #0b1324 0%, #1e293b 55%, #78350f 100%); }
-    .bot-ger-avatar { background: rgba(250, 204, 21, 0.18); border-color: rgba(250, 204, 21, 0.55); }
+    /* Tema Executivo Dourado/Navy — IA Gerencial 360° (Ultra-Compacto p/ Leitura Máxima) */
+    .bot-ger-shell {
+      border-color: #fde68a;
+      height: calc(100dvh - 86px) !important;
+      max-height: none !important;
+      min-height: 520px;
+    }
+    .bot-ger-header {
+      background: linear-gradient(135deg, #0b1324 0%, #1e293b 55%, #78350f 100%);
+      padding: 8px 14px !important;
+      gap: 8px !important;
+    }
+    .bot-ger-avatar {
+      background: rgba(250, 204, 21, 0.18);
+      border-color: rgba(250, 204, 21, 0.55);
+      width: 32px !important;
+      height: 32px !important;
+      font-size: 1rem !important;
+    }
     .bot-ger-resumo-strip {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      padding: 10px 14px;
+      gap: 6px;
+      padding: 6px 12px;
       background: #fffbeb;
       border-bottom: 1px solid #fde68a;
     }
-    .bot-ger-resumo-strip .bot-tec-kpi { border-color: #fef3c7; }
-    .bot-ger-resumo-strip .bot-tec-kpi-lbl { color: #b45309; }
+    .bot-ger-resumo-strip .bot-tec-kpi {
+      border-color: #fef3c7;
+      padding: 5px 9px !important;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .bot-ger-resumo-strip .bot-tec-kpi-lbl {
+      color: #b45309;
+      font-size: 0.66rem !important;
+      margin: 0 !important;
+      white-space: nowrap;
+    }
+    .bot-ger-resumo-strip .bot-tec-kpi-val {
+      font-size: 0.76rem !important;
+      white-space: nowrap;
+    }
+    .bot-ger-shell .bot-tec-chips {
+      flex-wrap: nowrap !important;
+      overflow-x: auto;
+      padding: 6px 12px !important;
+      gap: 5px !important;
+      scrollbar-width: thin;
+    }
+    .bot-ger-shell .bot-tec-chip {
+      padding: 4px 10px !important;
+      font-size: 0.72rem !important;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .bot-ger-shell .bot-tec-mensagens {
+      padding: 10px 14px !important;
+      gap: 8px !important;
+    }
+    .bot-ger-shell .bot-tec-msg.bot {
+      max-width: 98% !important;
+      width: 100%;
+      padding: 10px 14px !important;
+      font-size: 0.85rem !important;
+      line-height: 1.44 !important;
+    }
+    .bot-ger-shell .bot-tec-form {
+      padding: 8px 12px !important;
+    }
     .bot-ger-chip { border-color: #fcd34d; color: #92400e; }
     .bot-ger-chip:hover { background: #d97706; border-color: #d97706; color: #ffffff; }
     .bot-ger-send-btn { background: linear-gradient(135deg, #d97706, #b45309) !important; }

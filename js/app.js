@@ -14727,10 +14727,11 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     }
 
     function formatarMarkdownSeguroIA(texto) {
-      const seguro = escHtml(String(texto || ''));
+      const compacto = String(texto || '').replace(/\n{3,}/g, '\n\n').trim();
+      const seguro = escHtml(compacto);
       return seguro
-        .replace(/^###\s+(.+)$/gm, '<div style="font-weight:800;color:#0b1324;font-size:0.92rem;margin:8px 0 4px;">$1</div>')
-        .replace(/^##\s+(.+)$/gm, '<div style="font-weight:900;color:#0369a1;font-size:0.96rem;margin:10px 0 4px;">$1</div>')
+        .replace(/^###\s+(.+)$/gm, '<div style="font-weight:800;color:#0b1324;font-size:0.9rem;margin:6px 0 2px;">$1</div>')
+        .replace(/^##\s+(.+)$/gm, '<div style="font-weight:900;color:#0369a1;font-size:0.94rem;margin:7px 0 3px;">$1</div>')
         .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
         .replace(/`([^`\n]+)`/g, '<code style="background:#e2e8f0;padding:1px 5px;border-radius:4px;font-size:0.82em;">$1</code>')
         .replace(/\n/g, '<br>');
