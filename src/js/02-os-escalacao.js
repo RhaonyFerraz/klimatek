@@ -493,6 +493,9 @@
                 </div>
                 ${os.emitirNF ? `
                   <div class="os-nf-drawer-actions">
+                    <button type="button" class="btn-os-mini" style="background:linear-gradient(135deg,#0d9488,#0284c7);color:#ffffff;border:1px solid #0f766e;font-weight:800;" onclick="acionarNFAutomaticaOS('${os.id}')">
+                      ⚡ NF Automática
+                    </button>
                     <button type="button" class="btn-os-mini" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#ffffff;border:1px solid #5b21b6;" onclick="enviarDadosNFContador('${os.id}')">
                       📲 ${os.nfEnviadaContadorEm ? 'Contador Avisado ✓ (Reenviar)' : 'Enviar Dados p/ Contador'}
                     </button>

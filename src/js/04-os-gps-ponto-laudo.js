@@ -369,6 +369,13 @@
       renderizarQuadroOS();
     }
 
+    function acionarNFAutomaticaOS(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const os = obterListaOS().find(o => o.id === osId);
+      if (!os) return;
+      alert(`⚡ NF Automática (${os.id} — ${os.cliente})\n\nBotão pronto! Aguardando a configuração das regras/API de emissão automática da NFS-e.`);
+    }
+
     function enviarDadosNFContador(osId) {
       if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
       const lista = obterListaOS();
