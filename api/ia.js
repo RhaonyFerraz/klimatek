@@ -150,6 +150,7 @@ export async function handleIA(request, env, url) {
     const chaves = coletarChavesTecnico();
     const k = chaves[0] || '';
     const provider = !k ? 'none'
+      : k.startsWith('LLM_') ? 'meta'
       : k.startsWith('gsk_') ? 'groq'
       : k.startsWith('sk-or-') ? 'openrouter'
       : k.startsWith('sk-') ? 'openai'
@@ -303,6 +304,7 @@ export async function handleIA(request, env, url) {
     const chaves = coletarChavesGerencia();
     const k = chaves[0] || '';
     const provider = !k ? 'none'
+      : k.startsWith('LLM_') ? 'meta'
       : k.startsWith('gsk_') ? 'groq'
       : k.startsWith('sk-or-') ? 'openrouter'
       : k.startsWith('sk-') ? 'openai'
@@ -362,13 +364,17 @@ export async function handleIA(request, env, url) {
     for (let idx = 0; idx < chavesGerencia.length; idx++) {
       const apiKey = chavesGerencia[idx];
       try {
-        const isOpenAICompat = apiKey.startsWith('gsk_') || apiKey.startsWith('sk-') || Boolean(env && env.AI_GERENCIA_URL);
+        const isOpenAICompat = apiKey.startsWith('LLM_') || apiKey.startsWith('gsk_') || apiKey.startsWith('sk-') || Boolean(env && env.AI_GERENCIA_URL);
         if (isOpenAICompat) {
           let endpoint = String((env && env.AI_GERENCIA_URL) || '').trim();
           let model = String((env && env.AI_GERENCIA_MODEL) || '').trim();
           let provider = 'openai';
 
-          if (apiKey.startsWith('gsk_')) {
+          if (apiKey.startsWith('LLM_')) {
+            endpoint = endpoint || 'https://api.meta.ai/v1/chat/completions';
+            model = model || 'muse-spark-1.3';
+            provider = 'meta';
+          } else if (apiKey.startsWith('gsk_')) {
             endpoint = endpoint || 'https://api.groq.com/openai/v1/chat/completions';
             model = model || 'llama-3.3-70b-versatile';
             provider = 'groq';
