@@ -270,6 +270,152 @@ export async function handleCloud(request, env, url) {
     }
   }
 
+  // 3B) Gerar link de convite único (24h) para Técnico ou Gerente criar a própria senha (exclusivo Gerente)
+  if (path === '/api/cloud/auth/gerar-convite' && request.method === 'POST') {
+    try {
+      const sess = await verifyToken(request, env);
+      if (!sess || sess.role !== 'gerente') {
+        return Response.json({ ok: false, error: 'Apenas a Gerência pode gerar links de criação de senha.' }, { status: 403 });
+      }
+      let body;
+      try { body = await request.json(); } catch { return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 }); }
+      const usuarioAlvo = String(body.usuario || '').trim().toLowerCase();
+      if (!usuarioAlvo) return Response.json({ ok: false, error: 'Informe o usuário.' }, { status: 400 });
+
+      const fb = await fbFetch(env, 'klimatek_tecnicos_db', 'GET');
+      if (!fb.ok || !Array.isArray(fb.data)) {
+        return Response.json({ ok: false, error: 'Falha ao consultar equipe.' }, { status: 502 });
+      }
+      const alvo = fb.data.find(t => t && String(t.usuario || '').toLowerCase() === usuarioAlvo);
+      if (!alvo) return Response.json({ ok: false, error: 'Usuário não encontrado na equipe.' }, { status: 404 });
+
+      const rand = new Uint8Array(24);
+      crypto.getRandomValues(rand);
+      const tokenRaw = 'inv_' + bytesToHex(rand);
+      const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tokenRaw));
+      const tokenHash = bytesToHex(new Uint8Array(hashBuf)).slice(0, 40);
+      const expiraEm = Date.now() + (24 * 60 * 60 * 1000); // 24 horas
+
+      const registro = {
+        usuario: alvo.usuario,
+        nome: alvo.nome || alvo.usuario,
+        cargo: alvo.cargo || 'tecnico',
+        criadoPor: sess.nome || sess.sub,
+        criadoEm: new Date().toISOString(),
+        expiraEm,
+        usado: false
+      };
+      const save = await fbFetch(env, `convites_equipe/${tokenHash}`, 'PUT', registro);
+      if (!save.ok) return Response.json({ ok: false, error: 'Falha ao registrar convite.' }, { status: 502 });
+
+      const link = `https://klimatek.com.br/?convite_equipe=${encodeURIComponent(tokenRaw)}`;
+      return Response.json({
+        ok: true,
+        link,
+        usuario: alvo.usuario,
+        nome: alvo.nome || alvo.usuario,
+        cargo: alvo.cargo || 'tecnico',
+        telefone: alvo.telefone || '',
+        expiraEm
+      }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch (err) {
+      return Response.json({ ok: false, error: 'Erro ao gerar link de convite.' }, { status: 500 });
+    }
+  }
+
+  // 3C) Validar link de convite de equipe (público — retorna apenas nome/cargo/login, nunca senha)
+  if (path === '/api/cloud/auth/validar-convite' && request.method === 'GET') {
+    try {
+      const tokenRaw = String(url.searchParams.get('token') || '').trim();
+      if (!tokenRaw || !tokenRaw.startsWith('inv_')) {
+        return Response.json({ ok: false, error: 'Link de convite inválido.' }, { status: 400 });
+      }
+      const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tokenRaw));
+      const tokenHash = bytesToHex(new Uint8Array(hashBuf)).slice(0, 40);
+      const reg = await fbFetch(env, `convites_equipe/${tokenHash}`, 'GET');
+      if (!reg.ok || !reg.data || reg.data.usado) {
+        return Response.json({ ok: false, error: 'Este link já foi utilizado ou não é mais válido. Solicite um novo link à Gerência.' }, { status: 404 });
+      }
+      if (reg.data.expiraEm && Date.now() > reg.data.expiraEm) {
+        return Response.json({ ok: false, error: 'Este link expirou (validade de 24h). Solicite um novo link à Gerência.' }, { status: 410 });
+      }
+      return Response.json({
+        ok: true,
+        usuario: reg.data.usuario,
+        nome: reg.data.nome,
+        cargo: reg.data.cargo,
+        expiraEm: reg.data.expiraEm
+      }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch {
+      return Response.json({ ok: false, error: 'Falha ao validar link.' }, { status: 500 });
+    }
+  }
+
+  // 3D) Ativar convite: pessoa define a própria senha forte (PBKDF2 + salt único) e entra no Portal
+  if (path === '/api/cloud/auth/ativar-convite' && request.method === 'POST') {
+    try {
+      let body;
+      try { body = await request.json(); } catch { return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 }); }
+      const tokenRaw = String(body.token || '').trim();
+      const novaSenha = String(body.novaSenha || '').trim();
+      if (!tokenRaw || !tokenRaw.startsWith('inv_')) {
+        return Response.json({ ok: false, error: 'Link de convite inválido.' }, { status: 400 });
+      }
+      if (novaSenha.length < 8 || !/[A-Za-z]/.test(novaSenha) || !/\d/.test(novaSenha)) {
+        return Response.json({ ok: false, error: 'A senha deve ter no mínimo 8 caracteres com letras e números.' }, { status: 400 });
+      }
+
+      const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tokenRaw));
+      const tokenHash = bytesToHex(new Uint8Array(hashBuf)).slice(0, 40);
+      const reg = await fbFetch(env, `convites_equipe/${tokenHash}`, 'GET');
+      if (!reg.ok || !reg.data || reg.data.usado) {
+        return Response.json({ ok: false, error: 'Este link já foi utilizado ou é inválido.' }, { status: 404 });
+      }
+      if (reg.data.expiraEm && Date.now() > reg.data.expiraEm) {
+        return Response.json({ ok: false, error: 'Este link expirou. Solicite um novo link à Gerência.' }, { status: 410 });
+      }
+
+      const fb = await fbFetch(env, 'klimatek_tecnicos_db', 'GET');
+      if (!fb.ok || !Array.isArray(fb.data)) {
+        return Response.json({ ok: false, error: 'Erro ao acessar cadastro da equipe.' }, { status: 502 });
+      }
+      const idx = fb.data.findIndex(t => t && String(t.usuario || '').toLowerCase() === String(reg.data.usuario).toLowerCase());
+      if (idx === -1) return Response.json({ ok: false, error: 'Usuário não encontrado na equipe.' }, { status: 404 });
+
+      const novoHash = await hashPasswordPBKDF2(novaSenha);
+      const atualizado = {
+        ...fb.data[idx],
+        senhaHash: novoHash,
+        precisaTrocarSenha: false,
+        ativo: true,
+        senhaAtualizadaEm: new Date().toISOString()
+      };
+      delete atualizado.senha;
+      fb.data[idx] = atualizado;
+
+      const save = await fbFetch(env, 'klimatek_tecnicos_db', 'PUT', fb.data);
+      if (!save.ok) return Response.json({ ok: false, error: 'Falha ao gravar nova senha.' }, { status: 502 });
+
+      // Invalida o link imediatamente (uso único!)
+      await fbFetch(env, `convites_equipe/${tokenHash}`, 'DELETE');
+
+      const novoToken = await signToken({
+        sub: atualizado.usuario,
+        role: atualizado.cargo === 'gerente' ? 'gerente' : 'tecnico',
+        nome: atualizado.nome || atualizado.usuario,
+        precisaTrocar: false
+      }, env);
+
+      return Response.json({
+        ok: true,
+        token: novoToken,
+        usuario: sanitizeTecnicoPublic(atualizado)
+      }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch (err) {
+      return Response.json({ ok: false, error: 'Erro ao ativar acesso: ' + (err && err.message ? err.message : 'tente novamente') }, { status: 500 });
+    }
+  }
+
   // 4) Gateway RBAC para leitura/escrita no Firebase: /api/cloud/db/...
   if (path.startsWith('/api/cloud/db')) {
     const relPath = path.replace(/^\/api\/cloud\/db\/?/, '').replace(/\.json$/i, '');

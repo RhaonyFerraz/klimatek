@@ -2500,6 +2500,18 @@
       const nfParam    = urlParams.get('nf');
       const portalCliP = urlParams.get('portal_cliente');
       const emailPre   = urlParams.get('email');
+      const conviteEqP = urlParams.get('convite_equipe');
+
+      // Convite único de equipe (Técnico ou Gerente criar a própria senha: ?convite_equipe=inv_...)
+      if (conviteEqP) {
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+        setTimeout(() => {
+          if (typeof abrirModalConviteEquipePorToken === 'function') {
+            abrirModalConviteEquipePorToken(conviteEqP);
+          }
+        }, 200);
+        return;
+      }
 
       // Convite direto para o Portal do Cliente (?portal_cliente=1&email=...)
       if (portalCliP === '1') {

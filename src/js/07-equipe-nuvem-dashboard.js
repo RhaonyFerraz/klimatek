@@ -65,7 +65,8 @@
               </div>
 
               <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;">
-                <button class="crm-action-btn primary" onclick="abrirModalFormTecnico('${t.usuario}')">✏️ Editar / Redefinir</button>
+                <button class="crm-action-btn" style="background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-color:transparent;font-weight:800;" onclick="gerarLinkConviteEquipe('${t.usuario}', this)" title="Gerar link único (24h) para a pessoa criar a própria senha">🔗 Link de Senha</button>
+                <button class="crm-action-btn primary" onclick="abrirModalFormTecnico('${t.usuario}')">✏️ Editar</button>
                 ${!isRhaony ? `
                   <button class="crm-action-btn" onclick="alternarAtivoTecnico('${t.usuario}')">${ativo ? '⏸ Desativar' : '▶ Reativar'}</button>
                   <button class="crm-action-btn danger" onclick="excluirTecnico('${t.usuario}')">🗑️</button>
@@ -101,9 +102,9 @@
         }
       } else {
         document.getElementById('tec-orig-usuario').value = '';
-        document.getElementById('modal-tec-titulo').textContent = 'Cadastrar Novo Técnico';
+        document.getElementById('modal-tec-titulo').textContent = 'Cadastrar Novo Membro da Equipe';
         uInput.readOnly = false;
-        if (sInput) { sInput.value = ''; sInput.required = true; sInput.placeholder = 'Senha provisória (mín. 8 caracteres)'; }
+        if (sInput) { sInput.value = ''; sInput.required = false; sInput.placeholder = 'Opcional — ou deixe vazio para enviar Link de Senha'; }
         document.getElementById('tec-cargo').value = 'tecnico';
       }
 
@@ -121,23 +122,24 @@
       const crea     = sanitizarTexto(document.getElementById('tec-crea').value, 60);
       const telefone = sanitizarTexto(document.getElementById('tec-telefone').value, 30);
 
-      if (!nome || !usuario || (!orig && !senha)) {
-        alert('Preencha Nome, Usuário de Login e Senha.');
+      if (!nome || !usuario) {
+        alert('Preencha Nome e Usuário de Login.');
         return;
       }
       if (senha && senha.length < 8) {
-        alert('Por segurança, a senha deve ter no mínimo 8 caracteres.');
+        alert('Por segurança, a senha deve ter no mínimo 8 caracteres (ou deixe em branco para enviar o Link de Senha).');
         return;
       }
 
       const lista = obterListaTecnicos();
       const novoHash = senha ? await gerarHashSenhaForte(senha) : null;
+      let criadoSemSenha = false;
 
       if (orig) {
         const idx = lista.findIndex(t => t.usuario === orig);
         if (idx !== -1) {
           if (orig !== usuario && lista.some(t => t.usuario === usuario)) {
-            alert('Já existe outro técnico com esse usuário de login.');
+            alert('Já existe outro membro com esse usuário de login.');
             return;
           }
           const ehProprioUsuario = tecnicoLogado && tecnicoLogado.usuario === orig;
@@ -158,12 +160,146 @@
           alert(`O usuário "${usuario}" já está em uso. Escolha outro login.`);
           return;
         }
-        lista.push({ usuario, senhaHash: novoHash, precisaTrocarSenha: true, nome, cargo, titulo, crea, telefone, ativo: true });
+        criadoSemSenha = !novoHash;
+        lista.push({ usuario, senhaHash: novoHash || '', precisaTrocarSenha: true, nome, cargo, titulo, crea, telefone, ativo: true });
       }
 
       salvarListaTecnicos(lista);
       fecharModal('modal-form-tecnico');
       renderizarEquipeEBackup();
+      if (criadoSemSenha) {
+        setTimeout(() => gerarLinkConviteEquipe(usuario), 400);
+      }
+    }
+
+    async function gerarLinkConviteEquipe(usuarioAlvo, btnEl) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
+        alert('🔒 Apenas a Gerência pode gerar links de criação de senha.');
+        return;
+      }
+      const origTxt = btnEl ? btnEl.textContent : '';
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Gerando...'; }
+      try {
+        const tok = typeof obterTokenAuthERP === 'function' ? obterTokenAuthERP() : '';
+        const res = await fetch('/api/cloud/auth/gerar-convite', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+          body: JSON.stringify({ usuario: usuarioAlvo })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok || !data.link) {
+          alert('❌ Não foi possível gerar o link: ' + (data.error || 'verifique sua sessão e tente novamente.'));
+          return;
+        }
+        const papelTxt = data.cargo === 'gerente' ? 'Gerente' : 'Técnico';
+        const msgWpp =
+          `Olá ${data.nome}! 🔐\n\n` +
+          `Seu acesso como *${papelTxt}* no sistema *KLIMATEK* está pronto!\n` +
+          `• Usuário de login: *${data.usuario}*\n\n` +
+          `Clique no link exclusivo abaixo (válido por 24h, uso único) para criar a sua senha pessoal e entrar:\n` +
+          `${data.link}\n\n` +
+          `Por segurança, somente você terá acesso à sua senha.`;
+
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(msgWpp);
+          }
+        } catch (e) {}
+
+        if (typeof registrarAuditoria === 'function') {
+          registrarAuditoria('CONVITE_SENHA_GERADO', `Link único (24h) gerado para ${data.nome} (${data.usuario} • ${papelTxt})`);
+        }
+
+        const enviarWpp = confirm(
+          `✅ Link de criação de senha gerado e COPIADO para ${data.nome} (${papelTxt})!\n\n` +
+          `🔗 ${data.link}\n\n` +
+          `⏱️ Validade: 24 horas (uso único — ninguém além da pessoa verá a senha).\n\n` +
+          `Deseja abrir o WhatsApp agora para enviar a mensagem pronta?`
+        );
+        if (enviarWpp) {
+          const telDig = String(data.telefone || '').replace(/\D/g, '');
+          const urlWpp = telDig.length >= 10
+            ? `https://wa.me/${telDig.startsWith('55') ? telDig : '55' + telDig}?text=${encodeURIComponent(msgWpp)}`
+            : `https://wa.me/?text=${encodeURIComponent(msgWpp)}`;
+          window.open(urlWpp, '_blank', 'noopener');
+        }
+      } catch (err) {
+        alert('❌ Erro de conexão ao gerar link de convite.');
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
+      }
+    }
+
+    async function abrirModalConviteEquipePorToken(tokenRaw) {
+      const sub = document.getElementById('conv-eq-sub');
+      const card = document.getElementById('conv-eq-info-card');
+      const frm = document.getElementById('form-ativar-convite-equipe');
+      const fatal = document.getElementById('conv-eq-erro-fatal');
+      const err = document.getElementById('conv-eq-erro');
+      if (card) card.style.display = 'none';
+      if (frm) frm.style.display = 'none';
+      if (fatal) fatal.style.display = 'none';
+      if (err) err.style.display = 'none';
+      if (sub) sub.textContent = '⏳ Validando seu link de convite seguro...';
+      abrirModal('modal-ativar-convite-equipe');
+
+      try {
+        const res = await fetch('/api/cloud/auth/validar-convite?token=' + encodeURIComponent(tokenRaw));
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          if (sub) sub.textContent = 'Não foi possível validar este link.';
+          if (fatal) { fatal.textContent = '❌ ' + (data.error || 'Link inválido ou expirado.'); fatal.style.display = 'block'; }
+          return;
+        }
+        document.getElementById('conv-eq-token').value = tokenRaw;
+        document.getElementById('conv-eq-nome').textContent = data.nome || data.usuario;
+        document.getElementById('conv-eq-login').textContent = data.usuario;
+        document.getElementById('conv-eq-cargo').textContent = data.cargo === 'gerente' ? '👑 Gerente' : '🔧 Técnico';
+        if (sub) sub.textContent = 'Crie sua senha pessoal abaixo. Ela é criptografada com PBKDF2 + salt único e ninguém poderá visualizá-la.';
+        if (card) card.style.display = 'block';
+        if (frm) frm.style.display = 'block';
+        setTimeout(() => document.getElementById('conv-eq-senha1')?.focus(), 180);
+      } catch (e) {
+        if (fatal) { fatal.textContent = '❌ Sem conexão com o servidor. Recarregue a página.'; fatal.style.display = 'block'; }
+      }
+    }
+
+    async function ativarConviteEquipeForm(e) {
+      if (e) e.preventDefault();
+      const token = (document.getElementById('conv-eq-token')?.value || '').trim();
+      const s1 = (document.getElementById('conv-eq-senha1')?.value || '').trim();
+      const s2 = (document.getElementById('conv-eq-senha2')?.value || '').trim();
+      const err = document.getElementById('conv-eq-erro');
+      const btn = document.getElementById('btn-conv-eq-salvar');
+      const showErr = (m) => { if (err) { err.textContent = m; err.style.display = 'block'; } };
+      if (err) err.style.display = 'none';
+
+      if (s1.length < 8) { showErr('A senha deve ter no mínimo 8 caracteres.'); return; }
+      if (!/[A-Za-z]/.test(s1) || !/\d/.test(s1)) { showErr('Use letras e números na senha.'); return; }
+      if (s1 !== s2) { showErr('As duas senhas digitadas não conferem.'); return; }
+
+      if (btn) { btn.disabled = true; btn.textContent = '🔐 Criando acesso...'; }
+      try {
+        const res = await fetch('/api/cloud/auth/ativar-convite', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, novaSenha: s1 })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok || !data.usuario) {
+          showErr(data.error || 'Falha ao ativar seu acesso.');
+          return;
+        }
+        if (data.token && typeof salvarTokenAuthERP === 'function') salvarTokenAuthERP(data.token);
+        fecharModal('modal-ativar-convite-equipe');
+        alert(`✅ Senha criada com sucesso, ${data.usuario.nome}! Entrando no seu Portal KLIMATEK...`);
+        completarSessaoAutenticada(data.usuario);
+        if (typeof sincronizarDaNuvem === 'function') sincronizarDaNuvem(false);
+      } catch (errA) {
+        showErr('Sem conexão com o servidor. Tente novamente.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '✨ Criar Senha e Entrar no Portal'; }
+      }
     }
 
     function alternarAtivoTecnico(usuario) {

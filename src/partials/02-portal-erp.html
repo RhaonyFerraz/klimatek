@@ -58,6 +58,41 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL CONVITE DE EQUIPE (CRIAR PRÓPRIA SENHA POR LINK ÚNICO) ==================== -->
+  <div class="modal-overlay" id="modal-ativar-convite-equipe" role="dialog" aria-modal="true" aria-labelledby="conv-eq-titulo">
+    <div class="modal-box" style="max-width:440px;">
+      <button class="modal-close" onclick="fecharModal('modal-ativar-convite-equipe')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png"
+          alt="KlimaTek" class="modal-logo-img" /></div>
+      <div class="modal-tag" style="background:#e0f2fe;border-color:#0284c7;color:#0369a1;">🔗 Convite Exclusivo de Acesso</div>
+      <h2 class="modal-title" id="conv-eq-titulo" style="font-size:1.22rem;">Criar Minha Senha de Acesso</h2>
+      <p class="modal-subtitle" id="conv-eq-sub" style="margin-bottom:12px;">
+        Validando seu convite seguro...
+      </p>
+
+      <div id="conv-eq-info-card" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:0.82rem;color:#0f172a;">
+        <div>👤 Nome: <strong id="conv-eq-nome">—</strong></div>
+        <div style="margin-top:3px;">🔑 Login: <strong id="conv-eq-login" style="color:#0284c7;">—</strong> • <span id="conv-eq-cargo" style="font-weight:700;">—</span></div>
+      </div>
+
+      <form id="form-ativar-convite-equipe" onsubmit="ativarConviteEquipeForm(event)" style="display:none;">
+        <input type="hidden" id="conv-eq-token" value="" />
+        <div class="login-field">
+          <label for="conv-eq-senha1">Crie sua Senha Pessoal (mín. 8 caracteres, letras e números) *</label>
+          <input type="password" id="conv-eq-senha1" placeholder="Digite sua nova senha" minlength="8" required autocomplete="new-password" />
+        </div>
+        <div class="login-field">
+          <label for="conv-eq-senha2">Confirmar Senha *</label>
+          <input type="password" id="conv-eq-senha2" placeholder="Repita a senha" minlength="8" required autocomplete="new-password" />
+        </div>
+        <div id="conv-eq-erro" style="display:none;color:#dc2626;font-size:0.78rem;font-weight:700;margin-bottom:10px;"></div>
+        <button type="submit" id="btn-conv-eq-salvar" class="btn-login">✨ Criar Senha e Entrar no Portal</button>
+      </form>
+
+      <div id="conv-eq-erro-fatal" style="display:none;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;border-radius:10px;padding:12px;font-size:0.82rem;font-weight:700;text-align:center;"></div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL PORTAL TÉCNICO & GESTÃO DE O.S. ==================== -->
   <div class="modal-overlay" id="modal-portal" role="dialog" aria-modal="true" aria-labelledby="portal-title">
     <div class="modal-box wide">
