@@ -2547,8 +2547,9 @@
       const conviteEqP = urlParams.get('convite_equipe');
       const lojaParam  = urlParams.get('loja');
 
-      // Link especial da Loja KLIMATEK (?loja=1): rola direto para a vitrine da Loja
-      if (lojaParam === '1') {
+      // Link especial da Loja KLIMATEK (/loja ou ?loja=1): rola direto para a vitrine da Loja
+      const ehRotaLoja = window.location.pathname === '/loja' || window.location.pathname === '/loja/' || lojaParam === '1';
+      if (ehRotaLoja) {
         setTimeout(() => {
           const secLoja = document.getElementById('loja');
           if (secLoja) secLoja.scrollIntoView({ behavior: 'smooth', block: 'start' });

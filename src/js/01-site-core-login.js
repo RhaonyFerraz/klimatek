@@ -1230,7 +1230,7 @@
       const texto =
         '❄️ *Loja Oficial KLIMATEK — Ar-Condicionado Inverter*\n\n' +
         'Confira nosso catálogo completo com modelos Split Inverter, Piso Teto, Cassete e Multi Split (com opção de instalação profissional e garantia digital QR Code):\n\n' +
-        '🛒 https://klimatek.com.br/?loja=1';
+        '🛒 https://klimatek.com.br/loja';
       const confirmar = () => {
         if (btnEl) {
           const orig = btnEl.dataset.origText || btnEl.textContent.trim();

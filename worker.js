@@ -55,6 +55,30 @@ export default {
       if (lojaRes) return lojaRes;
     }
 
+    // Link especial da Loja (/loja ou /?loja=1): entrega Open Graph exclusivo da Loja KLIMATEK p/ WhatsApp, Instagram e Facebook
+    if (p === '/loja' || p === '/loja/' || (p === '/' && url.searchParams.get('loja') === '1')) {
+      const idxUrl = new URL('/index.html', url.origin);
+      const assetRes = await env.ASSETS.fetch(new Request(idxUrl.toString(), request));
+      let html = await assetRes.text();
+      const lojaTitle = '🛒 Loja Oficial KLIMATEK — Ar-Condicionado Inverter, Piso Teto, Cassete e Multi Split';
+      const lojaDesc = 'Confira nossa Loja Oficial KLIMATEK com aparelhos Inverter das melhores marcas, preços atualizados, opção de instalação profissional e garantia digital via QR Code!';
+      const lojaUrl = 'https://klimatek.com.br/loja';
+      html = html
+        .replace(/<title>[\s\S]*?<\/title>/i, `<title>${lojaTitle}</title>`)
+        .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${lojaUrl}" />`)
+        .replace(/<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${lojaTitle}" />`)
+        .replace(/<meta property="og:description"[\s\S]*?\/>/i, `<meta property="og:description" content="${lojaDesc}" />`)
+        .replace(/<meta name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${lojaTitle}" />`)
+        .replace(/<meta name="twitter:description"[\s\S]*?\/>/i, `<meta name="twitter:description" content="${lojaDesc}" />`);
+      return new Response(html, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=UTF-8',
+          'Cache-Control': 'public, max-age=120'
+        }
+      });
+    }
+
     // Serve static assets for all other routes
     return env.ASSETS.fetch(request);
   }
