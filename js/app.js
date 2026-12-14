@@ -326,10 +326,10 @@
       return String(hashArmazenado || '').startsWith('pbkdf2_sha256$');
     }
 
-    // Hash forte PBKDF2-HMAC-SHA256 (210.000 iterações, padrão OWASP) com salt aleatório único de 128 bits por usuário
+    // Hash forte PBKDF2-HMAC-SHA256 (100.000 iterações — compatível 100% com Cloudflare Workers Web Crypto) com salt aleatório único de 128 bits
     async function gerarHashSenhaForte(senhaPlana) {
       const senhaStr = String(senhaPlana || '');
-      const iteracoes = 210000;
+      const iteracoes = 100000;
       const saltBytes = new Uint8Array(16);
       if (window.crypto && window.crypto.getRandomValues) {
         window.crypto.getRandomValues(saltBytes);
@@ -368,7 +368,7 @@
       if (stored.startsWith('pbkdf2_sha256$')) {
         const partes = stored.split('$');
         if (partes.length !== 4) return false;
-        const iter = parseInt(partes[1], 10) || 210000;
+        const iter = parseInt(partes[1], 10) || 100000;
         const saltHex = partes[2];
         const expectedHex = partes[3];
         if (window.crypto && window.crypto.subtle && iter > 4000) {
@@ -8497,12 +8497,16 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     function ativarModoPWAAutorizado(usuarioObj) {
       if (!usuarioObj || (usuarioObj.cargo !== 'gerente' && usuarioObj.cargo !== 'tecnico')) return;
 
-      // Salva sessão autorizada com expiração automática de 7 dias (sem armazenar senha!)
+      // Salva sessão autorizada com expiração automática de 7 dias (sem armazenar senha nem hash!)
       try {
         localStorage.setItem('klimatek_pwa_modo', 'portal');
         localStorage.setItem('klimatek_sessao_pwa', JSON.stringify({
           usuario: usuarioObj.usuario,
+          nome: usuarioObj.nome || usuarioObj.usuario,
           cargo: usuarioObj.cargo,
+          titulo: usuarioObj.titulo || (usuarioObj.cargo === 'gerente' ? 'Gerente Geral' : 'Técnico'),
+          crea: usuarioObj.crea || '',
+          telefone: usuarioObj.telefone || '',
           expiraEm: Date.now() + (7 * 24 * 60 * 60 * 1000)
         }));
       } catch (e) {}
@@ -8560,18 +8564,25 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     function restaurarSessaoPWASeAutorizado() {
       try {
         const raw = localStorage.getItem('klimatek_sessao_pwa');
-        if (!raw) return false;
+        const tok = typeof obterTokenAuthERP === 'function' ? obterTokenAuthERP() : '';
+        if (!raw || !tok) return false;
         const sess = JSON.parse(raw);
         if (!sess || !sess.usuario || (sess.expiraEm && Date.now() > sess.expiraEm)) {
           localStorage.removeItem('klimatek_sessao_pwa');
           return false;
         }
-        const tec = obterListaTecnicos().find(t => t.usuario === sess.usuario && t.ativo !== false);
-        if (!tec || tec.precisaTrocarSenha || (typeof ehHashSenhaForte === 'function' && !ehHashSenhaForte(tec.senhaHash))) {
-          localStorage.removeItem('klimatek_sessao_pwa');
-          return false;
-        }
-        completarSessaoAutenticada(tec);
+        const tecLista = obterListaTecnicos().find(t => t && t.usuario === sess.usuario && t.ativo !== false);
+        const tecObj = tecLista || {
+          usuario: sess.usuario,
+          nome: sess.nome || sess.usuario,
+          cargo: sess.cargo || 'tecnico',
+          titulo: sess.titulo || 'Técnico',
+          crea: sess.crea || '',
+          telefone: sess.telefone || '',
+          ativo: true
+        };
+        completarSessaoAutenticada(tecObj);
+        if (typeof sincronizarDaNuvem === 'function') sincronizarDaNuvem(false);
         return true;
       } catch (e) {
         return false;

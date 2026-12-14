@@ -326,10 +326,10 @@
       return String(hashArmazenado || '').startsWith('pbkdf2_sha256$');
     }
 
-    // Hash forte PBKDF2-HMAC-SHA256 (210.000 iterações, padrão OWASP) com salt aleatório único de 128 bits por usuário
+    // Hash forte PBKDF2-HMAC-SHA256 (100.000 iterações — compatível 100% com Cloudflare Workers Web Crypto) com salt aleatório único de 128 bits
     async function gerarHashSenhaForte(senhaPlana) {
       const senhaStr = String(senhaPlana || '');
-      const iteracoes = 210000;
+      const iteracoes = 100000;
       const saltBytes = new Uint8Array(16);
       if (window.crypto && window.crypto.getRandomValues) {
         window.crypto.getRandomValues(saltBytes);
@@ -368,7 +368,7 @@
       if (stored.startsWith('pbkdf2_sha256$')) {
         const partes = stored.split('$');
         if (partes.length !== 4) return false;
-        const iter = parseInt(partes[1], 10) || 210000;
+        const iter = parseInt(partes[1], 10) || 100000;
         const saltHex = partes[2];
         const expectedHex = partes[3];
         if (window.crypto && window.crypto.subtle && iter > 4000) {

@@ -82,7 +82,7 @@ async function verifyToken(request, env) {
 }
 
 async function hashPasswordPBKDF2(plain) {
-  const iter = 210000;
+  const iter = 100000;
   const salt = new Uint8Array(16);
   crypto.getRandomValues(salt);
   const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(plain || '')), { name: 'PBKDF2' }, false, ['deriveBits']);
@@ -96,7 +96,7 @@ async function verifyPasswordHash(plain, stored) {
   if (st.startsWith('pbkdf2_sha256$')) {
     const parts = st.split('$');
     if (parts.length !== 4) return false;
-    const iter = parseInt(parts[1], 10) || 210000;
+    const iter = Math.min(parseInt(parts[1], 10) || 100000, 100000);
     const salt = hexToBytes(parts[2]);
     const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(plain || '')), { name: 'PBKDF2' }, false, ['deriveBits']);
     const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, keyMat, 256);
@@ -216,54 +216,58 @@ export async function handleCloud(request, env, url) {
 
   // 3) Redefinição obrigatória de senha no servidor (gera PBKDF2-SHA256 com salt único e salva no Firebase)
   if (path === '/api/cloud/auth/redefinir' && request.method === 'POST') {
-    const sess = await verifyToken(request, env);
-    if (!sess || (sess.role !== 'gerente' && sess.role !== 'tecnico')) {
-      return Response.json({ ok: false, error: 'Sessão inválida ou expirada.' }, { status: 401 });
+    try {
+      const sess = await verifyToken(request, env);
+      if (!sess || (sess.role !== 'gerente' && sess.role !== 'tecnico')) {
+        return Response.json({ ok: false, error: 'Sessão inválida ou expirada. Faça login novamente.' }, { status: 401 });
+      }
+      let body;
+      try { body = await request.json(); } catch { return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 }); }
+      const novaSenha = String(body.novaSenha || '').trim();
+      if (novaSenha.length < 8 || !/[A-Za-z]/.test(novaSenha) || !/\d/.test(novaSenha)) {
+        return Response.json({ ok: false, error: 'A nova senha deve ter no mínimo 8 caracteres com letras e números.' }, { status: 400 });
+      }
+
+      const fb = await fbFetch(env, 'klimatek_tecnicos_db', 'GET');
+      if (!fb.ok || !Array.isArray(fb.data)) {
+        return Response.json({ ok: false, error: 'Erro ao ler base de usuários.' }, { status: 502 });
+      }
+
+      const idx = fb.data.findIndex(t => t && String(t.usuario || '').toLowerCase() === String(sess.sub).toLowerCase());
+      if (idx === -1) return Response.json({ ok: false, error: 'Usuário não encontrado.' }, { status: 404 });
+
+      if (await verifyPasswordHash(novaSenha, fb.data[idx].senhaHash)) {
+        return Response.json({ ok: false, error: 'A nova senha precisa ser diferente da senha anterior.' }, { status: 400 });
+      }
+
+      const novoHash = await hashPasswordPBKDF2(novaSenha);
+      const atualizado = {
+        ...fb.data[idx],
+        senhaHash: novoHash,
+        precisaTrocarSenha: false,
+        senhaAtualizadaEm: new Date().toISOString()
+      };
+      delete atualizado.senha;
+      fb.data[idx] = atualizado;
+
+      const save = await fbFetch(env, 'klimatek_tecnicos_db', 'PUT', fb.data);
+      if (!save.ok) return Response.json({ ok: false, error: 'Falha ao salvar nova senha no banco.' }, { status: 502 });
+
+      const novoToken = await signToken({
+        sub: atualizado.usuario,
+        role: atualizado.cargo === 'gerente' ? 'gerente' : 'tecnico',
+        nome: atualizado.nome || atualizado.usuario,
+        precisaTrocar: false
+      }, env);
+
+      return Response.json({
+        ok: true,
+        token: novoToken,
+        usuario: sanitizeTecnicoPublic(atualizado)
+      }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch (err) {
+      return Response.json({ ok: false, error: 'Erro interno ao redefinir senha: ' + (err && err.message ? err.message : 'tente novamente') }, { status: 500 });
     }
-    let body;
-    try { body = await request.json(); } catch { return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 }); }
-    const novaSenha = String(body.novaSenha || '').trim();
-    if (novaSenha.length < 8 || !/[A-Za-z]/.test(novaSenha) || !/\d/.test(novaSenha)) {
-      return Response.json({ ok: false, error: 'A nova senha deve ter no mínimo 8 caracteres com letras e números.' }, { status: 400 });
-    }
-
-    const fb = await fbFetch(env, 'klimatek_tecnicos_db', 'GET');
-    if (!fb.ok || !Array.isArray(fb.data)) {
-      return Response.json({ ok: false, error: 'Erro ao ler base de usuários.' }, { status: 502 });
-    }
-
-    const idx = fb.data.findIndex(t => t && String(t.usuario || '').toLowerCase() === String(sess.sub).toLowerCase());
-    if (idx === -1) return Response.json({ ok: false, error: 'Usuário não encontrado.' }, { status: 404 });
-
-    if (await verifyPasswordHash(novaSenha, fb.data[idx].senhaHash)) {
-      return Response.json({ ok: false, error: 'A nova senha precisa ser diferente da senha anterior.' }, { status: 400 });
-    }
-
-    const novoHash = await hashPasswordPBKDF2(novaSenha);
-    const atualizado = {
-      ...fb.data[idx],
-      senhaHash: novoHash,
-      precisaTrocarSenha: false,
-      senhaAtualizadaEm: new Date().toISOString()
-    };
-    delete atualizado.senha;
-    fb.data[idx] = atualizado;
-
-    const save = await fbFetch(env, 'klimatek_tecnicos_db', 'PUT', fb.data);
-    if (!save.ok) return Response.json({ ok: false, error: 'Falha ao salvar nova senha no banco.' }, { status: 502 });
-
-    const novoToken = await signToken({
-      sub: atualizado.usuario,
-      role: atualizado.cargo === 'gerente' ? 'gerente' : 'tecnico',
-      nome: atualizado.nome || atualizado.usuario,
-      precisaTrocar: false
-    }, env);
-
-    return Response.json({
-      ok: true,
-      token: novoToken,
-      usuario: sanitizeTecnicoPublic(atualizado)
-    }, { headers: { 'Cache-Control': 'no-store' } });
   }
 
   // 4) Gateway RBAC para leitura/escrita no Firebase: /api/cloud/db/...
