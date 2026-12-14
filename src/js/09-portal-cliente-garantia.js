@@ -6,6 +6,12 @@
       document.getElementById('hamburger')?.classList.remove('open');
       document.getElementById('nav-mobile')?.classList.remove('open');
 
+      // Se um Gerente está logado no ERP, entra direto no Portal do Cliente em Modo Gerente (sem precisar de senha do cliente!)
+      if (typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.cargo === 'gerente') {
+        abrirPortalClienteModoGerente();
+        return;
+      }
+
       // Se o cliente já está logado nesta sessão, abre direto o Portal do Cliente atualizado da nuvem!
       try {
         const sessao = JSON.parse(localStorage.getItem('klimatek_cliente_sessao') || 'null');
@@ -735,6 +741,28 @@
       win.document.open(); win.document.write(html); win.document.close();
     }
 
+    function abrirPortalClienteModoGerente(clienteIdPreferido = null) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
+        alert('🔒 Acesso direto ao Portal do Cliente exclusivo para Gerentes.');
+        return;
+      }
+      const lista = typeof obterListaCRM === 'function' ? obterListaCRM() : [];
+      if (lista.length === 0) {
+        alert('Ainda não há clientes cadastrados no CRM para visualizar no Portal do Cliente.');
+        return;
+      }
+      const alvo = (clienteIdPreferido && lista.find(c => c.id === clienteIdPreferido))
+        || (portalClienteAtual && lista.find(c => c.id === portalClienteAtual.id))
+        || lista[0];
+      abrirPortalDoCliente(alvo);
+    }
+
+    function trocarClientePortalGerente(clienteId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const c = (typeof obterListaCRM === 'function' ? obterListaCRM() : []).find(item => item.id === clienteId);
+      if (c) abrirPortalDoCliente(c);
+    }
+
     function abrirPortalDoCliente(clienteIdOuObj, laudosExtrasFallback = null) {
       let cliente = null;
       if (typeof clienteIdOuObj === 'string') {
@@ -763,6 +791,22 @@
 
       const btnSair = document.getElementById('btn-pcli-sair');
       if (btnSair) btnSair.style.display = localStorage.getItem('klimatek_cliente_sessao') ? 'inline-flex' : 'none';
+
+      // Modo Gerente: exibe seletor rápido para alternar entre qualquer cliente do CRM sem precisar de senha
+      const gerWrap = document.getElementById('pcli-gerente-seletor-wrap');
+      const gerSel = document.getElementById('pcli-gerente-seletor');
+      const ehGerente = typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.cargo === 'gerente';
+      if (gerWrap && gerSel) {
+        if (ehGerente) {
+          const todosCli = typeof obterListaCRM === 'function' ? obterListaCRM() : [];
+          gerSel.innerHTML = todosCli.map(c =>
+            `<option value="${escHtml(c.id)}" ${c.id === cliente.id ? 'selected' : ''}>${escHtml(c.nome || c.email || c.id)}</option>`
+          ).join('');
+          gerWrap.style.display = 'inline-flex';
+        } else {
+          gerWrap.style.display = 'none';
+        }
+      }
 
       const buscaEl = document.getElementById('pcli-busca');
       if (buscaEl) buscaEl.value = '';

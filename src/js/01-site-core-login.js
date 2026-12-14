@@ -873,8 +873,10 @@
       if (el) {
         el.classList.remove('active');
       }
-      // Ao fechar o Portal ERP ou o Portal do Cliente, fecha qualquer sub-janela/modal empilhada para nunca sobrar janela fantasma na página inicial
-      if (id === 'modal-portal' || id === 'modal-portal-cliente') {
+      // Ao fechar o Portal ERP ou o Portal do Cliente, fecha sub-janelas empilhadas
+      // (Se um Gerente estiver dentro do ERP inspecionando o Portal do Cliente, fecha só o Portal do Cliente e mantém o ERP aberto!)
+      const erpAbertoPorBaixo = id === 'modal-portal-cliente' && document.getElementById('modal-portal')?.classList.contains('active');
+      if (id === 'modal-portal' || (id === 'modal-portal-cliente' && !erpAbertoPorBaixo)) {
         fecharTodosModais();
         if (!document.body.classList.contains('pcli-app-mode') && window.location.search) {
           try {
@@ -981,6 +983,8 @@
         if (btnPushGerG) btnPushGerG.style.display = 'inline-flex';
         const btnArqOsG = document.getElementById('tab-btn-arquivo-os');
         if (btnArqOsG) btnArqOsG.style.display = 'inline-flex';
+        const btnPCliGerG = document.getElementById('tab-btn-portal-cliente-gerente');
+        if (btnPCliGerG) btnPCliGerG.style.display = 'inline-flex';
         document.getElementById('tab-btn-equipe').style.display = 'inline-flex';
         const lblDir = document.getElementById('sidebar-lbl-diretoria');
         if (lblDir) lblDir.style.display = '';
@@ -1020,6 +1024,8 @@
         if (btnPushGerT) btnPushGerT.style.display = 'none';
         const btnArqOsT = document.getElementById('tab-btn-arquivo-os');
         if (btnArqOsT) btnArqOsT.style.display = 'none';
+        const btnPCliGerT = document.getElementById('tab-btn-portal-cliente-gerente');
+        if (btnPCliGerT) btnPCliGerT.style.display = 'none';
         document.getElementById('tab-btn-equipe').style.display = 'none';
         const lblDir = document.getElementById('sidebar-lbl-diretoria');
         if (lblDir) lblDir.style.display = 'none';

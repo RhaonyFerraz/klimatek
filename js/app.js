@@ -873,8 +873,10 @@
       if (el) {
         el.classList.remove('active');
       }
-      // Ao fechar o Portal ERP ou o Portal do Cliente, fecha qualquer sub-janela/modal empilhada para nunca sobrar janela fantasma na página inicial
-      if (id === 'modal-portal' || id === 'modal-portal-cliente') {
+      // Ao fechar o Portal ERP ou o Portal do Cliente, fecha sub-janelas empilhadas
+      // (Se um Gerente estiver dentro do ERP inspecionando o Portal do Cliente, fecha só o Portal do Cliente e mantém o ERP aberto!)
+      const erpAbertoPorBaixo = id === 'modal-portal-cliente' && document.getElementById('modal-portal')?.classList.contains('active');
+      if (id === 'modal-portal' || (id === 'modal-portal-cliente' && !erpAbertoPorBaixo)) {
         fecharTodosModais();
         if (!document.body.classList.contains('pcli-app-mode') && window.location.search) {
           try {
@@ -981,6 +983,8 @@
         if (btnPushGerG) btnPushGerG.style.display = 'inline-flex';
         const btnArqOsG = document.getElementById('tab-btn-arquivo-os');
         if (btnArqOsG) btnArqOsG.style.display = 'inline-flex';
+        const btnPCliGerG = document.getElementById('tab-btn-portal-cliente-gerente');
+        if (btnPCliGerG) btnPCliGerG.style.display = 'inline-flex';
         document.getElementById('tab-btn-equipe').style.display = 'inline-flex';
         const lblDir = document.getElementById('sidebar-lbl-diretoria');
         if (lblDir) lblDir.style.display = '';
@@ -1020,6 +1024,8 @@
         if (btnPushGerT) btnPushGerT.style.display = 'none';
         const btnArqOsT = document.getElementById('tab-btn-arquivo-os');
         if (btnArqOsT) btnArqOsT.style.display = 'none';
+        const btnPCliGerT = document.getElementById('tab-btn-portal-cliente-gerente');
+        if (btnPCliGerT) btnPCliGerT.style.display = 'none';
         document.getElementById('tab-btn-equipe').style.display = 'none';
         const lblDir = document.getElementById('sidebar-lbl-diretoria');
         if (lblDir) lblDir.style.display = 'none';
@@ -5599,6 +5605,9 @@
                 </button>
                 <button class="crm-action-btn pub-btn ${pubInfo.urgente ? 'pulse-urgente' : ''}" title="Enviar publicidade no WhatsApp e reetiquetar (30/60/90d)" onclick="abrirModalPublicidadeCRM('${c.id}')">
                   📣 Publicidade
+                </button>
+                <button class="crm-action-btn" style="background:linear-gradient(135deg,#0284c7,#2563eb);border-color:transparent;color:#ffffff;font-weight:800;" title="Abrir diretamente o Portal do Cliente (acesso Gerência)" onclick="abrirPortalDoCliente('${c.id}')">
+                  🛡️ Abrir Portal
                 </button>
                 <button class="crm-action-btn" style="background:#eef2ff;border-color:#a5b4fc;color:#4338ca;" title="Ver QR Code exclusivo e Portal de Laudos deste cliente" onclick="abrirModalQRCliente('${c.id}')">
                   📱 QR do Cliente
@@ -11084,6 +11093,12 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       document.getElementById('hamburger')?.classList.remove('open');
       document.getElementById('nav-mobile')?.classList.remove('open');
 
+      // Se um Gerente está logado no ERP, entra direto no Portal do Cliente em Modo Gerente (sem precisar de senha do cliente!)
+      if (typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.cargo === 'gerente') {
+        abrirPortalClienteModoGerente();
+        return;
+      }
+
       // Se o cliente já está logado nesta sessão, abre direto o Portal do Cliente atualizado da nuvem!
       try {
         const sessao = JSON.parse(localStorage.getItem('klimatek_cliente_sessao') || 'null');
@@ -11813,6 +11828,28 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       win.document.open(); win.document.write(html); win.document.close();
     }
 
+    function abrirPortalClienteModoGerente(clienteIdPreferido = null) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
+        alert('🔒 Acesso direto ao Portal do Cliente exclusivo para Gerentes.');
+        return;
+      }
+      const lista = typeof obterListaCRM === 'function' ? obterListaCRM() : [];
+      if (lista.length === 0) {
+        alert('Ainda não há clientes cadastrados no CRM para visualizar no Portal do Cliente.');
+        return;
+      }
+      const alvo = (clienteIdPreferido && lista.find(c => c.id === clienteIdPreferido))
+        || (portalClienteAtual && lista.find(c => c.id === portalClienteAtual.id))
+        || lista[0];
+      abrirPortalDoCliente(alvo);
+    }
+
+    function trocarClientePortalGerente(clienteId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      const c = (typeof obterListaCRM === 'function' ? obterListaCRM() : []).find(item => item.id === clienteId);
+      if (c) abrirPortalDoCliente(c);
+    }
+
     function abrirPortalDoCliente(clienteIdOuObj, laudosExtrasFallback = null) {
       let cliente = null;
       if (typeof clienteIdOuObj === 'string') {
@@ -11841,6 +11878,22 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
       const btnSair = document.getElementById('btn-pcli-sair');
       if (btnSair) btnSair.style.display = localStorage.getItem('klimatek_cliente_sessao') ? 'inline-flex' : 'none';
+
+      // Modo Gerente: exibe seletor rápido para alternar entre qualquer cliente do CRM sem precisar de senha
+      const gerWrap = document.getElementById('pcli-gerente-seletor-wrap');
+      const gerSel = document.getElementById('pcli-gerente-seletor');
+      const ehGerente = typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.cargo === 'gerente';
+      if (gerWrap && gerSel) {
+        if (ehGerente) {
+          const todosCli = typeof obterListaCRM === 'function' ? obterListaCRM() : [];
+          gerSel.innerHTML = todosCli.map(c =>
+            `<option value="${escHtml(c.id)}" ${c.id === cliente.id ? 'selected' : ''}>${escHtml(c.nome || c.email || c.id)}</option>`
+          ).join('');
+          gerWrap.style.display = 'inline-flex';
+        } else {
+          gerWrap.style.display = 'none';
+        }
+      }
 
       const buscaEl = document.getElementById('pcli-busca');
       if (buscaEl) buscaEl.value = '';

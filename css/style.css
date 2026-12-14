@@ -7398,6 +7398,7 @@
       padding: 0 !important;
       align-items: stretch !important;
       justify-content: stretch !important;
+      z-index: 10050 !important;
     }
     #modal-portal-cliente .pcli-fullscreen-box {
       width: 100vw !important;

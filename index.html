@@ -95,7 +95,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=112" />
+  <link rel="stylesheet" href="css/style.css?v=113" />
 </head>
 
 <body>
@@ -1447,6 +1447,14 @@
             <rect x="1" y="3" width="22" height="5" />
             <line x1="10" y1="12" x2="14" y2="12" />
           </svg> <span>Arquivo OS</span> <span class="tab-badge-count" id="badge-arquivo-os">0</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-portal-cliente-gerente"
+          onclick="fecharMenuPortalMobile(); abrirPortalClienteModoGerente()" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg> <span>Portal do Cliente</span> <span class="tab-badge-gerencia" style="background:rgba(14,165,233,0.22);color:#38bdf8;">ACESSO</span>
         </button>
         <button class="portal-tab-btn" id="tab-btn-equipe" onclick="trocarAbaPortal('equipe')" style="display:none;">
           <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -3891,6 +3899,12 @@
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div id="pcli-gerente-seletor-wrap" style="display:none;align-items:center;gap:6px;background:rgba(250,204,21,0.16);border:1px solid rgba(250,204,21,0.5);border-radius:8px;padding:4px 8px;">
+            <span style="font-size:0.7rem;font-weight:800;color:#fde68a;white-space:nowrap;">👑 Gerente:</span>
+            <select id="pcli-gerente-seletor" onchange="trocarClientePortalGerente(this.value)"
+              style="background:#0f172a;color:#ffffff;border:1px solid rgba(56,189,248,0.4);border-radius:6px;padding:4px 8px;font-size:0.74rem;font-weight:700;max-width:210px;cursor:pointer;">
+            </select>
+          </div>
           <button type="button" id="btn-pcli-baixar-excel" onclick="exportarExcelPortalCliente()"
             style="padding:7px 12px;border-radius:8px;border:1px solid rgba(56,189,248,0.5);background:linear-gradient(135deg,#0284c7,#0369a1);color:#ffffff;font-size:0.76rem;font-weight:800;cursor:pointer;"
             title="Baixar planilha Excel completa e organizada com todos os seus dados">📊 Baixar Excel</button>
@@ -5132,7 +5146,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=112"></script>
+  <script src="js/app.js?v=113"></script>
 </body>
 
 </html>

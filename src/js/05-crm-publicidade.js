@@ -531,6 +531,9 @@
                 <button class="crm-action-btn pub-btn ${pubInfo.urgente ? 'pulse-urgente' : ''}" title="Enviar publicidade no WhatsApp e reetiquetar (30/60/90d)" onclick="abrirModalPublicidadeCRM('${c.id}')">
                   📣 Publicidade
                 </button>
+                <button class="crm-action-btn" style="background:linear-gradient(135deg,#0284c7,#2563eb);border-color:transparent;color:#ffffff;font-weight:800;" title="Abrir diretamente o Portal do Cliente (acesso Gerência)" onclick="abrirPortalDoCliente('${c.id}')">
+                  🛡️ Abrir Portal
+                </button>
                 <button class="crm-action-btn" style="background:#eef2ff;border-color:#a5b4fc;color:#4338ca;" title="Ver QR Code exclusivo e Portal de Laudos deste cliente" onclick="abrirModalQRCliente('${c.id}')">
                   📱 QR do Cliente
                 </button>
