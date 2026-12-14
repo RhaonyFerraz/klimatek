@@ -557,6 +557,10 @@
             <div id="btu-resultado-carga" style="font-size:0.78rem;color:#94a3b8;">
               Carga térmica estimada: 10.950 BTU/h • Tecnologia Inverter economiza até 60% de energia.
             </div>
+            <button type="button" onclick="abrirLojaComBTUCalculado()"
+              style="margin-top:12px;width:100%;padding:10px 14px;border-radius:10px;border:1px solid rgba(56,189,248,0.55);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:0.82rem;font-weight:800;cursor:pointer;">
+              🛒 Ver Aparelhos Recomendados na Loja KLIMATEK →
+            </button>
           </div>
 
           <div class="btu-lead-box" id="btu-lead-form-wrap">
@@ -610,6 +614,13 @@
       </div>
 
       <div class="loja-toolbar">
+        <div class="loja-btu-pills" id="loja-cat-pills" style="padding-bottom:10px;border-bottom:1px solid #f1f5f9;">
+          <button type="button" class="loja-btu-btn active" data-cat="inverter" onclick="selecionarCategoriaLoja('inverter', this)">❄️ Split Inverter</button>
+          <button type="button" class="loja-btu-btn" data-cat="piso-teto" onclick="selecionarCategoriaLoja('piso-teto', this)">🏢 Piso Teto</button>
+          <button type="button" class="loja-btu-btn" data-cat="cassete" onclick="selecionarCategoriaLoja('cassete', this)">🔲 Cassete</button>
+          <button type="button" class="loja-btu-btn" data-cat="multi-split" onclick="selecionarCategoriaLoja('multi-split', this)">🔀 Multi Split</button>
+        </div>
+
         <div class="loja-btu-pills" id="loja-btu-pills">
           <button type="button" class="loja-btu-btn active" data-btu="" onclick="selecionarBTULoja('', this)">Todos BTUs</button>
           <button type="button" class="loja-btu-btn" data-btu="9000" onclick="selecionarBTULoja('9000', this)">9.000</button>

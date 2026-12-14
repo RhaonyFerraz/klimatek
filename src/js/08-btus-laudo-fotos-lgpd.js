@@ -1705,16 +1705,19 @@
     ============================================================ */
     let lojaCatalogoCompleto = [];
     let lojaFiltrados = [];
+    let lojaCategoriaAtual = 'inverter';
     let lojaBTUAtual = '';
     let lojaLimiteExibicao = 12;
     let lojaCarregada = false;
 
-    async function carregarCatalogoLoja() {
+    async function carregarCatalogoLoja(categoria = lojaCategoriaAtual) {
       const grid = document.getElementById('loja-grid');
       const cont = document.getElementById('loja-contador');
       if (!grid) return;
+      lojaCategoriaAtual = categoria || 'inverter';
+      grid.innerHTML = '<div class="loja-loading-box">⏳ Carregando equipamentos atualizados...</div>';
       try {
-        const res = await fetch('/api/loja/produtos');
+        const res = await fetch('/api/loja/produtos?categoria=' + encodeURIComponent(lojaCategoriaAtual));
         const data = await res.json();
         if (!res.ok || !data.ok || !Array.isArray(data.produtos)) {
           throw new Error(data.error || 'Catálogo indisponível');
@@ -1737,6 +1740,36 @@
               <button type="button" class="btn btn-primary" onclick="carregarCatalogoLoja()">🔄 Tentar Novamente</button>
             </div>
           </div>`;
+      }
+    }
+
+    function selecionarCategoriaLoja(cat, btnEl) {
+      lojaCategoriaAtual = cat || 'inverter';
+      lojaBTUAtual = '';
+      lojaLimiteExibicao = 12;
+      document.querySelectorAll('#loja-cat-pills .loja-btu-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      else {
+        const m = document.querySelector(`#loja-cat-pills .loja-btu-btn[data-cat="${lojaCategoriaAtual}"]`);
+        if (m) m.classList.add('active');
+      }
+      document.querySelectorAll('#loja-btu-pills .loja-btu-btn').forEach(b => b.classList.toggle('active', b.dataset.btu === ''));
+      const inpBusca = document.getElementById('loja-busca');
+      if (inpBusca) inpBusca.value = '';
+      carregarCatalogoLoja(lojaCategoriaAtual);
+    }
+
+    function abrirLojaComBTUCalculado() {
+      const txt = document.getElementById('btu-resultado-ideal')?.textContent || '12000';
+      const num = parseInt(txt.replace(/\D/g, ''), 10) || 12000;
+      const btuAlvo = num >= 30000 ? '30000+' : String(num);
+      const sec = document.getElementById('loja');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (lojaCategoriaAtual !== 'inverter') {
+        selecionarCategoriaLoja('inverter');
+        setTimeout(() => selecionarBTULoja(btuAlvo), 650);
+      } else {
+        selecionarBTULoja(btuAlvo);
       }
     }
 

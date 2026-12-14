@@ -1,5 +1,10 @@
 // ==================== LOJA KLIMATEK — CATÁLOGO INVERTER AO VIVO (CACHE EDGE 15 MIN) ====================
-const POLOAR_BASE = 'https://www.poloar.com.br/api/catalog_system/pub/products/search/ar-condicionado/inverter';
+const POLOAR_CATEGORIAS = {
+  'inverter':    'https://www.poloar.com.br/api/catalog_system/pub/products/search/ar-condicionado/inverter',
+  'piso-teto':   'https://www.poloar.com.br/api/catalog_system/pub/products/search/ar-condicionado/piso-teto',
+  'cassete':     'https://www.poloar.com.br/api/catalog_system/pub/products/search/ar-condicionado/cassete',
+  'multi-split': 'https://www.poloar.com.br/api/catalog_system/pub/products/search/ar-condicionado/multi-split'
+};
 
 function extrairBTU(nome) {
   const s = String(nome || '').replace(/\./g, '');
@@ -57,13 +62,13 @@ function normalizarProdutoVTEX(p) {
   };
 }
 
-async function buscarCatalogoPoloAr() {
-  const ranges = [
-    [0, 49],
-    [50, 99]
-  ];
+async function buscarCatalogoPoloAr(categoria = 'inverter') {
+  const baseUrl = POLOAR_CATEGORIAS[categoria] || POLOAR_CATEGORIAS.inverter;
+  const ranges = categoria === 'inverter'
+    ? [[0, 49], [50, 99]]
+    : [[0, 49]];
   const reqs = ranges.map(([from, to]) =>
-    fetch(`${POLOAR_BASE}?_from=${from}&_to=${to}&O=OrderByPriceASC`, {
+    fetch(`${baseUrl}?_from=${from}&_to=${to}&O=OrderByPriceASC`, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
         'Accept': 'application/json'
@@ -89,7 +94,9 @@ async function buscarCatalogoPoloAr() {
 export async function handleLoja(request, env, url) {
   if (url.pathname === '/api/loja/produtos' && request.method === 'GET') {
     try {
-      const cacheKey = new Request('https://klimatek.com.br/__cache_loja_inverter_v1', { method: 'GET' });
+      const catReq = String(url.searchParams.get('categoria') || 'inverter').trim().toLowerCase();
+      const categoria = POLOAR_CATEGORIAS[catReq] ? catReq : 'inverter';
+      const cacheKey = new Request(`https://klimatek.com.br/__cache_loja_${categoria}_v2`, { method: 'GET' });
       const cache = caches.default;
       let catalogo = null;
 
@@ -104,8 +111,9 @@ export async function handleLoja(request, env, url) {
       } catch {}
 
       if (!catalogo) {
-        const produtos = await buscarCatalogoPoloAr();
+        const produtos = await buscarCatalogoPoloAr(categoria);
         catalogo = {
+          categoria,
           produtos,
           atualizadoEm: new Date().toISOString()
         };
