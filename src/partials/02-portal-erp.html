@@ -127,6 +127,11 @@
             onclick="abrirDiretoNuvem()">
             💾 Modo Local
           </button>
+          <button id="btn-link-loja-equipe" class="crm-action-btn portal-desktop-only"
+            style="min-width:112px;justify-content:center;background:linear-gradient(135deg,#0284c7,#0ea5e9);border-color:transparent;color:#ffffff;font-size:0.74rem;font-weight:800;white-space:nowrap;"
+            onclick="compartilharLinkLojaEquipe(this)" title="Copiar link especial da Loja KLIMATEK para enviar no WhatsApp">
+            🛒 Link da Loja
+          </button>
           <button id="btn-copiar-link-gerente" class="crm-action-btn portal-desktop-only"
             style="display:none;min-width:112px;justify-content:center;background:linear-gradient(135deg,#16a34a,#15803d);border-color:transparent;color:#ffffff;font-size:0.76rem;font-weight:800;white-space:nowrap;"
             onclick="copiarLinkSiteGerente(this)" title="Copiar link oficial KLIMATEK com card para WhatsApp">
@@ -323,6 +328,11 @@
             style="background:rgba(245,158,11,0.18);color:#fde68a;border-color:rgba(245,158,11,0.45);font-weight:800;"
             onclick="ativarNotificacoesPushUsuario();">
             🔔 Ativar Notificações Push
+          </button>
+          <button type="button" id="btn-mobile-link-loja" class="portal-drawer-foot-btn"
+            style="background:rgba(14,165,233,0.22);color:#bae6fd;border-color:rgba(56,189,248,0.45);font-weight:800;"
+            onclick="compartilharLinkLojaEquipe(this);">
+            🛒 Copiar Link da Loja
           </button>
           <button type="button" id="btn-mobile-copiar-link" class="portal-drawer-foot-btn"
             style="display:none;background:rgba(22,163,74,0.22);color:#bbf7d0;border-color:rgba(74,222,128,0.45);font-weight:800;"

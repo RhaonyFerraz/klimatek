@@ -1226,6 +1226,39 @@
       }
     }
 
+    function compartilharLinkLojaEquipe(btnEl) {
+      const texto =
+        '❄️ *Loja Oficial KLIMATEK — Ar-Condicionado Inverter*\n\n' +
+        'Confira nosso catálogo completo com modelos Split Inverter, Piso Teto, Cassete e Multi Split (com opção de instalação profissional e garantia digital QR Code):\n\n' +
+        '🛒 https://klimatek.com.br/?loja=1';
+      const confirmar = () => {
+        if (btnEl) {
+          const orig = btnEl.dataset.origText || btnEl.textContent.trim();
+          btnEl.dataset.origText = orig;
+          btnEl.textContent = '✅ Copiado!';
+          setTimeout(() => { btnEl.textContent = orig; }, 2000);
+        } else {
+          alert('✅ Link da Loja KLIMATEK copiado! Agora é só colar no WhatsApp.');
+        }
+      };
+      const copiarFallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = texto;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+        confirmar();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(confirmar).catch(copiarFallback);
+      } else {
+        copiarFallback();
+      }
+    }
+
     function copiarLinkSiteGerente(btnEl) {
       const texto = 'KLIMATEK — Instalação, Manutenção de Ar-Condicionado e Sistemas HVAC https://share.google/kO78zVQq44XgBDV4i';
       const confirmar = () => {
@@ -13862,6 +13895,15 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const portalCliP = urlParams.get('portal_cliente');
       const emailPre   = urlParams.get('email');
       const conviteEqP = urlParams.get('convite_equipe');
+      const lojaParam  = urlParams.get('loja');
+
+      // Link especial da Loja KLIMATEK (?loja=1): rola direto para a vitrine da Loja
+      if (lojaParam === '1') {
+        setTimeout(() => {
+          const secLoja = document.getElementById('loja');
+          if (secLoja) secLoja.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 300);
+      }
 
       // Convite único de equipe (Técnico ou Gerente criar a própria senha: ?convite_equipe=inv_...)
       if (conviteEqP) {

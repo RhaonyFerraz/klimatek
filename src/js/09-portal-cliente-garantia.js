@@ -2545,6 +2545,15 @@
       const portalCliP = urlParams.get('portal_cliente');
       const emailPre   = urlParams.get('email');
       const conviteEqP = urlParams.get('convite_equipe');
+      const lojaParam  = urlParams.get('loja');
+
+      // Link especial da Loja KLIMATEK (?loja=1): rola direto para a vitrine da Loja
+      if (lojaParam === '1') {
+        setTimeout(() => {
+          const secLoja = document.getElementById('loja');
+          if (secLoja) secLoja.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 300);
+      }
 
       // Convite único de equipe (Técnico ou Gerente criar a própria senha: ?convite_equipe=inv_...)
       if (conviteEqP) {
