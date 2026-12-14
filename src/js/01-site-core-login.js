@@ -906,7 +906,7 @@
     // Se voltar para uma âncora da página inicial (#hero, #servicos, etc.), limpa qualquer janela solta
     window.addEventListener('hashchange', function() {
       const h = (window.location.hash || '').toLowerCase();
-      const homeAnchors = ['', '#', '#hero', '#servicos', '#servico-hvac', '#calculadora', '#porque', '#certificacoes', '#contato'];
+      const homeAnchors = ['', '#', '#hero', '#servicos', '#servico-hvac', '#calculadora', '#loja', '#porque', '#certificacoes', '#contato'];
       if (homeAnchors.includes(h) && !document.body.classList.contains('pcli-app-mode')) {
         fecharTodosModais();
       }

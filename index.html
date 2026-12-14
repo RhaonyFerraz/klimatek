@@ -95,7 +95,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=113" />
+  <link rel="stylesheet" href="css/style.css?v=114" />
 </head>
 
 <body>
@@ -109,6 +109,7 @@
       <ul class="nav-links">
         <li><a href="#servicos">Serviços</a></li>
         <li><a href="#calculadora">Calculadora BTUs</a></li>
+        <li><a href="#loja" style="color:#38bdf8;font-weight:700;">🛒 Loja</a></li>
         <li><a href="#porque">Por Que Nós</a></li>
         <li><a href="#certificacoes">Selos</a></li>
         <li><a href="#contato">Contato</a></li>
@@ -136,6 +137,7 @@
   <div class="nav-mobile" id="nav-mobile">
     <a href="#servicos" class="nav-mobile-link">Serviços</a>
     <a href="#calculadora" class="nav-mobile-link">Calculadora de BTUs</a>
+    <a href="#loja" class="nav-mobile-link" style="color:#38bdf8;font-weight:700;">🛒 Loja Inverter</a>
     <a href="#porque" class="nav-mobile-link">Por Que Nós</a>
     <a href="#certificacoes" class="nav-mobile-link">Selos &amp; Compliance</a>
     <a href="#contato" class="nav-mobile-link">Contato</a>
@@ -687,6 +689,69 @@
             </a>
           </div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== LOJA KLIMATEK (CATÁLOGO INVERTER AO VIVO) ==================== -->
+  <section id="loja" class="loja-section">
+    <div class="container">
+      <div class="section-header text-center reveal">
+        <div class="section-label">🛒 Loja Oficial KLIMATEK</div>
+        <h2 class="section-title">Ar-Condicionado <span>Inverter</span></h2>
+        <p class="section-subtitle">
+          Catálogo atualizado em tempo real com os melhores equipamentos Inverter do mercado. Feche só o aparelho ou já com <strong>Instalação Profissional KLIMATEK</strong> e garantia digital QR Code.
+        </p>
+      </div>
+
+      <div class="loja-trust-strip">
+        <div class="loja-trust-pill">❄️ Tecnologia Inverter &amp; Gás R-32</div>
+        <div class="loja-trust-pill">💰 Preço Atualizado em Tempo Real</div>
+        <div class="loja-trust-pill">🔧 Opção c/ Instalação KLIMATEK</div>
+        <div class="loja-trust-pill">🛡️ Garantia Digital via QR Code</div>
+      </div>
+
+      <div class="loja-toolbar">
+        <div class="loja-btu-pills" id="loja-btu-pills">
+          <button type="button" class="loja-btu-btn active" data-btu="" onclick="selecionarBTULoja('', this)">Todos BTUs</button>
+          <button type="button" class="loja-btu-btn" data-btu="9000" onclick="selecionarBTULoja('9000', this)">9.000</button>
+          <button type="button" class="loja-btu-btn" data-btu="12000" onclick="selecionarBTULoja('12000', this)">12.000</button>
+          <button type="button" class="loja-btu-btn" data-btu="18000" onclick="selecionarBTULoja('18000', this)">18.000</button>
+          <button type="button" class="loja-btu-btn" data-btu="24000" onclick="selecionarBTULoja('24000', this)">24.000</button>
+          <button type="button" class="loja-btu-btn" data-btu="30000+" onclick="selecionarBTULoja('30000+', this)">30.000+</button>
+        </div>
+
+        <div class="loja-filters-row">
+          <input type="text" id="loja-busca" class="loja-input" placeholder="🔎 Buscar marca, modelo, Wi-Fi, R-32..." oninput="aplicarFiltrosLoja()" />
+          <select id="loja-marca" class="loja-select" onchange="aplicarFiltrosLoja()">
+            <option value="">Todas as Marcas</option>
+          </select>
+          <select id="loja-ciclo" class="loja-select" onchange="aplicarFiltrosLoja()">
+            <option value="">Todos os Ciclos</option>
+            <option value="Só Frio">❄️ Só Frio</option>
+            <option value="Quente/Frio">🔥❄️ Quente e Frio</option>
+          </select>
+          <select id="loja-ordem" class="loja-select" onchange="aplicarFiltrosLoja()">
+            <option value="price_asc">Menor Preço</option>
+            <option value="price_desc">Maior Preço</option>
+            <option value="name_asc">Nome (A–Z)</option>
+          </select>
+        </div>
+
+        <div class="loja-status-bar">
+          <span id="loja-contador">Carregando aparelhos Inverter...</span>
+          <button type="button" class="loja-limpar-btn" onclick="limparFiltrosLoja()">Limpar filtros</button>
+        </div>
+      </div>
+
+      <div id="loja-grid" class="loja-grid">
+        <div class="loja-loading-box">⏳ Carregando vitrine de ar-condicionado Inverter atualizada...</div>
+      </div>
+
+      <div id="loja-paginacao" style="text-align:center;margin-top:24px;display:none;">
+        <button type="button" id="btn-loja-mais" class="btn btn-primary" onclick="carregarMaisProdutosLoja()">
+          ➕ Ver Mais Aparelhos
+        </button>
       </div>
     </div>
   </section>
@@ -5146,7 +5211,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=113"></script>
+  <script src="js/app.js?v=114"></script>
 </body>
 
 </html>

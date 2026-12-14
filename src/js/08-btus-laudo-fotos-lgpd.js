@@ -1699,3 +1699,200 @@
         }
       }
     });
+
+    /* ============================================================
+       LOJA OFICIAL KLIMATEK — VITRINE INVERTER AO VIVO (/api/loja/produtos)
+    ============================================================ */
+    let lojaCatalogoCompleto = [];
+    let lojaFiltrados = [];
+    let lojaBTUAtual = '';
+    let lojaLimiteExibicao = 12;
+    let lojaCarregada = false;
+
+    async function carregarCatalogoLoja() {
+      const grid = document.getElementById('loja-grid');
+      const cont = document.getElementById('loja-contador');
+      if (!grid) return;
+      try {
+        const res = await fetch('/api/loja/produtos');
+        const data = await res.json();
+        if (!res.ok || !data.ok || !Array.isArray(data.produtos)) {
+          throw new Error(data.error || 'Catálogo indisponível');
+        }
+        lojaCatalogoCompleto = data.produtos;
+        lojaCarregada = true;
+
+        const selMarca = document.getElementById('loja-marca');
+        if (selMarca && Array.isArray(data.marcasDisponiveis)) {
+          selMarca.innerHTML = `<option value="">Todas as Marcas (${data.marcasDisponiveis.length})</option>` +
+            data.marcasDisponiveis.map(m => `<option value="${escHtml(m)}">${escHtml(m)}</option>`).join('');
+        }
+        aplicarFiltrosLoja();
+      } catch (err) {
+        if (cont) cont.textContent = 'Catálogo temporariamente indisponível';
+        grid.innerHTML = `
+          <div class="loja-loading-box">
+            ⚠️ Não foi possível carregar os aparelhos agora.
+            <div style="margin-top:12px;">
+              <button type="button" class="btn btn-primary" onclick="carregarCatalogoLoja()">🔄 Tentar Novamente</button>
+            </div>
+          </div>`;
+      }
+    }
+
+    function selecionarBTULoja(btuVal, btnEl) {
+      lojaBTUAtual = btuVal;
+      lojaLimiteExibicao = 12;
+      document.querySelectorAll('#loja-btu-pills .loja-btu-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      else {
+        const match = document.querySelector(`#loja-btu-pills .loja-btu-btn[data-btu="${btuVal}"]`);
+        if (match) match.classList.add('active');
+      }
+      aplicarFiltrosLoja();
+    }
+
+    function limparFiltrosLoja() {
+      lojaBTUAtual = '';
+      lojaLimiteExibicao = 12;
+      const b = document.getElementById('loja-busca');
+      const m = document.getElementById('loja-marca');
+      const c = document.getElementById('loja-ciclo');
+      const o = document.getElementById('loja-ordem');
+      if (b) b.value = '';
+      if (m) m.value = '';
+      if (c) c.value = '';
+      if (o) o.value = 'price_asc';
+      selecionarBTULoja('');
+    }
+
+    function aplicarFiltrosLoja() {
+      if (!lojaCarregada) return;
+      const q = (document.getElementById('loja-busca')?.value || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const marca = (document.getElementById('loja-marca')?.value || '').trim().toLowerCase();
+      const ciclo = (document.getElementById('loja-ciclo')?.value || '').trim().toLowerCase();
+      const ordem = document.getElementById('loja-ordem')?.value || 'price_asc';
+
+      lojaFiltrados = lojaCatalogoCompleto.filter(p => {
+        if (marca && p.marca.toLowerCase() !== marca) return false;
+        if (ciclo && p.ciclo.toLowerCase() !== ciclo) return false;
+        if (lojaBTUAtual) {
+          if (lojaBTUAtual === '30000+') {
+            if (p.btu < 30000) return false;
+          } else if (p.btu !== parseInt(lojaBTUAtual, 10)) {
+            return false;
+          }
+        }
+        if (q) {
+          const alvo = `${p.nome} ${p.marca} ${p.btu} ${p.ciclo} ${p.voltagem}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          if (!alvo.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (ordem === 'price_desc') lojaFiltrados.sort((a, b) => b.preco - a.preco);
+      else if (ordem === 'name_asc') lojaFiltrados.sort((a, b) => a.nome.localeCompare(b.nome));
+      else lojaFiltrados.sort((a, b) => a.preco - b.preco);
+
+      renderizarGridLoja();
+    }
+
+    function renderizarGridLoja() {
+      const grid = document.getElementById('loja-grid');
+      const cont = document.getElementById('loja-contador');
+      const pag  = document.getElementById('loja-paginacao');
+      const btnM = document.getElementById('btn-loja-mais');
+      if (!grid) return;
+
+      const total = lojaFiltrados.length;
+      const exibidos = lojaFiltrados.slice(0, lojaLimiteExibicao);
+      if (cont) {
+        cont.textContent = total === 0
+          ? 'Nenhum aparelho encontrado com esses filtros'
+          : `Mostrando ${exibidos.length} de ${total} aparelhos Inverter disponíveis`;
+      }
+
+      if (total === 0) {
+        grid.innerHTML = `
+          <div class="loja-loading-box">
+            ❄️ Nenhum aparelho encontrado para esse filtro.
+            <div style="margin-top:10px;"><button type="button" class="loja-limpar-btn" onclick="limparFiltrosLoja()">Ver todos os aparelhos Inverter</button></div>
+          </div>`;
+        if (pag) pag.style.display = 'none';
+        return;
+      }
+
+      grid.innerHTML = exibidos.map(p => {
+        const precoFmt = formatarMoedaBR(p.preco);
+        const parcFmt  = formatarMoedaBR(p.preco / 10);
+        const btuLabel = p.btu ? (p.btu.toLocaleString('pt-BR') + ' BTUs') : 'Inverter';
+        return `
+          <article class="loja-card">
+            <div class="loja-card-img-wrap">
+              <span class="loja-badge-marca">${escHtml(p.marca)}</span>
+              ${p.descontoPct >= 3 ? `<span class="loja-badge-desc">-${p.descontoPct}%</span>` : ''}
+              <img src="${escHtml(p.foto)}" alt="${escHtml(p.nome)}" loading="lazy" />
+            </div>
+            <div class="loja-card-body">
+              <div class="loja-tags">
+                <span class="loja-tag">❄️ ${escHtml(btuLabel)}</span>
+                <span class="loja-tag">${escHtml(p.ciclo)}</span>
+                <span class="loja-tag">${escHtml(p.voltagem)}</span>
+                ${p.wifi ? '<span class="loja-tag wifi">📶 Wi-Fi</span>' : ''}
+                ${p.gasR32 ? '<span class="loja-tag r32">🌿 R-32</span>' : ''}
+              </div>
+              <div class="loja-card-title" title="${escHtml(p.nome)}">${escHtml(p.nome)}</div>
+              <div class="loja-price-box">
+                ${p.precoLista > p.preco ? `<div class="loja-price-old">${formatarMoedaBR(p.precoLista)}</div>` : ''}
+                <div class="loja-price-main">${precoFmt}</div>
+                <div class="loja-price-parc">ou 10x de ${parcFmt}</div>
+              </div>
+              <div class="loja-card-actions">
+                <button type="button" class="loja-btn-wpp" onclick="pedirProdutoLojaWhatsApp('${escHtml(p.id)}', false)">
+                  💬 Comprar no WhatsApp
+                </button>
+                <button type="button" class="loja-btn-inst" onclick="pedirProdutoLojaWhatsApp('${escHtml(p.id)}', true)">
+                  🔧 Quero c/ Instalação KLIMATEK
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      if (pag && btnM) {
+        if (exibidos.length < total) {
+          pag.style.display = 'block';
+          btnM.textContent = `➕ Ver Mais Aparelhos (${total - exibidos.length} restantes)`;
+        } else {
+          pag.style.display = 'none';
+        }
+      }
+    }
+
+    function carregarMaisProdutosLoja() {
+      lojaLimiteExibicao += 12;
+      renderizarGridLoja();
+    }
+
+    function pedirProdutoLojaWhatsApp(prodId, comInstalacao) {
+      const p = lojaCatalogoCompleto.find(x => x.id === prodId);
+      if (!p) return;
+      const precoFmt = formatarMoedaBR(p.preco);
+      const tipoPedido = comInstalacao
+        ? '🔧 *Quero o aparelho + Instalação Profissional KLIMATEK*'
+        : '📦 *Quero comprar o aparelho*';
+      const msg =
+        `Olá KLIMATEK! Vim pela *Loja Oficial no site* e tenho interesse neste equipamento:\n\n` +
+        `❄️ *${p.nome}*\n` +
+        `• Marca: ${p.marca} | ${p.btu ? p.btu.toLocaleString('pt-BR') + ' BTUs' : 'Inverter'} | ${p.ciclo} | ${p.voltagem}\n` +
+        `• Valor exibido na loja: *${precoFmt}*\n` +
+        `• Modalidade: ${tipoPedido}\n\n` +
+        `Pode me passar as condições de pagamento e prazo?`;
+      window.open(`https://wa.me/5511998695746?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    }
+
+    // Carrega o catálogo da Loja automaticamente assim que a página iniciar
+    window.addEventListener('DOMContentLoaded', () => {
+      carregarCatalogoLoja();
+    });

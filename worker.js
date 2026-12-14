@@ -2,6 +2,7 @@ import { handleMercadoPago } from './api/mercadopago.js';
 import { handleVps } from './api/vps.js';
 import { handleIA } from './api/ia.js';
 import { handleCloud } from './api/cloud.js';
+import { handleLoja } from './api/loja.js';
 
 export default {
   async fetch(request, env) {
@@ -47,6 +48,11 @@ export default {
     if (url.pathname.startsWith('/api/cloud/')) {
       const cloudRes = await handleCloud(request, env, url);
       if (cloudRes) return cloudRes;
+    }
+
+    if (url.pathname.startsWith('/api/loja/')) {
+      const lojaRes = await handleLoja(request, env, url);
+      if (lojaRes) return lojaRes;
     }
 
     // Serve static assets for all other routes
