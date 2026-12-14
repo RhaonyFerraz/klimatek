@@ -11127,13 +11127,20 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     let lojaBTUAtual = '';
     let lojaLimiteExibicao = 12;
     let lojaCarregada = false;
+    let lojaComparadorIds = [];
+
+    function gerarSkeletonsLoja(qtd = 8) {
+      return Array.from({ length: qtd }, () =>
+        `<div class="loja-skel-card"><div class="loja-skel-img"></div><div class="loja-skel-line w60"></div><div class="loja-skel-line w90"></div><div class="loja-skel-line w45"></div><div class="loja-skel-btn"></div></div>`
+      ).join('');
+    }
 
     async function carregarCatalogoLoja(categoria = lojaCategoriaAtual) {
       const grid = document.getElementById('loja-grid');
       const cont = document.getElementById('loja-contador');
       if (!grid) return;
       lojaCategoriaAtual = categoria || 'inverter';
-      grid.innerHTML = '<div class="loja-loading-box">⏳ Carregando equipamentos atualizados...</div>';
+      grid.innerHTML = gerarSkeletonsLoja(8);
       try {
         const res = await fetch('/api/loja/produtos?categoria=' + encodeURIComponent(lojaCategoriaAtual));
         const data = await res.json();
@@ -11277,22 +11284,26 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         const precoFmt = formatarMoedaBR(p.preco);
         const parcFmt  = formatarMoedaBR(p.preco / 10);
         const btuLabel = p.btu ? (p.btu.toLocaleString('pt-BR') + ' BTUs') : 'Inverter';
+        const cmpAtivo = lojaComparadorIds.includes(p.id);
         return `
           <article class="loja-card">
-            <div class="loja-card-img-wrap">
+            <div class="loja-card-img-wrap" onclick="abrirQuickViewLoja('${escHtml(p.id)}')" title="Clique para ver detalhes completos">
               <span class="loja-badge-marca">${escHtml(p.marca)}</span>
               ${p.descontoPct >= 3 ? `<span class="loja-badge-desc">-${p.descontoPct}%</span>` : ''}
               <img src="${escHtml(p.foto)}" alt="${escHtml(p.nome)}" loading="lazy" />
+              <button type="button" class="loja-cmp-toggle ${cmpAtivo ? 'active' : ''}" onclick="event.stopPropagation(); alternarCompararLoja('${escHtml(p.id)}')">
+                ${cmpAtivo ? '✓ Comparando' : '+ Comparar'}
+              </button>
             </div>
             <div class="loja-card-body">
               <div class="loja-tags">
-                <span class="loja-tag">❄️ ${escHtml(btuLabel)}</span>
+                <span class="loja-tag">${escHtml(btuLabel)}</span>
                 <span class="loja-tag">${escHtml(p.ciclo)}</span>
                 <span class="loja-tag">${escHtml(p.voltagem)}</span>
-                ${p.wifi ? '<span class="loja-tag wifi">📶 Wi-Fi</span>' : ''}
-                ${p.gasR32 ? '<span class="loja-tag r32">🌿 R-32</span>' : ''}
+                ${p.wifi ? '<span class="loja-tag wifi">Wi-Fi</span>' : ''}
+                ${p.gasR32 ? '<span class="loja-tag r32">R-32</span>' : ''}
               </div>
-              <div class="loja-card-title" title="${escHtml(p.nome)}">${escHtml(p.nome)}</div>
+              <div class="loja-card-title" onclick="abrirQuickViewLoja('${escHtml(p.id)}')" title="${escHtml(p.nome)}">${escHtml(p.nome)}</div>
               <div class="loja-price-box">
                 ${p.precoLista > p.preco ? `<div class="loja-price-old">${formatarMoedaBR(p.precoLista)}</div>` : ''}
                 <div class="loja-price-main">${precoFmt}</div>
@@ -11300,10 +11311,10 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
               </div>
               <div class="loja-card-actions">
                 <button type="button" class="loja-btn-wpp" onclick="pedirProdutoLojaWhatsApp('${escHtml(p.id)}', false)">
-                  💬 Comprar no WhatsApp
+                  Comprar no WhatsApp
                 </button>
                 <button type="button" class="loja-btn-inst" onclick="pedirProdutoLojaWhatsApp('${escHtml(p.id)}', true)">
-                  🔧 Quero c/ Instalação KLIMATEK
+                  Quero c/ Instalação KLIMATEK
                 </button>
               </div>
             </div>
@@ -11324,6 +11335,148 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     function carregarMaisProdutosLoja() {
       lojaLimiteExibicao += 12;
       renderizarGridLoja();
+    }
+
+    function abrirQuickViewLoja(prodId) {
+      const p = lojaCatalogoCompleto.find(x => x.id === prodId);
+      const body = document.getElementById('loja-qv-body');
+      if (!p || !body) return;
+      const precoFmt = formatarMoedaBR(p.preco);
+      const parcFmt  = formatarMoedaBR(p.preco / 10);
+      body.innerHTML = `
+        <div class="loja-qv-grid">
+          <div class="loja-qv-imgbox">
+            <img src="${escHtml(p.foto)}" alt="${escHtml(p.nome)}" />
+          </div>
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <span class="loja-badge-marca" style="position:static;">${escHtml(p.marca)}</span>
+              ${p.descontoPct >= 3 ? `<span class="loja-badge-desc" style="position:static;">-${p.descontoPct}% OFF</span>` : ''}
+            </div>
+            <h3 style="font-size:1.08rem;font-weight:800;color:#0b1324;line-height:1.35;margin:0 0 10px;">${escHtml(p.nome)}</h3>
+            <div class="loja-qv-specs">
+              <div class="loja-qv-spec">Capacidade<strong>${p.btu ? p.btu.toLocaleString('pt-BR') + ' BTUs' : 'Inverter'}</strong></div>
+              <div class="loja-qv-spec">Ciclo<strong>${escHtml(p.ciclo)}</strong></div>
+              <div class="loja-qv-spec">Voltagem<strong>${escHtml(p.voltagem)}</strong></div>
+              <div class="loja-qv-spec">Recursos<strong>${[p.wifi ? 'Wi-Fi' : '', p.gasR32 ? 'Gás R-32' : '', 'Inverter'].filter(Boolean).join(' • ')}</strong></div>
+            </div>
+            <div style="margin:12px 0 14px;">
+              ${p.precoLista > p.preco ? `<div class="loja-price-old">${formatarMoedaBR(p.precoLista)}</div>` : ''}
+              <div class="loja-price-main" style="font-size:1.55rem;">${precoFmt}</div>
+              <div class="loja-price-parc">ou 10x de ${parcFmt} • Preço atualizado em tempo real</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <button type="button" class="loja-btn-wpp" style="padding:11px 14px;font-size:0.84rem;" onclick="pedirProdutoLojaWhatsApp('${escHtml(p.id)}', false)">
+                Comprar no WhatsApp
+              </button>
+              <button type="button" class="loja-btn-inst" style="padding:10px 14px;font-size:0.82rem;" onclick="pedirProdutoLojaWhatsApp('${escHtml(p.id)}', true)">
+                Quero c/ Instalação Profissional KLIMATEK
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      abrirModal('modal-loja-quickview');
+    }
+
+    function alternarCompararLoja(prodId) {
+      const idx = lojaComparadorIds.indexOf(prodId);
+      if (idx >= 0) {
+        lojaComparadorIds.splice(idx, 1);
+      } else {
+        if (lojaComparadorIds.length >= 3) {
+          alert('Você pode comparar até 3 aparelhos lado a lado. Remova um para adicionar outro.');
+          return;
+        }
+        lojaComparadorIds.push(prodId);
+      }
+      atualizarBarraComparadorLoja();
+      renderizarGridLoja();
+    }
+
+    function limparComparadorLoja() {
+      lojaComparadorIds = [];
+      atualizarBarraComparadorLoja();
+      renderizarGridLoja();
+    }
+
+    function atualizarBarraComparadorLoja() {
+      const bar = document.getElementById('loja-comparador-bar');
+      const thumbs = document.getElementById('loja-cmp-thumbs');
+      const cnt = document.getElementById('loja-cmp-count');
+      if (!bar || !thumbs) return;
+      const itens = lojaComparadorIds.map(id => lojaCatalogoCompleto.find(p => p.id === id)).filter(Boolean);
+      if (cnt) cnt.textContent = itens.length;
+      if (itens.length === 0) {
+        bar.classList.remove('show');
+        thumbs.innerHTML = '';
+        return;
+      }
+      thumbs.innerHTML = itens.map(p => `
+        <div class="loja-cmp-chip">
+          <img src="${escHtml(p.foto)}" alt="${escHtml(p.marca)}" />
+          <span>${escHtml(p.marca)} ${p.btu ? (p.btu / 1000) + 'k' : ''}</span>
+          <button type="button" onclick="alternarCompararLoja('${escHtml(p.id)}')" aria-label="Remover">✕</button>
+        </div>
+      `).join('');
+      bar.classList.add('show');
+    }
+
+    function abrirModalComparadorLoja() {
+      const itens = lojaComparadorIds.map(id => lojaCatalogoCompleto.find(p => p.id === id)).filter(Boolean);
+      if (itens.length < 2) {
+        alert('Selecione pelo menos 2 aparelhos para comparar lado a lado.');
+        return;
+      }
+      const menorPreco = Math.min(...itens.map(p => p.preco));
+      const wrap = document.getElementById('loja-cmp-table-wrap');
+      if (!wrap) return;
+      wrap.innerHTML = `
+        <table class="loja-cmp-table">
+          <thead>
+            <tr>
+              <th>Modelo</th>
+              ${itens.map(p => `
+                <th>
+                  <img src="${escHtml(p.foto)}" alt="${escHtml(p.nome)}" style="height:86px;object-fit:contain;margin:0 auto 8px;display:block;" />
+                  <div style="font-size:0.76rem;color:#0b1324;font-weight:800;line-height:1.3;">${escHtml(p.nome)}</div>
+                </th>
+              `).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Marca</td>${itens.map(p => `<td><strong>${escHtml(p.marca)}</strong></td>`).join('')}</tr>
+            <tr><td>Capacidade</td>${itens.map(p => `<td>${p.btu ? p.btu.toLocaleString('pt-BR') + ' BTUs' : 'Inverter'}</td>`).join('')}</tr>
+            <tr><td>Ciclo</td>${itens.map(p => `<td>${escHtml(p.ciclo)}</td>`).join('')}</tr>
+            <tr><td>Voltagem</td>${itens.map(p => `<td>${escHtml(p.voltagem)}</td>`).join('')}</tr>
+            <tr><td>Wi-Fi Integrado</td>${itens.map(p => `<td>${p.wifi ? '<span style="color:#15803d;font-weight:800;">✓ Sim</span>' : '—'}</td>`).join('')}</tr>
+            <tr><td>Gás Ecológico R-32</td>${itens.map(p => `<td>${p.gasR32 ? '<span style="color:#15803d;font-weight:800;">✓ Sim</span>' : '—'}</td>`).join('')}</tr>
+            <tr>
+              <td>Preço Atual</td>
+              ${itens.map(p => `
+                <td>
+                  <div style="font-family:var(--font-heading);font-size:1.08rem;font-weight:900;color:${p.preco === menorPreco ? '#15803d' : '#0369a1'};">
+                    ${formatarMoedaBR(p.preco)}
+                  </div>
+                  ${p.preco === menorPreco ? '<div style="font-size:0.66rem;font-weight:800;color:#15803d;">MELHOR PREÇO</div>' : ''}
+                </td>
+              `).join('')}
+            </tr>
+            <tr>
+              <td>Fechar Pedido</td>
+              ${itens.map(p => `
+                <td>
+                  <div style="display:flex;flex-direction:column;gap:5px;">
+                    <button type="button" class="loja-btn-wpp" style="padding:7px 8px;font-size:0.72rem;" onclick="pedirProdutoLojaWhatsApp('${escHtml(p.id)}', false)">Comprar</button>
+                    <button type="button" class="loja-btn-inst" style="padding:6px 8px;font-size:0.7rem;" onclick="pedirProdutoLojaWhatsApp('${escHtml(p.id)}', true)">c/ Instalação</button>
+                  </div>
+                </td>
+              `).join('')}
+            </tr>
+          </tbody>
+        </table>
+      `;
+      abrirModal('modal-loja-comparar');
     }
 
     function pedirProdutoLojaWhatsApp(prodId, comInstalacao) {

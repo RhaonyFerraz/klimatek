@@ -7,7 +7,12 @@
       <ul class="nav-links">
         <li><a href="#servicos">Serviços</a></li>
         <li><a href="#calculadora">Calculadora BTUs</a></li>
-        <li><a href="#loja" style="color:#38bdf8;font-weight:700;">🛒 Loja</a></li>
+        <li><a href="#loja" style="color:#38bdf8;font-weight:600;"><svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg> Loja</a></li>
         <li><a href="#porque">Por Que Nós</a></li>
         <li><a href="#certificacoes">Selos</a></li>
         <li><a href="#contato">Contato</a></li>
@@ -35,7 +40,12 @@
   <div class="nav-mobile" id="nav-mobile">
     <a href="#servicos" class="nav-mobile-link">Serviços</a>
     <a href="#calculadora" class="nav-mobile-link">Calculadora de BTUs</a>
-    <a href="#loja" class="nav-mobile-link" style="color:#38bdf8;font-weight:700;">🛒 Loja Inverter</a>
+    <a href="#loja" class="nav-mobile-link" style="color:#38bdf8;font-weight:600;"><svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+        <line x1="3" y1="6" x2="21" y2="6" />
+        <path d="M16 10a4 4 0 0 1-8 0" />
+      </svg> Loja Inverter</a>
     <a href="#porque" class="nav-mobile-link">Por Que Nós</a>
     <a href="#certificacoes" class="nav-mobile-link">Selos &amp; Compliance</a>
     <a href="#contato" class="nav-mobile-link">Contato</a>
@@ -658,16 +668,50 @@
       </div>
 
       <div id="loja-grid" class="loja-grid">
-        <div class="loja-loading-box">⏳ Carregando vitrine de ar-condicionado Inverter atualizada...</div>
+        <div class="loja-skel-card"><div class="loja-skel-img"></div><div class="loja-skel-line w60"></div><div class="loja-skel-line w90"></div><div class="loja-skel-line w45"></div><div class="loja-skel-btn"></div></div>
+        <div class="loja-skel-card"><div class="loja-skel-img"></div><div class="loja-skel-line w60"></div><div class="loja-skel-line w90"></div><div class="loja-skel-line w45"></div><div class="loja-skel-btn"></div></div>
+        <div class="loja-skel-card"><div class="loja-skel-img"></div><div class="loja-skel-line w60"></div><div class="loja-skel-line w90"></div><div class="loja-skel-line w45"></div><div class="loja-skel-btn"></div></div>
+        <div class="loja-skel-card"><div class="loja-skel-img"></div><div class="loja-skel-line w60"></div><div class="loja-skel-line w90"></div><div class="loja-skel-line w45"></div><div class="loja-skel-btn"></div></div>
       </div>
 
       <div id="loja-paginacao" style="text-align:center;margin-top:24px;display:none;">
         <button type="button" id="btn-loja-mais" class="btn btn-primary" onclick="carregarMaisProdutosLoja()">
-          ➕ Ver Mais Aparelhos
+          Ver Mais Aparelhos
         </button>
       </div>
     </div>
   </section>
+
+  <!-- BARRA FLUTUANTE COMPARADOR DA LOJA (ESTILO APPLE STORE) -->
+  <div id="loja-comparador-bar" class="loja-cmp-bar" aria-live="polite">
+    <div class="loja-cmp-bar-inner">
+      <div class="loja-cmp-thumbs" id="loja-cmp-thumbs"></div>
+      <div class="loja-cmp-actions">
+        <button type="button" class="loja-cmp-btn-go" id="btn-loja-cmp-abrir" onclick="abrirModalComparadorLoja()">
+          Comparar (<span id="loja-cmp-count">0</span>/3)
+        </button>
+        <button type="button" class="loja-cmp-btn-clear" onclick="limparComparadorLoja()">Limpar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL QUICK-VIEW DO PRODUTO (ESTILO APPLE) -->
+  <div class="modal-overlay" id="modal-loja-quickview" role="dialog" aria-modal="true">
+    <div class="modal-box loja-qv-box">
+      <button class="modal-close" onclick="fecharModal('modal-loja-quickview')" aria-label="Fechar">✕</button>
+      <div id="loja-qv-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL COMPARADOR LADO A LADO (ATÉ 3 APARELHOS) -->
+  <div class="modal-overlay" id="modal-loja-comparar" role="dialog" aria-modal="true">
+    <div class="modal-box loja-cmp-modal-box">
+      <button class="modal-close" onclick="fecharModal('modal-loja-comparar')" aria-label="Fechar">✕</button>
+      <div class="modal-tag" style="margin-bottom:6px;">Comparador Técnico KLIMATEK</div>
+      <h3 style="font-family:var(--font-heading);font-size:1.22rem;color:#0b1324;margin:0 0 14px;">Comparação Lado a Lado</h3>
+      <div id="loja-cmp-table-wrap" class="loja-cmp-table-wrap"></div>
+    </div>
+  </div>
 
   <!-- ==================== WHY CHOOSE US ==================== -->
   <section id="porque" class="why">

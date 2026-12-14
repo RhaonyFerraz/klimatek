@@ -113,34 +113,39 @@
           <div class="tech-name-badge portal-desktop-only" id="tech-badge">👷 Técnico</div>
         </div>
         <div class="portal-header-actions-wrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button id="btn-instalar-pwa" class="crm-action-btn"
-            style="display:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-color:transparent;font-size:0.76rem;box-shadow:0 4px 12px rgba(37,99,235,0.25);white-space:nowrap;"
+          <button id="btn-instalar-pwa" class="crm-action-btn kt-ent-topbtn"
+            style="display:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(37,99,235,0.28);white-space:nowrap;"
             onclick="instalarAppPWA()">
-            📲 <span class="pwa-btn-txt-full">Instalar App</span><span class="pwa-btn-txt-short">App</span>
+            <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            <span class="pwa-btn-txt-full">Instalar App</span><span class="pwa-btn-txt-short">App</span>
           </button>
-          <button id="btn-ativar-push-desktop" class="crm-action-btn portal-desktop-only"
-            style="background:#fffbeb;border-color:#f59e0b;color:#92400e;font-size:0.76rem;font-weight:800;white-space:nowrap;"
+          <button id="btn-ativar-push-desktop" class="crm-action-btn portal-desktop-only kt-ent-topbtn"
+            style="background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.42);color:#fde68a;font-weight:700;white-space:nowrap;"
             onclick="ativarNotificacoesPushUsuario()" title="Ativar ou testar notificações push neste aparelho">
-            🔔 Ativar Notificações
+            <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            Notificações
           </button>
           <button id="btn-status-nuvem" class="cloud-pill" title="Status do Banco de Dados na Nuvem"
             onclick="abrirDiretoNuvem()">
-            💾 Modo Local
+            Modo Local
           </button>
-          <button id="btn-link-loja-equipe" class="crm-action-btn portal-desktop-only"
-            style="min-width:112px;justify-content:center;background:linear-gradient(135deg,#0284c7,#0ea5e9);border-color:transparent;color:#ffffff;font-size:0.74rem;font-weight:800;white-space:nowrap;"
+          <button id="btn-link-loja-equipe" class="crm-action-btn portal-desktop-only kt-ent-topbtn"
+            style="min-width:112px;justify-content:center;background:rgba(14,165,233,0.16);border-color:rgba(56,189,248,0.4);color:#bae6fd;font-weight:700;white-space:nowrap;"
             onclick="compartilharLinkLojaEquipe(this)" title="Copiar link especial da Loja KLIMATEK para enviar no WhatsApp">
-            🛒 Link da Loja
+            <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            Link da Loja
           </button>
-          <button id="btn-copiar-link-gerente" class="crm-action-btn portal-desktop-only"
-            style="display:none;min-width:112px;justify-content:center;background:linear-gradient(135deg,#16a34a,#15803d);border-color:transparent;color:#ffffff;font-size:0.76rem;font-weight:800;white-space:nowrap;"
+          <button id="btn-copiar-link-gerente" class="crm-action-btn portal-desktop-only kt-ent-topbtn"
+            style="display:none;min-width:112px;justify-content:center;background:rgba(34,197,94,0.16);border-color:rgba(74,222,128,0.42);color:#bbf7d0;font-weight:700;white-space:nowrap;"
             onclick="copiarLinkSiteGerente(this)" title="Copiar link oficial KLIMATEK com card para WhatsApp">
-            🔗 Copiar Link
+            <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            Copiar Link
           </button>
-          <button id="btn-atalho-backup" class="crm-action-btn portal-desktop-only"
-            style="display:none;background:#f0f9ff;border-color:#7dd3fc;color:#0369a1;font-size:0.78rem;"
+          <button id="btn-atalho-backup" class="crm-action-btn portal-desktop-only kt-ent-topbtn"
+            style="display:none;background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.18);color:#e2e8f0;font-weight:700;"
             onclick="abrirDiretoBackupExcel()">
-            📊 Excel & Backup
+            <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Backup
           </button>
           <button class="btn-logout" onclick="fazerLogout()">Sair ↩</button>
         </div>
