@@ -2547,9 +2547,12 @@
       const conviteEqP = urlParams.get('convite_equipe');
       const lojaParam  = urlParams.get('loja');
 
-      // Link especial da Loja KLIMATEK (/loja ou ?loja=1): rola direto para a vitrine da Loja
-      const ehRotaLoja = window.location.pathname === '/loja' || window.location.pathname === '/loja/' || lojaParam === '1';
+      // Link especial da Loja KLIMATEK (/loja ou ?loja=1): rola direto para a vitrine SOMENTE na primeira abertura (nunca no F5/reload!)
+      const navEntryLoja = (performance && performance.getEntriesByType) ? performance.getEntriesByType('navigation')[0] : null;
+      const ehReloadLoja = navEntryLoja && navEntryLoja.type === 'reload';
+      const ehRotaLoja = !ehReloadLoja && (window.location.pathname === '/loja' || window.location.pathname === '/loja/' || lojaParam === '1');
       if (ehRotaLoja) {
+        try { window.history.replaceState({}, document.title, '/'); } catch (e) {}
         setTimeout(() => {
           const secLoja = document.getElementById('loja');
           if (secLoja) secLoja.scrollIntoView({ behavior: 'smooth', block: 'start' });

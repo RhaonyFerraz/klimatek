@@ -2,16 +2,23 @@
     (function () {
       try {
         if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-        const ehRotaLoja = window.location.pathname === '/loja' || window.location.pathname === '/loja/' || new URLSearchParams(window.location.search).get('loja') === '1';
+        const navEntry = (performance && performance.getEntriesByType) ? performance.getEntriesByType('navigation')[0] : null;
+        const ehReload = navEntry && navEntry.type === 'reload';
+        const ehRotaLoja = !ehReload && (window.location.pathname === '/loja' || window.location.pathname === '/loja/' || new URLSearchParams(window.location.search).get('loja') === '1');
         if (!ehRotaLoja) {
-          if (window.location.hash) {
-            history.replaceState(null, document.title, window.location.pathname + window.location.search);
+          if (window.location.hash || (ehReload && (window.location.pathname === '/loja' || window.location.pathname === '/loja/'))) {
+            history.replaceState(null, document.title, '/');
           }
           window.scrollTo(0, 0);
           window.addEventListener('load', () => {
+            window.scrollTo(0, 0);
             requestAnimationFrame(() => window.scrollTo(0, 0));
+            setTimeout(() => window.scrollTo(0, 0), 80);
           });
         }
+        window.addEventListener('beforeunload', () => {
+          try { window.scrollTo(0, 0); } catch (e) {}
+        });
       } catch (e) {}
     })();
 
