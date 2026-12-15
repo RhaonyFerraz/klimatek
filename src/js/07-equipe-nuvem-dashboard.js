@@ -188,7 +188,11 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok || !data.link) {
-          alert('❌ Não foi possível gerar o link: ' + (data.error || 'verifique sua sessão e tente novamente.'));
+          if (res.status === 401 || res.status === 403) {
+            alert('🔒 Sua sessão de segurança expirou neste aparelho.\n\nToque em "Sair" e faça login novamente (agora a sessão dura 7 dias!) para gerar o Link de Senha.');
+          } else {
+            alert('❌ Não foi possível gerar o link: ' + (data.error || 'verifique sua conexão e tente novamente.'));
+          }
           return;
         }
         const papelTxt = data.cargo === 'gerente' ? 'Gerente' : 'Técnico';
@@ -200,33 +204,59 @@
           `${data.link}\n\n` +
           `Por segurança, somente você terá acesso à sua senha.`;
 
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(msgWpp);
-          }
-        } catch (e) {}
-
         if (typeof registrarAuditoria === 'function') {
           registrarAuditoria('CONVITE_SENHA_GERADO', `Link único (24h) gerado para ${data.nome} (${data.usuario} • ${papelTxt})`);
         }
 
-        const enviarWpp = confirm(
-          `✅ Link de criação de senha gerado e COPIADO para ${data.nome} (${papelTxt})!\n\n` +
-          `🔗 ${data.link}\n\n` +
-          `⏱️ Validade: 24 horas (uso único — ninguém além da pessoa verá a senha).\n\n` +
-          `Deseja abrir o WhatsApp agora para enviar a mensagem pronta?`
-        );
-        if (enviarWpp) {
-          const telDig = String(data.telefone || '').replace(/\D/g, '');
-          const urlWpp = telDig.length >= 10
-            ? `https://wa.me/${telDig.startsWith('55') ? telDig : '55' + telDig}?text=${encodeURIComponent(msgWpp)}`
-            : `https://wa.me/?text=${encodeURIComponent(msgWpp)}`;
-          window.open(urlWpp, '_blank', 'noopener');
-        }
+        const telDig = String(data.telefone || '').replace(/\D/g, '');
+        const urlWpp = telDig.length >= 10
+          ? `https://wa.me/${telDig.startsWith('55') ? telDig : '55' + telDig}?text=${encodeURIComponent(msgWpp)}`
+          : `https://wa.me/?text=${encodeURIComponent(msgWpp)}`;
+
+        const titEl = document.getElementById('conv-pronto-titulo');
+        const subEl = document.getElementById('conv-pronto-sub');
+        const inpLink = document.getElementById('conv-pronto-link-inp');
+        const rawMsg = document.getElementById('conv-pronto-msg-raw');
+        const btnWpp = document.getElementById('conv-pronto-btn-wpp');
+        if (titEl) titEl.textContent = `Link de Senha — ${data.nome} (${papelTxt})`;
+        if (subEl) subEl.textContent = `Login: ${data.usuario} • Validade de 24h (uso único). Toque abaixo para enviar no WhatsApp ou copiar:`;
+        if (inpLink) inpLink.value = data.link;
+        if (rawMsg) rawMsg.value = msgWpp;
+        if (btnWpp) btnWpp.href = urlWpp;
+        abrirModal('modal-link-convite-pronto');
       } catch (err) {
         alert('❌ Erro de conexão ao gerar link de convite.');
       } finally {
         if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
+      }
+    }
+
+    function copiarMensagemConviteModal(btnEl) {
+      const texto = document.getElementById('conv-pronto-msg-raw')?.value || document.getElementById('conv-pronto-link-inp')?.value || '';
+      if (!texto) return;
+      const confirmar = () => {
+        if (btnEl) {
+          const orig = btnEl.dataset.origText || btnEl.textContent.trim();
+          btnEl.dataset.origText = orig;
+          btnEl.textContent = '✅ Mensagem + Link Copiados!';
+          setTimeout(() => { btnEl.textContent = orig; }, 2200);
+        }
+      };
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = texto;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+        confirmar();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(confirmar).catch(fallback);
+      } else {
+        fallback();
       }
     }
 

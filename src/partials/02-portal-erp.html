@@ -93,6 +93,37 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL LINK DE CONVITE PRONTO (100% COMPATÍVEL COM CELULAR) ==================== -->
+  <div class="modal-overlay" id="modal-link-convite-pronto" role="dialog" aria-modal="true" style="z-index:10060;">
+    <div class="modal-box" style="max-width:460px;">
+      <button class="modal-close" onclick="fecharModal('modal-link-convite-pronto')" aria-label="Fechar">✕</button>
+      <div class="modal-tag" style="background:#dcfce7;border-color:#16a34a;color:#15803d;">✅ Link Único Gerado (24h)</div>
+      <h2 class="modal-title" id="conv-pronto-titulo" style="font-size:1.15rem;margin-top:6px;">Link de Senha Pronto</h2>
+      <p class="modal-subtitle" id="conv-pronto-sub" style="margin-bottom:12px;">
+        Envie este link pelo WhatsApp. A pessoa criará a própria senha pessoal com segurança (uso único).
+      </p>
+      <div class="login-field">
+        <label for="conv-pronto-link-inp">Link Exclusivo de Acesso</label>
+        <input type="text" id="conv-pronto-link-inp" readonly onclick="this.select()" style="font-size:0.78rem;background:#f8fafc;color:#0369a1;font-weight:700;" />
+      </div>
+      <textarea id="conv-pronto-msg-raw" style="display:none;"></textarea>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+        <a id="conv-pronto-btn-wpp" href="#" target="_blank" rel="noopener" class="btn-login"
+          style="text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,#25d366,#16a34a);">
+          💬 Enviar no WhatsApp Agora
+        </a>
+        <button type="button" id="conv-pronto-btn-copiar" class="btn-login"
+          style="background:linear-gradient(135deg,#0284c7,#2563eb);"
+          onclick="copiarMensagemConviteModal(this)">
+          📋 Copiar Mensagem + Link
+        </button>
+        <button type="button" class="btn-limpar" style="width:100%;text-align:center;" onclick="fecharModal('modal-link-convite-pronto')">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL PORTAL TÉCNICO & GESTÃO DE O.S. ==================== -->
   <div class="modal-overlay" id="modal-portal" role="dialog" aria-modal="true" aria-labelledby="portal-title">
     <div class="modal-box wide">

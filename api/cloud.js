@@ -5,7 +5,7 @@
 
 const FIREBASE_DEFAULT_URL = 'https://klimatek-pro-default-rtdb.firebaseio.com';
 const LEGACY_AUTH_SALT = 'KLIMATEK-PRO-2026::';
-const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 horas
+const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias (alinhado com sessão PWA mobile)
 
 function bytesToHex(bytes) {
   return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
