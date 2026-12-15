@@ -1,3 +1,20 @@
+    /* ============ SEMPRE VOLTAR AO TOPO AO ATUALIZAR O SITE ============ */
+    (function () {
+      try {
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        const ehRotaLoja = window.location.pathname === '/loja' || window.location.pathname === '/loja/' || new URLSearchParams(window.location.search).get('loja') === '1';
+        if (!ehRotaLoja) {
+          if (window.location.hash) {
+            history.replaceState(null, document.title, window.location.pathname + window.location.search);
+          }
+          window.scrollTo(0, 0);
+          window.addEventListener('load', () => {
+            requestAnimationFrame(() => window.scrollTo(0, 0));
+          });
+        }
+      } catch (e) {}
+    })();
+
     /* ============ PARTICLE / SNOW CANVAS ============ */
     (function () {
       const canvas = document.getElementById('hero-canvas');
