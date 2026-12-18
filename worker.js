@@ -145,13 +145,13 @@ export default {
       });
     }
 
-    // Link especial da Loja (/loja ou /?loja=1): entrega Open Graph exclusivo da Loja KLIMATEK p/ WhatsApp, Instagram e Facebook
+    // Link especial da Loja (/loja ou /?loja=1): entrega Open Graph exclusivo da Loja AMPLIX p/ WhatsApp, Instagram e Facebook
     if (p === '/loja' || p === '/loja/' || (p === '/' && url.searchParams.get('loja') === '1')) {
       const idxUrl = new URL('/', url.origin);
       const assetRes = await env.ASSETS.fetch(new Request(idxUrl.toString(), { method: 'GET', headers: request.headers }));
       let html = await assetRes.text();
-      const lojaTitle = '🛒 Loja Oficial KLIMATEK — Ar-Condicionado Inverter, Piso Teto, Cassete e Multi Split';
-      const lojaDesc = 'Confira nossa Loja Oficial KLIMATEK com aparelhos Inverter das melhores marcas, preços atualizados, opção de instalação profissional e garantia digital via QR Code!';
+      const lojaTitle = '🛒 Loja Oficial AMPLIX — Ar-Condicionado Inverter, Piso Teto, Cassete e Multi Split';
+      const lojaDesc = 'Confira nossa Loja Oficial AMPLIX com aparelhos Inverter das melhores marcas, preços atualizados, opção de instalação profissional e garantia digital via QR Code!';
       const lojaUrl = 'https://klimatek.com.br/loja';
       html = html
         .replace(/<title>[\s\S]*?<\/title>/i, `<title>${lojaTitle}</title>`)

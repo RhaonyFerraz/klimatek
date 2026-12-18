@@ -387,7 +387,7 @@
     });
 
     /* ============================================================
-       SISTEMA OPERACIONAL KLIMATEK — GESTÃO DE O.S. & TÉCNICOS
+       SISTEMA OPERACIONAL AMPLIX — GESTÃO DE O.S. & TÉCNICOS
     ============================================================ */
 
     /* ============================================================
@@ -576,13 +576,13 @@
     }
 
     /* ============================================================
-       PADRONIZAÇÃO DO WHATSAPP OFICIAL KLIMATEK (+55 11 99869-5746)
+       PADRONIZAÇÃO DO WHATSAPP OFICIAL AMPLIX (+55 11 99869-5746)
        Somente a Gerência (+55 11 99869-5746) envia WhatsApp direto ao cliente.
-       Técnicos acionam exclusivamente a Central KLIMATEK (+55 11 99869-5746).
+       Técnicos acionam exclusivamente a Central AMPLIX (+55 11 99869-5746).
     ============================================================ */
-    const KLIMATEK_WA_NUM_OFICIAL = '5511998695746';
-    const KLIMATEK_WA_FORMATADO   = '+55 11 99869-5746';
-    const KLIMATEK_WA_CONTADOR    = '5511994500277';
+    const AMPLIX_WA_NUM_OFICIAL = '5511998695746';
+    const AMPLIX_WA_FORMATADO   = '+55 11 99869-5746';
+    const AMPLIX_WA_CONTADOR    = '5511994500277';
 
     function usuarioPodeEnviarWhatsAppCliente() {
       return !!(typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.cargo === 'gerente');
@@ -599,17 +599,17 @@
       const txt = String(msg || '').trim();
       if (!txt) return '';
       if (txt.includes('99869-5746')) return txt;
-      return `${txt}\n\n—\n*KLIMATEK Climatização & Sistemas HVAC*\n📲 Canal Oficial: ${KLIMATEK_WA_FORMATADO}\n🌐 https://klimatek.com.br`;
+      return `${txt}\n\n—\n*AMPLIX Climatização & Sistemas HVAC*\n📲 Canal Oficial: ${AMPLIX_WA_FORMATADO}\n🌐 https://klimatek.com.br`;
     }
 
     function montarUrlWhatsAppPadrao(telDestino, msg, opcoes = {}) {
       const somenteCentral = !!opcoes.somenteCentral || !usuarioPodeEnviarWhatsAppCliente();
       if (somenteCentral) {
-        const nomeTec = (typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : 'Equipe KLIMATEK';
+        const nomeTec = (typeof tecnicoLogado !== 'undefined' && tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : 'Equipe AMPLIX';
         const textoCentral = opcoes.mensagemCentral
           ? String(opcoes.mensagemCentral)
-          : `Olá Central KLIMATEK (${KLIMATEK_WA_FORMATADO})! ❄️\nSolicitação enviada por *${nomeTec}* para encaminhamento oficial ao cliente:\n\n${msg}`;
-        return `https://wa.me/${KLIMATEK_WA_NUM_OFICIAL}?text=${encodeURIComponent(textoCentral)}`;
+          : `Olá Central AMPLIX (${AMPLIX_WA_FORMATADO})! ❄️\nSolicitação enviada por *${nomeTec}* para encaminhamento oficial ao cliente:\n\n${msg}`;
+        return `https://wa.me/${AMPLIX_WA_NUM_OFICIAL}?text=${encodeURIComponent(textoCentral)}`;
       }
       const telNorm = normalizarTelWhatsAppBR(telDestino);
       const msgPadrao = padronizarMensagemWhatsApp(msg);
@@ -620,13 +620,13 @@
 
     function abrirWhatsAppOficialCliente(telDestino, msg, contexto = '') {
       if (!usuarioPodeEnviarWhatsAppCliente()) {
-        alert(`🔒 Canal Oficial KLIMATEK\n\nO envio de WhatsApp para clientes é exclusivo do número oficial ${KLIMATEK_WA_FORMATADO} (Gerência).\n\nVamos abrir a conversa com a Central KLIMATEK para você encaminhar esta mensagem.`);
-        const urlCentral = montarUrlWhatsAppPadrao(KLIMATEK_WA_NUM_OFICIAL, msg, { somenteCentral: true });
+        alert(`🔒 Canal Oficial AMPLIX\n\nO envio de WhatsApp para clientes é exclusivo do número oficial ${AMPLIX_WA_FORMATADO} (Gerência).\n\nVamos abrir a conversa com a Central AMPLIX para você encaminhar esta mensagem.`);
+        const urlCentral = montarUrlWhatsAppPadrao(AMPLIX_WA_NUM_OFICIAL, msg, { somenteCentral: true });
         window.open(urlCentral, '_blank', 'noopener');
         return;
       }
       if (typeof registrarAuditoria === 'function' && contexto) {
-        registrarAuditoria('WHATSAPP_OFICIAL', `${contexto} (via ${KLIMATEK_WA_FORMATADO})`);
+        registrarAuditoria('WHATSAPP_OFICIAL', `${contexto} (via ${AMPLIX_WA_FORMATADO})`);
       }
       const url = montarUrlWhatsAppPadrao(telDestino, msg);
       window.open(url, '_blank', 'noopener');
@@ -982,7 +982,7 @@
         'equipe': 'Equipe & Nuvem'
       };
       const titMob = document.getElementById('portal-mobile-aba-atual');
-      if (titMob) titMob.textContent = nomesAbas[aba] || 'KLIMATEK ERP';
+      if (titMob) titMob.textContent = nomesAbas[aba] || 'AMPLIX ERP';
       document.querySelectorAll('.portal-tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.portal-tab-content').forEach(c => c.classList.remove('active'));
 
@@ -1412,7 +1412,7 @@
 
     function compartilharLinkLojaEquipe(btnEl) {
       const texto =
-        '❄️ *Loja Oficial KLIMATEK — Ar-Condicionado Inverter*\n\n' +
+        '❄️ *Loja Oficial AMPLIX — Ar-Condicionado Inverter*\n\n' +
         'Confira nosso catálogo completo com modelos Split Inverter, Piso Teto, Cassete e Multi Split (com opção de instalação profissional e garantia digital QR Code):\n\n' +
         '🛒 https://klimatek.com.br/loja';
       const confirmar = () => {
@@ -1422,7 +1422,7 @@
           btnEl.textContent = '✅ Copiado!';
           setTimeout(() => { btnEl.textContent = orig; }, 2000);
         } else {
-          alert('✅ Link da Loja KLIMATEK copiado! Agora é só colar no WhatsApp.');
+          alert('✅ Link da Loja AMPLIX copiado! Agora é só colar no WhatsApp.');
         }
       };
       const copiarFallback = () => {
@@ -1444,7 +1444,7 @@
     }
 
     function copiarLinkSiteGerente(btnEl) {
-      const texto = 'KLIMATEK — Instalação, Manutenção de Ar-Condicionado e Sistemas HVAC https://share.google/kO78zVQq44XgBDV4i';
+      const texto = 'AMPLIX — Instalação, Manutenção de Ar-Condicionado e Sistemas HVAC https://share.google/kO78zVQq44XgBDV4i';
       const confirmar = () => {
         if (btnEl) {
           const orig = btnEl.dataset.origText || btnEl.textContent.trim();
@@ -1452,7 +1452,7 @@
           btnEl.textContent = '✅ Copiado!';
           setTimeout(() => { btnEl.textContent = orig; }, 2000);
         } else {
-          alert('✅ Link KLIMATEK copiado! Agora é só colar no WhatsApp.');
+          alert('✅ Link AMPLIX copiado! Agora é só colar no WhatsApp.');
         }
       };
       const copiarFallback = () => {

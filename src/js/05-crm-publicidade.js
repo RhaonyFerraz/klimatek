@@ -1,5 +1,5 @@
     /* ============================================================
-       MÓDULO CRM KLIMATEK — GESTÃO COMERCIAL, CLIENTES & PUBLICIDADE
+       MÓDULO CRM AMPLIX — GESTÃO COMERCIAL, CLIENTES & PUBLICIDADE
     ============================================================ */
 
     let filtroFunilCRMAtual = 'todos';
@@ -489,7 +489,7 @@
 
       container.innerHTML = listaExibicao.map(c => {
         const telLimpo = (c.telefone || '').replace(/\D/g, '');
-        const msgWa = encodeURIComponent(`Olá ${c.nome}! Aqui é da equipe técnica e comercial da KLIMATEK Climatização. Como podemos te ajudar hoje?`);
+        const msgWa = encodeURIComponent(`Olá ${c.nome}! Aqui é da equipe técnica e comercial da AMPLIX Climatização. Como podemos te ajudar hoje?`);
         const linkWa = telLimpo.length >= 10 ? `https://wa.me/55${telLimpo}?text=${msgWa}` : '#';
         const linkMap = c.endereco ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.endereco)}` : '#';
 
@@ -1017,11 +1017,11 @@
       const nome = document.getElementById('pub-cliente-nome').textContent || 'Cliente';
       let msg = '';
       if (tipo === 'higienizacao') {
-        msg = `Olá ${nome}! ❄️ Aqui é da *KLIMATEK Climatização*.\n\nPassando para lembrar da importância da *higienização e limpeza bactericida* do seu ar-condicionado para garantir ar puro, mais rendimento e economia de energia.\n\nEstamos com condições especiais nesta semana! Gostaria de agendar um horário?`;
+        msg = `Olá ${nome}! ❄️ Aqui é da *AMPLIX Climatização*.\n\nPassando para lembrar da importância da *higienização e limpeza bactericida* do seu ar-condicionado para garantir ar puro, mais rendimento e economia de energia.\n\nEstamos com condições especiais nesta semana! Gostaria de agendar um horário?`;
       } else if (tipo === 'preventiva') {
-        msg = `Olá ${nome}! 🔧 Aqui é da *KLIMATEK Climatização*.\n\nEstamos com campanha especial de *Manutenção Preventiva e Revisão Técnica* para evitar falhas e reduzir o consumo elétrico dos seus equipamentos.\n\nPosso enviar um orçamento sem compromisso?`;
+        msg = `Olá ${nome}! 🔧 Aqui é da *AMPLIX Climatização*.\n\nEstamos com campanha especial de *Manutenção Preventiva e Revisão Técnica* para evitar falhas e reduzir o consumo elétrico dos seus equipamentos.\n\nPosso enviar um orçamento sem compromisso?`;
       } else {
-        msg = `Olá ${nome}! 😊 Tudo bem? Aqui é da equipe *KLIMATEK Climatização*.\n\nEstamos com condições promocionais para instalações, revisões e planos PMOC neste mês. Se precisar de qualquer atendimento ou orçamento, é só responder por aqui!`;
+        msg = `Olá ${nome}! 😊 Tudo bem? Aqui é da equipe *AMPLIX Climatização*.\n\nEstamos com condições promocionais para instalações, revisões e planos PMOC neste mês. Se precisar de qualquer atendimento ou orçamento, é só responder por aqui!`;
       }
       document.getElementById('pub-msg-texto').value = msg;
     }

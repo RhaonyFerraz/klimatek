@@ -1,8 +1,8 @@
 {
   "id": "/?app=cliente",
-  "name": "KLIMATEK — Portal do Cliente",
-  "short_name": "KlimaTek Cliente",
-  "description": "Aplicativo exclusivo do cliente KLIMATEK Climatização: Laudos PMOC, Garantias Ativas, Notas Fiscais, Orçamentos, Linha do Tempo e Assistente IA 24h.",
+  "name": "AMPLIX — Portal do Cliente",
+  "short_name": "Amplix Cliente",
+  "description": "Aplicativo exclusivo do cliente AMPLIX Climatização: Laudos PMOC, Garantias Ativas, Notas Fiscais, Orçamentos, Linha do Tempo e Assistente IA 24h.",
   "start_url": "./?app=cliente",
   "scope": "./",
   "display": "standalone",

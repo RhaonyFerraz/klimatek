@@ -86,8 +86,8 @@
         navigator.clipboard.writeText(link).catch(() => {});
       }
       const tel = (o.telefone || '').replace(/\D/g, '');
-      const msg = `Olá *${o.cliente}*! ❄️\n\nSegue o seu *Orçamento KLIMATEK (${o.id})* no valor de *${formatarMoedaBR(o.total)}*.\n\n📄 *Ver / Baixar PDF do Orçamento:*\n${linkPdf}\n\n✍️ *Aprovar e assinar em 1 clique pelo celular (Pix ou Cartão):*\n${link}\n\nQualquer dúvida estou à disposição!`;
-      if (confirm(`🔗 Link de Aprovação Digital copiado!\n\nDeseja enviar agora mesmo no WhatsApp de ${o.cliente} pelo canal oficial ${KLIMATEK_WA_FORMATADO}?`)) {
+      const msg = `Olá *${o.cliente}*! ❄️\n\nSegue o seu *Orçamento AMPLIX (${o.id})* no valor de *${formatarMoedaBR(o.total)}*.\n\n📄 *Ver / Baixar PDF do Orçamento:*\n${linkPdf}\n\n✍️ *Aprovar e assinar em 1 clique pelo celular (Pix ou Cartão):*\n${link}\n\nQualquer dúvida estou à disposição!`;
+      if (confirm(`🔗 Link de Aprovação Digital copiado!\n\nDeseja enviar agora mesmo no WhatsApp de ${o.cliente} pelo canal oficial ${AMPLIX_WA_FORMATADO}?`)) {
         abrirWhatsAppOficialCliente(o.telefone, msg, `Aprovação Digital ${o.id}`);
       }
     }
@@ -175,7 +175,7 @@
             <div><span>Cliente</span><strong>${escHtml(orc.cliente)}</strong></div>
             <div><span>Validade</span><strong>${escHtml(orc.validade || '15 dias')}</strong></div>
             <div><span>Pagamento</span><strong>${escHtml(orc.condicao || 'A combinar')}</strong></div>
-            <div><span>Empresa</span><strong>KLIMATEK • CNPJ 26.265.129/0001-15</strong></div>
+            <div><span>Empresa</span><strong>AMPLIX • CNPJ 26.265.129/0001-15</strong></div>
           </div>
           <div style="overflow-x:auto;">
             <table class="orc-cli-table">
@@ -205,7 +205,7 @@
           cnf.innerHTML = `
             <div class="orc-cli-approved-box">
               <div style="font-family:var(--font-heading);font-size:0.95rem;font-weight:900;color:#15803d;">✅ ORÇAMENTO APROVADO DIGITALMENTE!</div>
-              <p style="font-size:0.82rem;color:#334155;margin:6px 0;">Sua autorização já foi registrada no sistema da KLIMATEK e nossa equipe técnica está programando o seu atendimento.</p>
+              <p style="font-size:0.82rem;color:#334155;margin:6px 0;">Sua autorização já foi registrada no sistema da AMPLIX e nossa equipe técnica está programando o seu atendimento.</p>
               ${sigSrc ? `<img src="${sigSrc}" alt="Assinatura" style="max-height:70px;margin:8px auto;display:block;border-bottom:1px solid #cbd5e1;" />` : ''}
             </div>
           `;
@@ -243,7 +243,7 @@
       if (!osId) return;
       await marcarPagamentoClienteOS(osId, '', 'Pix / Cliente Avisou no WhatsApp');
       const btn = document.getElementById('btn-avisar-klimatek-wa');
-      if (btn) btn.textContent = '✅ KLIMATEK Avisada! Abrindo WhatsApp...';
+      if (btn) btn.textContent = '✅ AMPLIX Avisada! Abrindo WhatsApp...';
     }
 
     async function confirmarAprovacaoDigitalCliente() {
@@ -323,7 +323,7 @@
       const cnf = document.getElementById('orc-cli-confirmado');
       if (frm) frm.style.display = 'none';
       if (cnf) {
-        const msgWa = encodeURIComponent(`Olá KLIMATEK! Acabei de aprovar e assinar digitalmente o Orçamento *${orcAprovacaoAtual.id}* (${formatarMoedaBR(orcAprovacaoAtual.total)})! O.S.: ${osId} • Melhor data: ${formatarDataBR(prefData)}. ${prefObs}`);
+        const msgWa = encodeURIComponent(`Olá AMPLIX! Acabei de aprovar e assinar digitalmente o Orçamento *${orcAprovacaoAtual.id}* (${formatarMoedaBR(orcAprovacaoAtual.total)})! O.S.: ${osId} • Melhor data: ${formatarDataBR(prefData)}. ${prefObs}`);
         const blocoPag = typeof renderizarBlocoPagamentoPixMP === 'function'
           ? renderizarBlocoPagamentoPixMP(orcAprovacaoAtual.id, Number(orcAprovacaoAtual.total || 0), orcAprovacaoAtual.cliente, osId)
           : '';
@@ -331,11 +331,11 @@
         cnf.innerHTML = `
           <div class="orc-cli-approved-box">
             <div style="font-family:var(--font-heading);font-size:1rem;font-weight:900;color:#15803d;">🎉 APROVAÇÃO CONFIRMADA COM SUCESSO!</div>
-            <p style="font-size:0.84rem;color:#334155;margin:8px 0;">Ordem de Serviço <strong>${osId}</strong> gerada automaticamente para a equipe KLIMATEK!</p>
+            <p style="font-size:0.84rem;color:#334155;margin:8px 0;">Ordem de Serviço <strong>${osId}</strong> gerada automaticamente para a equipe AMPLIX!</p>
             ${sigData ? `<img src="${sigData}" alt="Assinatura" style="max-height:70px;margin:8px auto;display:block;border-bottom:1px solid #cbd5e1;" />` : ''}
             ${blocoPag}
             <a id="btn-avisar-klimatek-wa" href="https://wa.me/5511998695746?text=${msgWa}" target="_blank" rel="noopener" onclick="registrarAvisoClienteOS('${osId}')" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:12px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
-              💬 Avisar KLIMATEK no WhatsApp Agora
+              💬 Avisar AMPLIX no WhatsApp Agora
             </a>
           </div>
         `;
@@ -347,7 +347,7 @@
     ============================================================ */
     const PAGAMENTOS_PADRAO = {
       pixChave: '26265129000115',
-      pixNome: 'KLIMATEK CLIMATIZACAO',
+      pixNome: 'AMPLIX CLIMATIZACAO',
       pixCidade: 'ITOBI',
       mpLink: '',
       mpParcelas: 12
@@ -363,7 +363,7 @@
     function abrirModalConfigPagamentos() {
       const cfg = obterConfigPagamentos();
       document.getElementById('cfg-pix-chave').value = cfg.pixChave || '';
-      document.getElementById('cfg-pix-nome').value = cfg.pixNome || 'KLIMATEK CLIMATIZACAO';
+      document.getElementById('cfg-pix-nome').value = cfg.pixNome || 'AMPLIX CLIMATIZACAO';
       document.getElementById('cfg-pix-cidade').value = cfg.pixCidade || 'ITOBI';
       document.getElementById('cfg-mp-link').value = cfg.mpLink || '';
       document.getElementById('cfg-mp-parcelas').value = String(cfg.mpParcelas || 12);
@@ -374,7 +374,7 @@
       e.preventDefault();
       const cfg = {
         pixChave: (document.getElementById('cfg-pix-chave').value || '').trim(),
-        pixNome: (document.getElementById('cfg-pix-nome').value || 'KLIMATEK CLIMATIZACAO').trim().toUpperCase().slice(0, 25),
+        pixNome: (document.getElementById('cfg-pix-nome').value || 'AMPLIX CLIMATIZACAO').trim().toUpperCase().slice(0, 25),
         pixCidade: (document.getElementById('cfg-pix-cidade').value || 'ITOBI').trim().toUpperCase().slice(0, 15),
         mpLink: (document.getElementById('cfg-mp-link').value || '').trim(),
         mpParcelas: Number(document.getElementById('cfg-mp-parcelas').value || 12)
@@ -390,7 +390,7 @@
       return String(str || '')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^A-Za-z0-9 ]/g, '')
-        .trim().toUpperCase().slice(0, maxLen) || 'KLIMATEK';
+        .trim().toUpperCase().slice(0, maxLen) || 'AMPLIX';
     }
 
     function campoEMV(id, valor) {
@@ -413,9 +413,9 @@
     function gerarPayloadPixBRCode(valorNum, txidRef) {
       const cfg = obterConfigPagamentos();
       const chave = String(cfg.pixChave || '').trim();
-      const nome = normalizarTextoPix(cfg.pixNome || 'KLIMATEK CLIMATIZACAO', 25);
+      const nome = normalizarTextoPix(cfg.pixNome || 'AMPLIX CLIMATIZACAO', 25);
       const cidade = normalizarTextoPix(cfg.pixCidade || 'ITOBI', 15);
-      const txid = String(txidRef || 'KLIMATEK').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || 'KLIMATEK';
+      const txid = String(txidRef || 'AMPLIX').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || 'AMPLIX';
 
       const mai = campoEMV('00', 'br.gov.bcb.pix') + campoEMV('01', chave);
       let payload =
@@ -465,7 +465,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            refId: String(refId || 'KLIMATEK'),
+            refId: String(refId || 'AMPLIX'),
             osId: String(osId || ''),
             valor: Number(valorNum || 0),
             cliente: String(clienteNome || 'Cliente'),
@@ -493,8 +493,8 @@
         }
       }
 
-      const waCardMsg = encodeURIComponent(`Olá KLIMATEK! Quero parcelar no cartão (Mercado Pago) o orçamento/serviço *${refId}* no valor de *${formatarMoedaBR(valorNum)}*.`);
-      window.open(`https://wa.me/${KLIMATEK_WA_NUM_OFICIAL}?text=${waCardMsg}`, '_blank', 'noopener');
+      const waCardMsg = encodeURIComponent(`Olá AMPLIX! Quero parcelar no cartão (Mercado Pago) o orçamento/serviço *${refId}* no valor de *${formatarMoedaBR(valorNum)}*.`);
+      window.open(`https://wa.me/${AMPLIX_WA_NUM_OFICIAL}?text=${waCardMsg}`, '_blank', 'noopener');
     }
 
     function renderizarBlocoPagamentoPixMP(refId, valorNum, clienteNome, osId = '') {
@@ -503,7 +503,7 @@
       const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(brcode)}`;
       const maxP = Number(cfg.mpParcelas || 12);
       const parcelaEst = valorNum > 0 ? formatarMoedaBR(valorNum / maxP) : '';
-      const safeRef = String(refId || 'KLIMATEK').replace(/'/g, '');
+      const safeRef = String(refId || 'AMPLIX').replace(/'/g, '');
       const safeCli = String(clienteNome || 'Cliente').replace(/'/g, '');
       const safeOs  = String(osId || '').replace(/'/g, '');
 
@@ -512,7 +512,7 @@
           <div class="pix-mp-head">💳 Pague Agora — Pix (Taxa Zero) ou Cartão Parcelado</div>
           <div class="pix-mp-grid">
             <div class="pix-qr-col">
-              <img src="${qrImg}" alt="QR Code Pix KLIMATEK" class="pix-qr-img" />
+              <img src="${qrImg}" alt="QR Code Pix AMPLIX" class="pix-qr-img" />
               <span style="font-size:0.7rem;color:#475569;font-weight:700;">Aponte a câmera do app do seu banco</span>
             </div>
             <div class="pix-actions-col">
@@ -543,12 +543,12 @@
         const brcode = gerarPayloadPixBRCode(valorNum, refId);
         const cfg = obterConfigPagamentos();
         const tel = String(telCliente || '').replace(/\D/g, '');
-        const msgCob = `Olá *${clienteNome || 'Cliente'}*! ❄️\n\nSegue os dados para pagamento da *KLIMATEK Climatização* (${refId}) no valor de *${formatarMoedaBR(valorNum)}*:\n\n🟢 *PIX COPIA E COLA (Taxa Zero):*\n${brcode}\n\n${cfg.mpLink ? `💳 *PARCELAR NO CARTÃO (Mercado Pago até ${cfg.mpParcelas}x):*\n${cfg.mpLink}\n\n` : `💳 *Quer parcelar em até ${cfg.mpParcelas}x no cartão?* Responda aqui que enviamos seu link do Mercado Pago!\n\n`}Obrigado pela preferência!`;
+        const msgCob = `Olá *${clienteNome || 'Cliente'}*! ❄️\n\nSegue os dados para pagamento da *AMPLIX Climatização* (${refId}) no valor de *${formatarMoedaBR(valorNum)}*:\n\n🟢 *PIX COPIA E COLA (Taxa Zero):*\n${brcode}\n\n${cfg.mpLink ? `💳 *PARCELAR NO CARTÃO (Mercado Pago até ${cfg.mpParcelas}x):*\n${cfg.mpLink}\n\n` : `💳 *Quer parcelar em até ${cfg.mpParcelas}x no cartão?* Responda aqui que enviamos seu link do Mercado Pago!\n\n`}Obrigado pela preferência!`;
         const waUrl = montarUrlWhatsAppPadrao(telCliente, msgCob);
 
         body.innerHTML = renderizarBlocoPagamentoPixMP(refId, valorNum, clienteNome) + `
           <div style="font-size:0.72rem;font-weight:700;color:#15803d;text-align:center;margin-top:10px;">
-            📲 Canal Oficial de Envio: <strong>${KLIMATEK_WA_FORMATADO}</strong>
+            📲 Canal Oficial de Envio: <strong>${AMPLIX_WA_FORMATADO}</strong>
           </div>
           <a href="${waUrl}" target="_blank" rel="noopener" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:6px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
             💬 Enviar Cobrança Pix + Cartão no WhatsApp
@@ -918,7 +918,7 @@
         listaAuditoria = JSON.parse(localStorage.getItem('klimatek_auditoria_db') || '[]');
       } catch (e) {}
 
-      // 1. O.S. & Produtividade por Técnico (campos reais do ERP KLIMATEK, separando ativas vs arquivadas)
+      // 1. O.S. & Produtividade por Técnico (campos reais do ERP AMPLIX, separando ativas vs arquivadas)
       const osArquivadas = listaOS.filter(o => o.arquivada === true);
       const osVisiveis = listaOS.filter(o => o.arquivada !== true);
       const osAbertas = osVisiveis.filter(o => o.status === 'aberto');
@@ -1548,7 +1548,7 @@
       if (Notification.permission === 'granted') {
         tocarSomAlertaGerente('mensagem');
         const cargoTxt = (tecnicoLogado && tecnicoLogado.cargo === 'gerente') ? 'Gerência' : 'Técnico';
-        dispararNotificacaoNativaGerente(`✅ KLIMATEK (${cargoTxt})`, 'Notificações Push ativas e funcionando perfeitamente neste aparelho!');
+        dispararNotificacaoNativaGerente(`✅ AMPLIX (${cargoTxt})`, 'Notificações Push ativas e funcionando perfeitamente neste aparelho!');
         alert('✅ Notificações Push já estão ativas! Enviamos uma notificação de teste agora.');
         atualizarEstadoBotaoPush();
         return;
@@ -1560,7 +1560,7 @@
         if (perm === 'granted') {
           tocarSomAlertaGerente('pagamento');
           const cargoTxt = (tecnicoLogado && tecnicoLogado.cargo === 'gerente') ? 'Gerência' : 'Técnico';
-          dispararNotificacaoNativaGerente(`🔔 KLIMATEK (${cargoTxt})`, 'Notificações Push ativadas com sucesso neste aparelho!');
+          dispararNotificacaoNativaGerente(`🔔 AMPLIX (${cargoTxt})`, 'Notificações Push ativadas com sucesso neste aparelho!');
           alert('✅ Notificações Push ativadas com sucesso!');
         } else {
           alert('ℹ️ Permissão não concedida. Você pode ativar a qualquer momento clicando novamente em "🔔 Ativar Notificações".');
@@ -1781,7 +1781,7 @@
         avisosPushExibidosSessao.add(a.id);
 
         const icone = a.prioridade === 'urgente' ? '🚨' : '📢';
-        const titNotif = `${icone} ${a.titulo} — Gerência KLIMATEK`;
+        const titNotif = `${icone} ${a.titulo} — Gerência AMPLIX`;
         const corpoNotif = `${a.mensagem}${dest === 'todos' ? '' : ' (Mensagem exclusiva para você)'}`;
 
         tocarSomAlertaGerente(a.prioridade === 'urgente' ? 'pagamento' : 'laudo');
@@ -1826,12 +1826,12 @@
     async function ativarNotificacoesPushCliente() {
       tocarSomAlertaGerente('laudo');
       if (!('Notification' in window)) {
-        alert('ℹ️ Seu navegador não suporta Push nativo, mas você receberá avisos sonoros e visuais dentro do Portal do Cliente KLIMATEK.');
+        alert('ℹ️ Seu navegador não suporta Push nativo, mas você receberá avisos sonoros e visuais dentro do Portal do Cliente AMPLIX.');
         return;
       }
       if (Notification.permission === 'granted') {
         atualizarBotaoPushCliente();
-        dispararNotificacaoNativaGerente('✅ Push KLIMATEK Ativo!', 'Você receberá avisos exclusivos da KLIMATEK sobre seus laudos, garantias e atendimentos.');
+        dispararNotificacaoNativaGerente('✅ Push AMPLIX Ativo!', 'Você receberá avisos exclusivos da AMPLIX sobre seus laudos, garantias e atendimentos.');
         return;
       }
       if (Notification.permission === 'denied') {
@@ -1843,7 +1843,7 @@
         const perm = await Notification.requestPermission();
         atualizarBotaoPushCliente();
         if (perm === 'granted') {
-          dispararNotificacaoNativaGerente('✅ Notificações KLIMATEK Ativadas!', 'Tudo pronto! Você será avisado sempre que a KLIMATEK enviar um comunicado importante.');
+          dispararNotificacaoNativaGerente('✅ Notificações AMPLIX Ativadas!', 'Tudo pronto! Você será avisado sempre que a AMPLIX enviar um comunicado importante.');
         }
       } catch (e) {}
     }
@@ -1893,7 +1893,7 @@
         avisosPushExibidosSessao.add(a.id);
 
         const icone = a.prioridade === 'urgente' ? '🚨' : '📢';
-        const titNotif = `${icone} ${a.titulo} — KLIMATEK`;
+        const titNotif = `${icone} ${a.titulo} — AMPLIX`;
         const corpoNotif = `${a.mensagem}${dest === 'todos_clientes' ? '' : ' (Mensagem exclusiva para você)'}`;
 
         tocarSomAlertaGerente(a.prioridade === 'urgente' ? 'pagamento' : 'laudo');
@@ -1901,7 +1901,7 @@
         exibirToastTempoRealGerente({
           tipo: a.prioridade === 'urgente' ? 'laudo' : 'mensagem',
           icone,
-          titulo: `${a.titulo} • KLIMATEK`,
+          titulo: `${a.titulo} • AMPLIX`,
           corpo: `${a.mensagem} (${a.enviadoEm || ''})`,
           acaoLabel: '✓ Li e Entendi',
           acaoFn: () => confirmarLeituraAvisoPushCliente(a.id)

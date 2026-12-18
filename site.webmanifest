@@ -1,7 +1,7 @@
 {
-  "name": "KLIMATEK Pro — Portal Técnico & Gestão",
-  "short_name": "KlimaTek Pro",
-  "description": "Aplicativo exclusivo da equipe técnica e gerência KLIMATEK Climatização (O.S., CRM, Laudos e Financeiro).",
+  "name": "AMPLIX Pro — Portal Técnico & Gestão",
+  "short_name": "Amplix Pro",
+  "description": "Aplicativo exclusivo da equipe técnica e gerência AMPLIX Climatização (O.S., CRM, Laudos e Financeiro).",
   "start_url": "./?app=portal",
   "scope": "./",
   "display": "standalone",
