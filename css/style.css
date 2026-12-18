@@ -1891,6 +1891,22 @@
     .frq-pillar p { font-size: 0.84rem; line-height: 1.6; color: #94a3b8; }
     .frq-pillar p strong { color: #e2e8f0; }
 
+    .frq-support-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px;
+    }
+    .frq-sup-item {
+      padding: 18px 20px; border-radius: 16px;
+      background: rgba(14, 165, 233, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .frq-sup-item strong {
+      display: block; font-family: var(--font-heading); font-size: 0.86rem; color: #ffffff; margin-bottom: 5px;
+    }
+    .frq-sup-item span { font-size: 0.81rem; line-height: 1.55; color: #cbd5e1; display: block; }
+    @media (max-width: 900px) {
+      .frq-support-strip { grid-template-columns: 1fr; }
+    }
+
     .frq-form-card {
       display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 28px; align-items: center;
       padding: 30px; border-radius: 22px;
