@@ -5,8 +5,9 @@
         const navEntry = (performance && performance.getEntriesByType) ? performance.getEntriesByType('navigation')[0] : null;
         const ehReload = navEntry && navEntry.type === 'reload';
         const ehRotaLoja = !ehReload && (window.location.pathname === '/loja' || window.location.pathname === '/loja/' || new URLSearchParams(window.location.search).get('loja') === '1');
-        if (!ehRotaLoja) {
-          if (window.location.hash || (ehReload && (window.location.pathname === '/loja' || window.location.pathname === '/loja/'))) {
+        const ehRotaLocacao = !ehReload && (window.location.pathname === '/locacao' || window.location.pathname === '/locacao/' || new URLSearchParams(window.location.search).get('locacao') === '1');
+        if (!ehRotaLoja && !ehRotaLocacao) {
+          if (window.location.hash || (ehReload && (window.location.pathname === '/loja' || window.location.pathname === '/loja/' || window.location.pathname === '/locacao' || window.location.pathname === '/locacao/'))) {
             history.replaceState(null, document.title, '/');
           }
           window.scrollTo(0, 0);
@@ -14,6 +15,10 @@
             window.scrollTo(0, 0);
             requestAnimationFrame(() => window.scrollTo(0, 0));
             setTimeout(() => window.scrollTo(0, 0), 80);
+          });
+        } else if (ehRotaLocacao) {
+          window.addEventListener('load', () => {
+            setTimeout(() => document.getElementById('locacao')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 180);
           });
         }
         window.addEventListener('beforeunload', () => {
@@ -155,6 +160,21 @@
       }, { threshold: 0.15 });
       iotObs.observe(sec);
     })();
+
+    function compartilharLinkLocacao(btn) {
+      const link = 'https://klimatek.com.br/locacao';
+      const okFeedback = () => {
+        if (!btn) return;
+        const orig = btn.textContent;
+        btn.textContent = '✅ Link Copiado!';
+        setTimeout(() => { btn.textContent = orig; }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(okFeedback).catch(() => prompt('Copie o link de Locação AMPLIX:', link));
+      } else {
+        prompt('Copie o link de Locação AMPLIX:', link);
+      }
+    }
 
     /* ============ NAV: STICKY SCROLL STYLE ============ */
     const navbar = document.getElementById('navbar');

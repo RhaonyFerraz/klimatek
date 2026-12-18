@@ -61,6 +61,34 @@ export default {
       if (lvRes) return lvRes;
     }
 
+    // Link especial de Locação AMPLIX (/locacao): entrega Open Graph exclusivo p/ WhatsApp, Instagram e Facebook
+    if (p === '/locacao' || p === '/locacao/' || (p === '/' && url.searchParams.get('locacao') === '1')) {
+      const idxUrl = new URL('/', url.origin);
+      const assetRes = await env.ASSETS.fetch(new Request(idxUrl.toString(), { method: 'GET', headers: request.headers }));
+      let html = await assetRes.text();
+      const locTitle = '❄️ AMPLIX Locação — Aluguel de Todos os Tipos de Máquinas de Climatização';
+      const locDesc = 'Climatização por Assinatura Corporativa, Eventos e Indústrias. Split Inverter, Piso-Teto, Cassete, VRF e Climatizadores Industriais com manutenção, PMOC e troca rápida inclusos!';
+      const locUrl = 'https://klimatek.com.br/locacao';
+      const locImg = 'https://klimatek.com.br/imgamplix/og-locacao-amplix.jpg';
+      html = html
+        .replace(/<title>[\s\S]*?<\/title>/i, `<title>${locTitle}</title>`)
+        .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${locUrl}" />`)
+        .replace(/<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${locTitle}" />`)
+        .replace(/<meta property="og:description"[\s\S]*?\/>/i, `<meta property="og:description" content="${locDesc}" />`)
+        .replace(/<meta property="og:image"[^>]*>/i, `<meta property="og:image" content="${locImg}" />`)
+        .replace(/<meta property="og:image:secure_url"[^>]*>/i, `<meta property="og:image:secure_url" content="${locImg}" />`)
+        .replace(/<meta name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${locTitle}" />`)
+        .replace(/<meta name="twitter:description"[\s\S]*?\/>/i, `<meta name="twitter:description" content="${locDesc}" />`)
+        .replace(/<meta name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${locImg}" />`);
+      return new Response(html, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=UTF-8',
+          'Cache-Control': 'public, max-age=120'
+        }
+      });
+    }
+
     // Link especial da Loja (/loja ou /?loja=1): entrega Open Graph exclusivo da Loja KLIMATEK p/ WhatsApp, Instagram e Facebook
     if (p === '/loja' || p === '/loja/' || (p === '/' && url.searchParams.get('loja') === '1')) {
       const idxUrl = new URL('/', url.origin);
