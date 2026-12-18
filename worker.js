@@ -61,6 +61,34 @@ export default {
       if (lvRes) return lvRes;
     }
 
+    // Link especial de Cursos AMPLIX Academy (/cursos): entrega Open Graph exclusivo p/ WhatsApp, Instagram e Facebook
+    if (p === '/cursos' || p === '/cursos/' || (p === '/' && url.searchParams.get('cursos') === '1')) {
+      const idxUrl = new URL('/', url.origin);
+      const assetRes = await env.ASSETS.fetch(new Request(idxUrl.toString(), { method: 'GET', headers: request.headers }));
+      let html = await assetRes.text();
+      const curTitle = '🎓 AMPLIX Academy — Cursos de Climatização para Iniciantes e Avançados';
+      const curDesc = 'Aprenda na prática do zero ao avançado! Instalação Split, Inverter, VRF, Eletrônica, Laudos Técnicos e PMOC com Certificado AMPLIX.';
+      const curUrl = 'https://klimatek.com.br/cursos';
+      const curImg = 'https://klimatek.com.br/imgamplix/og-cursos-amplix.jpg';
+      html = html
+        .replace(/<title>[\s\S]*?<\/title>/i, `<title>${curTitle}</title>`)
+        .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${curUrl}" />`)
+        .replace(/<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${curTitle}" />`)
+        .replace(/<meta property="og:description"[\s\S]*?\/>/i, `<meta property="og:description" content="${curDesc}" />`)
+        .replace(/<meta property="og:image"[^>]*>/i, `<meta property="og:image" content="${curImg}" />`)
+        .replace(/<meta property="og:image:secure_url"[^>]*>/i, `<meta property="og:image:secure_url" content="${curImg}" />`)
+        .replace(/<meta name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${curTitle}" />`)
+        .replace(/<meta name="twitter:description"[\s\S]*?\/>/i, `<meta name="twitter:description" content="${curDesc}" />`)
+        .replace(/<meta name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${curImg}" />`);
+      return new Response(html, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=UTF-8',
+          'Cache-Control': 'public, max-age=120'
+        }
+      });
+    }
+
     // Link especial de Franquias AMPLIX (/franquias): entrega Open Graph exclusivo p/ WhatsApp, Instagram, LinkedIn e Ads
     if (p === '/franquias' || p === '/franquias/' || (p === '/' && url.searchParams.get('franquias') === '1')) {
       const idxUrl = new URL('/', url.origin);

@@ -7,8 +7,9 @@
         const ehRotaLoja = !ehReload && (window.location.pathname === '/loja' || window.location.pathname === '/loja/' || new URLSearchParams(window.location.search).get('loja') === '1');
         const ehRotaLocacao = !ehReload && (window.location.pathname === '/locacao' || window.location.pathname === '/locacao/' || new URLSearchParams(window.location.search).get('locacao') === '1');
         const ehRotaFranquias = !ehReload && (window.location.pathname === '/franquias' || window.location.pathname === '/franquias/' || new URLSearchParams(window.location.search).get('franquias') === '1');
-        if (!ehRotaLoja && !ehRotaLocacao && !ehRotaFranquias) {
-          if (window.location.hash || (ehReload && ['/loja', '/loja/', '/locacao', '/locacao/', '/franquias', '/franquias/'].includes(window.location.pathname))) {
+        const ehRotaCursos = !ehReload && (window.location.pathname === '/cursos' || window.location.pathname === '/cursos/' || new URLSearchParams(window.location.search).get('cursos') === '1');
+        if (!ehRotaLoja && !ehRotaLocacao && !ehRotaFranquias && !ehRotaCursos) {
+          if (window.location.hash || (ehReload && ['/loja', '/loja/', '/locacao', '/locacao/', '/franquias', '/franquias/', '/cursos', '/cursos/'].includes(window.location.pathname))) {
             history.replaceState(null, document.title, '/');
           }
           window.scrollTo(0, 0);
@@ -24,6 +25,10 @@
         } else if (ehRotaFranquias) {
           window.addEventListener('load', () => {
             setTimeout(() => document.getElementById('franquias')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 180);
+          });
+        } else if (ehRotaCursos) {
+          window.addEventListener('load', () => {
+            setTimeout(() => document.getElementById('cursos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 180);
           });
         }
         window.addEventListener('beforeunload', () => {
@@ -225,6 +230,49 @@
         `*Perfil:* ${perfil}`,
         ``,
         `Olá! Tenho interesse em levar uma *Franquia AMPLIX* para minha cidade e gostaria de receber a apresentação oficial e verificar disponibilidade territorial.`
+      ].join('\n');
+      window.open(`https://wa.me/5511998695746?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    }
+
+    function selecionarTrilhaCurso(trilha) {
+      const sel = document.getElementById('cur-trilha');
+      if (sel) sel.value = trilha;
+      document.getElementById('form-cursos-amplix')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => document.getElementById('cur-nome')?.focus(), 350);
+    }
+
+    function compartilharLinkCursos(btn) {
+      const link = 'https://klimatek.com.br/cursos';
+      const okFeedback = () => {
+        if (!btn) return;
+        const orig = btn.textContent;
+        btn.textContent = '✅ Link dos Cursos Copiado!';
+        setTimeout(() => { btn.textContent = orig; }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(okFeedback).catch(() => prompt('Copie o link dos Cursos AMPLIX Academy:', link));
+      } else {
+        prompt('Copie o link dos Cursos AMPLIX Academy:', link);
+      }
+    }
+
+    function enviarInscricaoCurso(e) {
+      if (e) e.preventDefault();
+      const nome = (document.getElementById('cur-nome')?.value || '').trim();
+      const tel = (document.getElementById('cur-tel')?.value || '').trim();
+      const trilha = (document.getElementById('cur-trilha')?.value || 'Cursos AMPLIX Academy').trim();
+      if (!nome || !tel) {
+        alert('Preencha seu Nome e WhatsApp para receber a grade e datas das próximas turmas.');
+        return;
+      }
+      const msg = [
+        `🎓 *INTERESSE EM CURSO — AMPLIX ACADEMY*`,
+        `━━━━━━━━━━━━━━━━━━━━━━`,
+        `*Nome:* ${nome}`,
+        `*WhatsApp:* ${tel}`,
+        `*Trilha Escolhida:* ${trilha}`,
+        ``,
+        `Olá! Gostaria de receber a grade completa, próximas datas e condições de matrícula dos cursos de climatização da *AMPLIX Academy*.`
       ].join('\n');
       window.open(`https://wa.me/5511998695746?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     }
