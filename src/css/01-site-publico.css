@@ -1766,3 +1766,163 @@
       .loc-cta-strip { padding: 18px; }
       .loc-cta-strip .btn { width: 100%; justify-content: center; }
     }
+
+    /* ===================== FRANQUIAS AMPLIX — EXPANSÃO BRASIL ===================== */
+    .franquias-section {
+      position: relative;
+      padding: 104px 0;
+      background: linear-gradient(180deg, #050c1d 0%, #0a1732 55%, #060e21 100%);
+      color: #f8fafc;
+      overflow: hidden;
+      border-top: 1px solid rgba(56, 189, 248, 0.16);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+    }
+    .frq-glow {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(115px);
+      pointer-events: none;
+      opacity: 0.28;
+    }
+    .frq-glow-1 { width: 520px; height: 520px; top: -150px; right: -120px; background: radial-gradient(circle, #0284c7, transparent 70%); }
+    .frq-glow-2 { width: 500px; height: 500px; bottom: -170px; left: -120px; background: radial-gradient(circle, #2563eb, transparent 70%); }
+    .frq-container { position: relative; z-index: 2; }
+    .frq-header { text-align: center; max-width: 820px; margin: 0 auto 44px; }
+    .frq-eyebrow {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 7px 16px; border-radius: 999px;
+      background: rgba(14, 165, 233, 0.13); border: 1px solid rgba(56, 189, 248, 0.36);
+      color: #7dd3fc; font-family: var(--font-heading); font-size: 0.65rem; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 18px;
+    }
+    .frq-title {
+      font-family: var(--font-heading); font-size: clamp(1.85rem, 3.6vw, 2.8rem);
+      font-weight: 800; line-height: 1.18; color: #ffffff; margin-bottom: 16px;
+    }
+    .frq-title span {
+      background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 60%, #34d399 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .frq-subtitle { font-size: 1rem; line-height: 1.72; color: #cbd5e1; max-width: 740px; margin: 0 auto; }
+    .frq-subtitle strong { color: #ffffff; }
+
+    .frq-hero-grid {
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px;
+      align-items: stretch; margin-bottom: 28px;
+    }
+    .frq-photo-card {
+      position: relative; border-radius: 22px; overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+      min-height: 390px; background: #040916;
+    }
+    .frq-photo-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .frq-photo-overlay {
+      position: absolute; inset: 0; padding: 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(5, 12, 29, 0.5) 0%, transparent 45%, rgba(5, 12, 29, 0.9) 100%);
+    }
+    .frq-photo-pill {
+      align-self: flex-start; padding: 6px 14px; border-radius: 999px;
+      background: rgba(6, 13, 31, 0.78); backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.42); color: #7dd3fc;
+      font-family: var(--font-heading); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em;
+    }
+    .frq-photo-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    }
+    .frq-photo-stats > div {
+      padding: 12px; border-radius: 14px;
+      background: rgba(6, 13, 31, 0.76); backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .frq-photo-stats strong { display: block; font-family: var(--font-heading); font-size: 1rem; color: #ffffff; }
+    .frq-photo-stats span { font-size: 0.72rem; color: #cbd5e1; }
+
+    .frq-regions-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 22px; padding: 24px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .frq-kicker {
+      display: block; font-family: var(--font-heading); font-size: 0.62rem; font-weight: 700;
+      letter-spacing: 0.16em; color: #38bdf8; margin-bottom: 5px;
+    }
+    .frq-regions-head h3 { font-family: var(--font-heading); font-size: 1.08rem; color: #ffffff; margin-bottom: 4px; }
+    .frq-regions-head p { font-size: 0.8rem; color: #94a3b8; }
+    .frq-regions-list { display: flex; flex-direction: column; gap: 8px; }
+    .frq-region-btn {
+      width: 100%; text-align: left; padding: 11px 14px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(148, 163, 184, 0.16);
+      color: #f8fafc; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+    .frq-region-btn:hover, .frq-region-btn.active {
+      background: rgba(14, 165, 233, 0.15); border-color: rgba(56, 189, 248, 0.55); transform: translateX(3px);
+    }
+    .frq-region-btn strong { display: block; font-size: 0.88rem; color: #ffffff; }
+    .frq-region-btn span { font-size: 0.74rem; color: #94a3b8; }
+    .frq-reg-tag {
+      font-size: 0.68rem; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35);
+      white-space: nowrap;
+    }
+    .frq-reg-tag.hot {
+      background: rgba(56, 189, 248, 0.16); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .frq-pillars-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 28px;
+    }
+    .frq-pillar {
+      padding: 22px; border-radius: 18px;
+      background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.14);
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+    .frq-pillar:hover { border-color: rgba(56, 189, 248, 0.45); transform: translateY(-4px); }
+    .frq-pillar-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 10px;
+      background: rgba(14, 165, 233, 0.18); border: 1px solid rgba(56, 189, 248, 0.35);
+      font-family: var(--font-heading); font-size: 0.8rem; font-weight: 800; color: #38bdf8; margin-bottom: 12px;
+    }
+    .frq-pillar h3 { font-family: var(--font-heading); font-size: 0.94rem; color: #ffffff; margin-bottom: 7px; }
+    .frq-pillar p { font-size: 0.84rem; line-height: 1.6; color: #94a3b8; }
+    .frq-pillar p strong { color: #e2e8f0; }
+
+    .frq-form-card {
+      display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 28px; align-items: center;
+      padding: 30px; border-radius: 22px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(15, 23, 42, 0.88));
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .frq-form-intro h3 { font-family: var(--font-heading); font-size: 1.26rem; color: #ffffff; margin-bottom: 8px; line-height: 1.3; }
+    .frq-form-intro p { font-size: 0.88rem; color: #cbd5e1; line-height: 1.62; margin-bottom: 16px; }
+    .frq-copy-btn {
+      padding: 10px 16px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #e2e8f0; font-size: 0.8rem; font-weight: 700;
+    }
+    .frq-copy-btn:hover { background: rgba(56, 189, 248, 0.18); border-color: #38bdf8; color: #ffffff; }
+    .frq-form-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+    }
+    .frq-form input, .frq-form select {
+      width: 100%; padding: 11px 13px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.96); color: #0f172a;
+      font-size: 0.84rem; font-weight: 500;
+    }
+
+    @media (max-width: 1024px) {
+      .frq-hero-grid, .frq-form-card { grid-template-columns: 1fr; }
+      .frq-pillars-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .franquias-section { padding: 76px 0; }
+      .frq-photo-card { min-height: 290px; }
+      .frq-photo-stats { grid-template-columns: 1fr; gap: 6px; }
+      .frq-pillars-grid, .frq-form-grid { grid-template-columns: 1fr; }
+      .frq-form-card { padding: 22px 18px; }
+    }

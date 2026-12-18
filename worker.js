@@ -61,6 +61,34 @@ export default {
       if (lvRes) return lvRes;
     }
 
+    // Link especial de Franquias AMPLIX (/franquias): entrega Open Graph exclusivo p/ WhatsApp, Instagram, LinkedIn e Ads
+    if (p === '/franquias' || p === '/franquias/' || (p === '/' && url.searchParams.get('franquias') === '1')) {
+      const idxUrl = new URL('/', url.origin);
+      const assetRes = await env.ASSETS.fetch(new Request(idxUrl.toString(), { method: 'GET', headers: request.headers }));
+      let html = await assetRes.text();
+      const frqTitle = '🌎 Seja um Franqueado AMPLIX — Expansão de Norte a Sul do Brasil';
+      const frqDesc = 'Leve uma Franquia AMPLIX para a sua cidade! Modelo chave na mão com ERP próprio, IA, Loja Inverter, Locação de Máquinas e Contratos PMOC com Monitoramento 24/7.';
+      const frqUrl = 'https://klimatek.com.br/franquias';
+      const frqImg = 'https://klimatek.com.br/imgamplix/og-franquias-amplix.jpg';
+      html = html
+        .replace(/<title>[\s\S]*?<\/title>/i, `<title>${frqTitle}</title>`)
+        .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${frqUrl}" />`)
+        .replace(/<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${frqTitle}" />`)
+        .replace(/<meta property="og:description"[\s\S]*?\/>/i, `<meta property="og:description" content="${frqDesc}" />`)
+        .replace(/<meta property="og:image"[^>]*>/i, `<meta property="og:image" content="${frqImg}" />`)
+        .replace(/<meta property="og:image:secure_url"[^>]*>/i, `<meta property="og:image:secure_url" content="${frqImg}" />`)
+        .replace(/<meta name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${frqTitle}" />`)
+        .replace(/<meta name="twitter:description"[\s\S]*?\/>/i, `<meta name="twitter:description" content="${frqDesc}" />`)
+        .replace(/<meta name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${frqImg}" />`);
+      return new Response(html, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=UTF-8',
+          'Cache-Control': 'public, max-age=120'
+        }
+      });
+    }
+
     // Link especial de Locação AMPLIX (/locacao): entrega Open Graph exclusivo p/ WhatsApp, Instagram e Facebook
     if (p === '/locacao' || p === '/locacao/' || (p === '/' && url.searchParams.get('locacao') === '1')) {
       const idxUrl = new URL('/', url.origin);

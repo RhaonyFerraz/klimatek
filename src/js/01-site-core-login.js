@@ -6,8 +6,9 @@
         const ehReload = navEntry && navEntry.type === 'reload';
         const ehRotaLoja = !ehReload && (window.location.pathname === '/loja' || window.location.pathname === '/loja/' || new URLSearchParams(window.location.search).get('loja') === '1');
         const ehRotaLocacao = !ehReload && (window.location.pathname === '/locacao' || window.location.pathname === '/locacao/' || new URLSearchParams(window.location.search).get('locacao') === '1');
-        if (!ehRotaLoja && !ehRotaLocacao) {
-          if (window.location.hash || (ehReload && (window.location.pathname === '/loja' || window.location.pathname === '/loja/' || window.location.pathname === '/locacao' || window.location.pathname === '/locacao/'))) {
+        const ehRotaFranquias = !ehReload && (window.location.pathname === '/franquias' || window.location.pathname === '/franquias/' || new URLSearchParams(window.location.search).get('franquias') === '1');
+        if (!ehRotaLoja && !ehRotaLocacao && !ehRotaFranquias) {
+          if (window.location.hash || (ehReload && ['/loja', '/loja/', '/locacao', '/locacao/', '/franquias', '/franquias/'].includes(window.location.pathname))) {
             history.replaceState(null, document.title, '/');
           }
           window.scrollTo(0, 0);
@@ -19,6 +20,10 @@
         } else if (ehRotaLocacao) {
           window.addEventListener('load', () => {
             setTimeout(() => document.getElementById('locacao')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 180);
+          });
+        } else if (ehRotaFranquias) {
+          window.addEventListener('load', () => {
+            setTimeout(() => document.getElementById('franquias')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 180);
           });
         }
         window.addEventListener('beforeunload', () => {
@@ -174,6 +179,54 @@
       } else {
         prompt('Copie o link de Locação AMPLIX:', link);
       }
+    }
+
+    function selecionarRegiaoFranquia(regiao, btn) {
+      document.querySelectorAll('.frq-region-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const sel = document.getElementById('frq-regiao');
+      if (sel) sel.value = regiao;
+      document.getElementById('frq-cidade')?.focus();
+    }
+
+    function compartilharLinkFranquias(btn) {
+      const link = 'https://klimatek.com.br/franquias';
+      const okFeedback = () => {
+        if (!btn) return;
+        const orig = btn.textContent;
+        btn.textContent = '✅ Link de Franquias Copiado!';
+        setTimeout(() => { btn.textContent = orig; }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(okFeedback).catch(() => prompt('Copie o link de Franquias AMPLIX:', link));
+      } else {
+        prompt('Copie o link de Franquias AMPLIX:', link);
+      }
+    }
+
+    function enviarCandidaturaFranquia(e) {
+      if (e) e.preventDefault();
+      const nome = (document.getElementById('frq-nome')?.value || '').trim();
+      const tel = (document.getElementById('frq-tel')?.value || '').trim();
+      const cidade = (document.getElementById('frq-cidade')?.value || '').trim();
+      const regiao = (document.getElementById('frq-regiao')?.value || 'Brasil').trim();
+      const perfil = (document.getElementById('frq-perfil')?.value || '').trim();
+      if (!nome || !tel || !cidade) {
+        alert('Preencha Nome, WhatsApp e Cidade/Estado pretendido.');
+        return;
+      }
+      const msg = [
+        `🌎 *CANDIDATURA DE FRANQUIA AMPLIX — EXPANSÃO BRASIL*`,
+        `━━━━━━━━━━━━━━━━━━━━━━`,
+        `*Nome:* ${nome}`,
+        `*WhatsApp:* ${tel}`,
+        `*Cidade / UF:* ${cidade}`,
+        `*Região:* ${regiao}`,
+        `*Perfil:* ${perfil}`,
+        ``,
+        `Olá! Tenho interesse em levar uma *Franquia AMPLIX* para minha cidade e gostaria de receber a apresentação oficial e verificar disponibilidade territorial.`
+      ].join('\n');
+      window.open(`https://wa.me/5511998695746?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     }
 
     /* ============ NAV: STICKY SCROLL STYLE ============ */
