@@ -1609,17 +1609,46 @@
       }
     }
 
+    function normalizarFotoLaudoVisita(f, idx) {
+      if (typeof f === 'string') {
+        return { src: f, titulo: `Registro Técnico 0${idx + 1}`, legenda: '', selo: 'CRÍTICO' };
+      }
+      return {
+        src: (f && f.src) || '',
+        titulo: (f && f.titulo) || `Registro Técnico 0${idx + 1}`,
+        legenda: (f && f.legenda) || '',
+        selo: (f && f.selo) || 'CRÍTICO'
+      };
+    }
+
+    function atualizarCampoFotoLaudoVisita(idx, campo, valor) {
+      if (!lvFotosTemp[idx]) return;
+      lvFotosTemp[idx] = normalizarFotoLaudoVisita(lvFotosTemp[idx], idx);
+      lvFotosTemp[idx][campo] = valor;
+    }
+
     function renderizarPreviewFotosLaudoVisita() {
       const grid = document.getElementById('lv-fotos-preview');
       const st = document.getElementById('lv-fotos-status');
       if (!grid) return;
-      if (st) st.textContent = lvFotosTemp.length ? `${lvFotosTemp.length}/4 foto(s) anexada(s).` : 'Nenhuma foto anexada.';
-      grid.innerHTML = lvFotosTemp.map((src, i) => `
-        <div class="lv-foto-thumb">
-          <img src="${src}" alt="Foto visita ${i + 1}" />
-          <button type="button" class="lv-foto-del" title="Remover foto" onclick="removerFotoLaudoVisita(${i})">✕</button>
-        </div>
-      `).join('');
+      if (st) st.textContent = lvFotosTemp.length ? `${lvFotosTemp.length}/4 foto(s) anexada(s) (melhoria automática aplicada).` : 'Nenhuma foto anexada.';
+      grid.innerHTML = lvFotosTemp.map((raw, i) => {
+        const f = normalizarFotoLaudoVisita(raw, i);
+        const seloOpts = ['CRÍTICO', 'AVANÇADO', 'NÃO CONFORME', 'ATENÇÃO', 'OK']
+          .map(op => `<option value="${op}" ${f.selo === op ? 'selected' : ''}>Selo: ${op}</option>`).join('');
+        return `
+          <div class="lv-foto-card">
+            <div class="lv-foto-thumb">
+              <img src="${f.src}" alt="Foto visita ${i + 1}" />
+              <button type="button" class="lv-foto-del" title="Remover foto" onclick="removerFotoLaudoVisita(${i})">✕</button>
+            </div>
+            <div class="lv-foto-meta">
+              <input type="text" placeholder="Título da Figura 0${i + 1} (ex: Circuito Elétrico)" value="${escHtml(f.titulo)}" oninput="atualizarCampoFotoLaudoVisita(${i}, 'titulo', this.value)" />
+              <input type="text" placeholder="Legenda técnica da foto..." value="${escHtml(f.legenda)}" oninput="atualizarCampoFotoLaudoVisita(${i}, 'legenda', this.value)" />
+              <select onchange="atualizarCampoFotoLaudoVisita(${i}, 'selo', this.value)">${seloOpts}</select>
+            </div>
+          </div>`;
+      }).join('');
     }
 
     function removerFotoLaudoVisita(idx) {
@@ -1649,8 +1678,16 @@
             }
             const cv = document.createElement('canvas');
             cv.width = w; cv.height = h;
-            cv.getContext('2d').drawImage(img, 0, 0, w, h);
-            lvFotosTemp.push(cv.toDataURL('image/jpeg', 0.72));
+            const ctx = cv.getContext('2d');
+            try { ctx.filter = 'brightness(1.08) contrast(1.14) saturate(1.06)'; } catch (e) {}
+            ctx.drawImage(img, 0, 0, w, h);
+            const idx = lvFotosTemp.length;
+            lvFotosTemp.push({
+              src: cv.toDataURL('image/jpeg', 0.78),
+              titulo: `Registro Técnico 0${idx + 1}`,
+              legenda: '',
+              selo: 'CRÍTICO'
+            });
             renderizarPreviewFotosLaudoVisita();
           };
           img.src = ev.target.result;
@@ -1658,6 +1695,97 @@
         reader.readAsDataURL(file);
       });
       event.target.value = '';
+    }
+
+    async function aprimorarTextoLaudoVisitaIA(btn) {
+      const getV = id => (document.getElementById(id)?.value || '').trim();
+      const getChk = id => Boolean(document.getElementById(id)?.checked);
+      const diagBruto = getV('lv-diagnostico');
+      const recBruta = getV('lv-recomendacao');
+      if (!diagBruto && !recBruta) {
+        alert('Escreva pelo menos algumas palavras no campo "Diagnóstico Técnico Constatado" antes de clicar em Aprimorar com IA.');
+        return;
+      }
+      const txtOrig = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '✨ Aprimorando parecer técnico...'; }
+      try {
+        const payload = {
+          cliente: getV('lv-cliente'),
+          administradora: getV('lv-administradora'),
+          motivo: getV('lv-motivo'),
+          tipoEq: getV('lv-tipo-eq'),
+          marcaModelo: getV('lv-marca-modelo'),
+          btu: getV('lv-btu'),
+          diagnosticoBruto: diagBruto,
+          recomendacaoBruta: recBruta,
+          checklist: {
+            eletricaAdequada: getChk('lv-chk-eletrica'),
+            drenoOk: getChk('lv-chk-dreno'),
+            tubulacaoOk: getChk('lv-chk-tubulacao'),
+            acessoSeguro: getChk('lv-chk-acesso'),
+            necessitaLimpeza: getChk('lv-chk-limpeza'),
+            suspeitaVazamento: getChk('lv-chk-vazamento')
+          },
+          medicoes: {
+            tensao: getV('lv-m-tensao'),
+            corrente: getV('lv-m-corrente'),
+            pressao: getV('lv-m-pressao'),
+            retorno: getV('lv-m-ret'),
+            insuflamento: getV('lv-m-ins')
+          },
+          fotosLegendas: lvFotosTemp.map((f, i) => normalizarFotoLaudoVisita(f, i)).map(f => `${f.titulo}: ${f.legenda} (${f.selo})`)
+        };
+        const res = await fetch('/api/ai/laudo-visita', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Não foi possível conectar à IA técnica.');
+        }
+        if (data.diagnostico) document.getElementById('lv-diagnostico').value = data.diagnostico;
+        if (data.recomendacao) document.getElementById('lv-recomendacao').value = data.recomendacao;
+        if (data.conclusao && document.getElementById('lv-conclusao')) document.getElementById('lv-conclusao').value = data.conclusao;
+        alert('✨ Texto técnico aprimorado no padrão AMPLIX! Revise e clique em Salvar.');
+      } catch (err) {
+        alert('⚠️ ' + (err.message || 'Falha ao aprimorar texto com IA.'));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = txtOrig || '✨ Aprimorar Texto Técnico com IA'; }
+      }
+    }
+
+    async function publicarLaudoVisitaOnline(item) {
+      if (!item || !item.id) return;
+      try {
+        const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+        if (!cfg || typeof montarUrlEndpointNuvem !== 'function') return;
+        const urlPub = montarUrlEndpointNuvem(cfg, `laudos_visita_publicos/${encodeURIComponent(item.id)}`);
+        await fetch(urlPub, {
+          method: 'PUT',
+          headers: typeof obterHeadersNuvem === 'function' ? obterHeadersNuvem(true) : { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item)
+        });
+      } catch (e) {}
+    }
+
+    function obterLinkPublicoLaudoVisita(lvId) {
+      return `https://klimatek.com.br/laudo-visita/${encodeURIComponent(lvId)}`;
+    }
+
+    function copiarLinkLaudoVisita(lvId, btn) {
+      const link = obterLinkPublicoLaudoVisita(lvId);
+      const okFeedback = () => {
+        if (!btn) return;
+        const orig = btn.textContent;
+        btn.textContent = '✅ Link Copiado!';
+        setTimeout(() => { btn.textContent = orig; }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(okFeedback).catch(() => prompt('Copie o link do Laudo de Visita:', link));
+      } else {
+        prompt('Copie o link do Laudo de Visita:', link);
+      }
     }
 
     function abrirFormularioNovoLaudoVisita(lvId) {
@@ -1677,11 +1805,14 @@
           document.getElementById('lv-form-titulo').textContent = `✏️ Editar Laudo de Visita ${item.id}`;
           setV('lv-id', item.id);
           setV('lv-cliente', item.cliente);
+          setV('lv-administradora', item.administradora);
           setV('lv-telefone', item.telefone);
           setV('lv-doc', item.doc);
           setV('lv-email', item.email);
           setV('lv-data', item.dataVisita || hoje);
-          setV('lv-motivo', item.motivo || 'Avaliação para Instalação');
+          setV('lv-hora-ini', item.horaInicio);
+          setV('lv-hora-fim', item.horaFim);
+          setV('lv-motivo', item.motivo || 'Vistoria Técnica de Campo');
           setV('lv-endereco', item.endereco);
           setV('lv-urgencia', item.urgencia || 'normal');
           setV('lv-tipo-eq', item.tipoEq || 'Split Hi-Wall Inverter');
@@ -1703,11 +1834,12 @@
           setChk('lv-chk-vazamento', item.checklist?.vazamento);
           setV('lv-diagnostico', item.diagnostico);
           setV('lv-recomendacao', item.recomendacao);
+          setV('lv-conclusao', item.conclusao);
           setV('lv-obs', item.obs);
-          lvFotosTemp = Array.isArray(item.fotos) ? [...item.fotos] : [];
+          lvFotosTemp = Array.isArray(item.fotos) ? item.fotos.map((f, i) => normalizarFotoLaudoVisita(f, i)) : [];
         }
       } else {
-        document.getElementById('lv-form-titulo').textContent = '📋 Novo Laudo Técnico de Visita (Pré-Orçamento)';
+        document.getElementById('lv-form-titulo').textContent = '📋 Novo Laudo Técnico de Visita — AMPLIX';
         setV('lv-id', '');
         setV('lv-data', hoje);
         setV('lv-tecnico', tecnicoLogado ? tecnicoLogado.nome : '');
@@ -1749,10 +1881,13 @@
 
       const dados = {
         cliente,
+        administradora: getV('lv-administradora'),
         telefone,
         doc: getV('lv-doc'),
         email: getV('lv-email'),
         dataVisita: getV('lv-data') || new Date().toISOString().slice(0, 10),
+        horaInicio: getV('lv-hora-ini'),
+        horaFim: getV('lv-hora-fim'),
         motivo: getV('lv-motivo'),
         endereco,
         urgencia: getV('lv-urgencia') || 'normal',
@@ -1781,8 +1916,9 @@
         },
         diagnostico,
         recomendacao: getV('lv-recomendacao'),
+        conclusao: getV('lv-conclusao'),
         obs: getV('lv-obs'),
-        fotos: lvFotosTemp.slice(0, 4),
+        fotos: lvFotosTemp.slice(0, 4).map((f, i) => normalizarFotoLaudoVisita(f, i)),
         atualizadoEm: new Date().toISOString()
       };
 
@@ -1794,9 +1930,9 @@
         }
       }
       if (!itemFinal) {
-        const seq = String(lista.length + 1).padStart(3, '0') + String(Math.floor(Math.random() * 90 + 10));
+        const seq = String(lista.length + 1).padStart(3, '0');
         itemFinal = {
-          id: `LV-${ano}-${seq}`,
+          id: `AMPLIX-LV-${ano}-${seq}`,
           status: 'aguardando',
           criadoEm: new Date().toISOString(),
           ...dados
@@ -1805,12 +1941,13 @@
       }
 
       salvarListaLaudosVisita(lista);
+      publicarLaudoVisitaOnline(itemFinal);
       fecharFormularioLaudoVisita();
       renderizarModuloLaudoVisita();
       if (imprimirAgora) {
         imprimirLaudoVisita(itemFinal.id);
       } else {
-        alert(`✅ Laudo Técnico de Visita ${itemFinal.id} salvo com sucesso!`);
+        alert(`✅ Laudo Técnico de Visita ${itemFinal.id} salvo e publicado online com QR Code!`);
       }
     }
 
@@ -1844,7 +1981,7 @@
       }
       if (termo) {
         lista = lista.filter(x =>
-          `${x.id} ${x.cliente} ${x.telefone} ${x.marcaModelo} ${x.tipoEq} ${x.tecnico} ${x.diagnostico}`
+          `${x.id} ${x.cliente} ${x.administradora || ''} ${x.telefone} ${x.marcaModelo} ${x.tipoEq} ${x.tecnico} ${x.diagnostico}`
             .toLowerCase().includes(termo)
         );
       }
@@ -1854,7 +1991,7 @@
           <div style="grid-column:1/-1;background:#fff;border:1px dashed #cbd5e1;border-radius:16px;padding:34px 20px;text-align:center;color:#64748b;">
             <div style="font-size:1.6rem;margin-bottom:6px;">📋</div>
             <strong style="color:#0f172a;display:block;margin-bottom:4px;">Nenhum Laudo de Visita encontrado</strong>
-            <span style="font-size:0.82rem;">Clique em <strong>＋ Novo Laudo de Visita</strong> para emitir um parecer técnico antes do orçamento.</span>
+            <span style="font-size:0.82rem;">Clique em <strong>＋ Novo Laudo de Visita</strong> para emitir um parecer técnico no padrão executivo AMPLIX.</span>
           </div>`;
         return;
       }
@@ -1876,11 +2013,11 @@
                 <span class="lv-badge-st ${st}">${stLabel[st] || st}</span>
                 <span class="lv-badge-urg ${urg}">${urgLabel[urg] || urg}</span>
               </div>
-              <span style="font-size:0.74rem;color:#64748b;font-weight:700;">📅 ${dataBR}</span>
+              <span style="font-size:0.74rem;color:#64748b;font-weight:700;">📅 ${dataBR}${lv.horaInicio ? ' • ' + escHtml(lv.horaInicio) : ''}</span>
             </div>
 
             <div>
-              <div style="font-size:0.98rem;font-weight:800;color:#0b1324;">${escHtml(lv.cliente)}</div>
+              <div style="font-size:0.98rem;font-weight:800;color:#0b1324;">${escHtml(lv.cliente)}${lv.administradora ? ' <span style="font-weight:600;color:#0369a1;font-size:0.82rem;">(' + escHtml(lv.administradora) + ')</span>' : ''}</div>
               <div style="font-size:0.76rem;color:#64748b;">📱 ${escHtml(lv.telefone)} • 📍 ${escHtml(lv.endereco)}</div>
             </div>
 
@@ -1897,8 +2034,9 @@
             </div>
 
             <div class="lv-card-actions">
-              <button type="button" class="lv-act-btn" onclick="imprimirLaudoVisita('${escHtml(lv.id)}')">🖨️ PDF / Imprimir</button>
+              <button type="button" class="lv-act-btn" onclick="imprimirLaudoVisita('${escHtml(lv.id)}')">🖨️ PDF Executivo</button>
               <button type="button" class="lv-act-btn wa" onclick="enviarWhatsAppLaudoVisita('${escHtml(lv.id)}')">💬 WhatsApp</button>
+              <button type="button" class="lv-act-btn" onclick="copiarLinkLaudoVisita('${escHtml(lv.id)}', this)">🔗 Copiar Link</button>
               ${isGerente ? `<button type="button" class="lv-act-btn orc" onclick="gerarOrcamentoDeLaudoVisita('${escHtml(lv.id)}')">💰 Gerar Orçamento</button>` : ''}
               <button type="button" class="lv-act-btn" onclick="abrirFormularioNovoLaudoVisita('${escHtml(lv.id)}')">✏️ Editar</button>
               ${isGerente ? `<button type="button" class="lv-act-btn del" onclick="excluirLaudoVisita('${escHtml(lv.id)}')">🗑️</button>` : ''}
@@ -1924,11 +2062,11 @@
 
       abrirModalFormOrcamento();
       const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
-      setV('orc-cliente', lv.cliente);
+      setV('orc-cliente', lv.administradora ? `${lv.administradora} (${lv.cliente})` : lv.cliente);
       setV('orc-telefone', lv.telefone);
       setV('orc-email', lv.email);
       setV('orc-endereco', lv.endereco);
-      setV('orc-obs', `Referente ao Laudo Técnico de Visita ${lv.id} (${lv.motivo || 'Vistoria'}). Diagnóstico: ${lv.diagnostico}${lv.obs ? ' | Obs: ' + lv.obs : ''}`);
+      setV('orc-obs', `Referente ao Laudo Técnico de Visita ${lv.id}. Diagnóstico: ${lv.diagnostico}${lv.obs ? ' | Obs: ' + lv.obs : ''}`);
 
       const editor = document.getElementById('orc-items-editor');
       if (editor) {
@@ -1954,168 +2092,255 @@
     function enviarWhatsAppLaudoVisita(lvId) {
       const lv = obterListaLaudosVisita().find(x => x.id === lvId);
       if (!lv) return;
+      publicarLaudoVisitaOnline(lv);
       const fone = String(lv.telefone || '').replace(/\D/g, '');
       const foneFull = fone.length >= 10 && !fone.startsWith('55') ? '55' + fone : fone;
       const dataBR = lv.dataVisita ? lv.dataVisita.split('-').reverse().join('/') : '';
+      const horTxt = (lv.horaInicio && lv.horaFim) ? ` (${lv.horaInicio} às ${lv.horaFim})` : (lv.horaInicio ? ` (${lv.horaInicio})` : '');
+      const link = obterLinkPublicoLaudoVisita(lv.id);
       const linhas = [
-        `❄️ *AMPLIX Climatização & Sistemas HVAC*`,
-        `📋 *LAUDO TÉCNICO DE VISITA (PRÉ-ORÇAMENTO)*`,
-        `━━━━━━━━━━━━━━━━━━━━━━`,
-        `*Nº do Laudo:* ${lv.id}`,
-        `*Data da Visita:* ${dataBR}`,
-        `*Cliente:* ${lv.cliente}`,
-        `*Equipamento:* ${lv.tipoEq || '-'}${lv.marcaModelo ? ' — ' + lv.marcaModelo : ''}${lv.btu ? ' (' + lv.btu + ')' : ''}`,
+        `Olá! Tudo bem? 👋`,
         ``,
-        `🔍 *Diagnóstico Constatado:*`,
-        lv.diagnostico || '-',
-        lv.recomendacao ? `\n✅ *Serviços / Peças Recomendadas:*\n${lv.recomendacao}` : '',
+        `Segue o *Laudo Técnico de Visita* referente à inspeção realizada em *${dataBR}${horTxt}*${lv.administradora ? ' no imóvel administrado pela *' + lv.administradora + '* (Inquilino: *' + lv.cliente + '*)' : ' para *' + lv.cliente + '*'}.`,
         ``,
-        `📌 _Este laudo técnico precede o envio da proposta comercial (orçamento). Em breve enviaremos os valores detalhados._`,
-        `Qualquer dúvida, estamos à disposição!`
-      ].filter(Boolean).join('\n');
+        `📋 *Laudo Nº:* ${lv.id}`,
+        `👷 *Responsável Técnico:* ${lv.tecnico || 'Equipe AMPLIX'}`,
+        `🏢 *Empresa:* AMPLIX Climatização`,
+        ``,
+        `No documento constam todas as constatações técnicas, o registro fotográfico comentado e as recomendações corretivas.`,
+        ``,
+        `🔗 *Acesse o Laudo Digital Oficial (com opção para baixar o PDF):*`,
+        link,
+        ``,
+        `Ficamos à disposição para esclarecer qualquer dúvida e encaminhar o orçamento completo dos serviços recomendados! ✅`
+      ].join('\n');
       window.open(`https://wa.me/${foneFull}?text=${encodeURIComponent(linhas)}`, '_blank', 'noopener');
     }
 
     function imprimirLaudoVisita(lvId) {
       const lv = obterListaLaudosVisita().find(x => x.id === lvId);
       if (!lv) return;
+      publicarLaudoVisitaOnline(lv);
+      const origin = window.location.origin;
+      const publicLink = obterLinkPublicoLaudoVisita(lv.id);
+      const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&color=0b1324&bgcolor=ffffff&data=${encodeURIComponent(publicLink)}`;
+      const logoSrc = `${origin}/imgamplix/logo-amplix.png`;
       const dataBR = lv.dataVisita ? lv.dataVisita.split('-').reverse().join('/') : '—';
-      const urgMap = { normal: 'Normal (Preventivo / Planejamento)', atencao: 'Atenção (Intervenção Breve)', critico: 'CRÍTICO (Parada Iminente / Risco)' };
+      const horarioTxt = (lv.horaInicio || lv.horaFim)
+        ? ` — ${lv.horaInicio ? 'Início às <strong>' + escHtml(lv.horaInicio) + '</strong>' : ''}${lv.horaInicio && lv.horaFim ? ' e ' : ''}${lv.horaFim ? 'término às <strong>' + escHtml(lv.horaFim) + '</strong>' : ''}`
+        : '';
+      const emissaoBR = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+      const admTxt = String(lv.administradora || '').trim();
+      const subHeader = admTxt ? `${lv.id} • ${admTxt} (${lv.cliente})` : `${lv.id} • ${lv.cliente}`;
       const chk = lv.checklist || {};
       const med = lv.medicoes || {};
-      const chkRows = [
-        ['Ponto elétrico / disjuntor adequado', chk.eletrica],
-        ['Ponto de dreno disponível / desobstruído', chk.dreno],
-        ['Tubulação de cobre / isolamento OK', chk.tubulacao],
-        ['Acesso seguro / suporte verificado', chk.acesso],
-        ['Necessita higienização / limpeza química', chk.limpeza],
-        ['Suspeita de vazamento / baixa carga de gás', chk.vazamento]
-      ].map(([lbl, ok]) => `<li><span class="chk-box">${ok ? '✓' : '—'}</span> ${escHtml(lbl)}</li>`).join('');
 
-      const fotosHtml = (Array.isArray(lv.fotos) && lv.fotos.length) ? `
-        <div class="sec">
-          <h3>Registro Fotográfico da Vistoria</h3>
-          <div class="fotos">${lv.fotos.map((src, i) => `<div class="foto"><img src="${src}" alt="Foto ${i + 1}" /></div>`).join('')}</div>
-        </div>` : '';
+      const cardsCrit = [
+        { cls: chk.eletrica ? 'ok' : 'red', pill: chk.eletrica ? 'Conforme' : 'Crítico', title: 'Circuito Elétrico', desc: chk.eletrica ? 'Ponto elétrico e proteção por disjuntor verificados em condições adequadas.' : 'Circuito elétrico sem adequação ou proteção exclusiva recomendada (ABNT NBR 5410).' },
+        { cls: chk.vazamento ? 'red' : 'ok', pill: chk.vazamento ? 'Crítico' : 'Normal', title: 'Estanqueidade / Gás', desc: chk.vazamento ? 'Indício ou ponto de vazamento de fluido refrigerante identificado na vistoria.' : 'Sem indícios aparentes de vazamento nas conexões inspecionadas.' },
+        { cls: chk.limpeza ? 'amber' : 'ok', pill: chk.limpeza ? 'Avançado' : 'Normal', title: 'Sujidade & Filtros', desc: chk.limpeza ? 'Filtros e componentes com excesso de impurezas, exigindo higienização técnica.' : 'Nível de limpeza e conservação dos filtros dentro do aceitável.' },
+        { cls: (!chk.tubulacao || !chk.dreno) ? 'amber' : 'ok', pill: (!chk.tubulacao || !chk.dreno) ? 'Atenção' : 'Conforme', title: 'Infraestrutura', desc: (!chk.tubulacao || !chk.dreno) ? 'Tubulação, isolamento térmico ou drenagem necessitam revisão técnica.' : 'Tubulação, isolamento térmico e drenagem verificados na inspeção.' }
+      ];
 
-      const recLinhas = String(lv.recomendacao || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      const recHtml = recLinhas.length
-        ? `<ul class="rec-list">${recLinhas.map(l => `<li>${escHtml(l)}</li>`).join('')}</ul>`
-        : `<p>A definir conforme análise complementar de engenharia.</p>`;
+      const fotosNorm = (Array.isArray(lv.fotos) ? lv.fotos : []).slice(0, 4).map((f, idx) => normalizarFotoLaudoVisita(f, idx)).filter(f => f.src);
+      const seloCls = (s) => {
+        const u = String(s || '').toUpperCase();
+        if (u.includes('CRÍT') || u.includes('CRIT')) return 'crit';
+        if (u.includes('OK') || u.includes('CONF') || u.includes('NORM')) return 'ok';
+        return 'warn';
+      };
 
-      const w = window.open('', '_blank', 'width=920,height=1080');
+      const diagBlocos = String(lv.diagnostico || '').split(/\r?\n+/).map(s => s.trim()).filter(Boolean);
+      const recBlocos = String(lv.recomendacao || '').split(/\r?\n+/).map(s => s.replace(/^[-•*\d.)\s]+/, '').trim()).filter(Boolean);
+      const conclusaoTxt = String(lv.conclusao || '').trim() ||
+        `Com base na inspeção presencial realizada em ${dataBR} e nas evidências técnicas registradas, recomenda-se a execução das adequações descritas na Seção ${fotosNorm.length ? '7' : '6'} para restabelecer a segurança elétrica, a eficiência térmica e a confiabilidade do equipamento. A AMPLIX Climatização permanece à disposição ${admTxt ? 'da ' + admTxt + ' e ' : ''}de ${lv.cliente} para o envio do orçamento detalhado e pronta execução dos serviços.`;
+
+      const medItems = [
+        med.tensao ? `Tensão: <strong>${escHtml(med.tensao)}</strong>` : '',
+        med.corrente ? `Corrente: <strong>${escHtml(med.corrente)}</strong>` : '',
+        med.pressao ? `Pressão: <strong>${escHtml(med.pressao)}</strong>` : '',
+        med.retorno ? `Retorno: <strong>${escHtml(med.retorno)}°C</strong>` : '',
+        med.insuflamento ? `Insufl.: <strong>${escHtml(med.insuflamento)}°C</strong>` : '',
+        med.deltaT ? `Delta T: <strong>${escHtml(med.deltaT)}°C</strong>` : ''
+      ].filter(Boolean);
+
+      const totalPags = fotosNorm.length > 0 ? 3 : 2;
+
+      const w = window.open('', '_blank', 'width=940,height=1120');
       if (!w) { alert('Libere pop-ups no navegador para abrir o PDF do Laudo de Visita.'); return; }
       w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8" />
-        <title>Laudo Técnico de Visita ${escHtml(lv.id)} — AMPLIX</title>
+        <title>Laudo Técnico de Visita ${escHtml(lv.id)} — AMPLIX Climatização</title>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
         <style>
-          * { box-sizing: border-box; }
-          body { font-family: 'Inter', Arial, sans-serif; color: #0f172a; margin: 0; padding: 24px; background: #fff; }
-          .sheet { max-width: 820px; margin: 0 auto; }
-          .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0284c7; padding-bottom: 14px; margin-bottom: 16px; gap: 16px; }
-          .hdr img { height: 48px; background: #0b1324; padding: 8px 14px; border-radius: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .hdr-info { font-size: 11px; color: #475569; line-height: 1.45; }
-          .doc-badge { text-align: right; }
-          .doc-badge .tag { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.08em; }
-          .doc-badge h1 { font-size: 17px; margin: 6px 0 2px; color: #0b1324; }
-          .doc-badge .num { font-size: 13px; font-weight: 800; color: #0284c7; }
-          .sec { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; page-break-inside: avoid; }
-          .sec h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #0369a1; margin: 0 0 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
-          .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 12px; }
-          .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; font-size: 12px; }
-          .med-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; text-align: center; }
-          .med-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px; }
-          .med-box small { display: block; font-size: 10px; color: #64748b; }
-          .med-box strong { font-size: 13px; color: #0b1324; }
-          .chk-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; font-size: 11.5px; }
-          .chk-box { display: inline-block; width: 16px; text-align: center; font-weight: 800; color: #0284c7; }
-          .txt { font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; margin: 0; }
-          .rec-list { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.55; }
-          .fotos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-          .foto img { width: 100%; height: 180px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
-          .nota { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 9px 12px; font-size: 11px; color: #0c4a6e; margin-bottom: 16px; }
-          .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 28px; page-break-inside: avoid; }
-          .sig-line { border-top: 1px solid #475569; padding-top: 6px; text-align: center; font-size: 11px; color: #334155; }
-          .no-print { text-align: center; margin-bottom: 16px; }
-          .no-print button { padding: 10px 20px; border-radius: 8px; border: none; background: #0284c7; color: #fff; font-weight: 700; cursor: pointer; }
-          @media print { .no-print { display: none; } body { padding: 0; } }
+          @page { size: A4 portrait; margin: 0; }
+          * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          body { font-family: 'Inter', Arial, sans-serif; background: #e2e8f0; color: #0f172a; line-height: 1.5; }
+          .toolbar-print { position: sticky; top: 0; z-index: 100; background: #060d1f; color: #f8fafc; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(56,189,248,0.25); }
+          .toolbar-print .left { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; font-weight: 600; }
+          .toolbar-print .left img { height: 28px; }
+          .toolbar-print button { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border: none; padding: 9px 18px; border-radius: 9px; font-weight: 700; cursor: pointer; }
+          .page { width: 210mm; height: 297mm; margin: 16px auto; background: #fff; overflow: hidden; box-shadow: 0 18px 50px rgba(15,23,42,0.18); page-break-after: always; break-after: page; display: flex; flex-direction: column; }
+          .page:last-of-type { page-break-after: auto; break-after: auto; }
+          @media print { body { background: #fff; } .toolbar-print { display: none !important; } .page { margin: 0; box-shadow: none; } }
+          .inner-header { background: #060d1f; color: #fff; padding: 6mm 15mm; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #0284c7; flex-shrink: 0; }
+          .inner-header img { height: 30px; }
+          .inner-header-right { text-align: right; }
+          .inner-header-right .h-tag { font-family: 'Orbitron', sans-serif; font-size: 7.2pt; letter-spacing: 0.14em; color: #38bdf8; text-transform: uppercase; display: block; }
+          .inner-header-right .h-sub { font-size: 8.2pt; color: #cbd5e1; font-weight: 600; }
+          .inner-body { padding: 7.5mm 15mm 5.5mm; flex: 1; display: flex; flex-direction: column; gap: 5mm; }
+          .inner-footer { padding: 4mm 15mm 5.5mm; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; font-size: 7.6pt; color: #64748b; flex-shrink: 0; }
+          .inner-footer strong { color: #0b1324; }
+          .sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2.8mm; }
+          .sec-num { width: 22px; height: 22px; border-radius: 6px; background: #0284c7; color: #fff; font-family: 'Orbitron', sans-serif; font-size: 8pt; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+          .sec-head h2 { font-family: 'Orbitron', sans-serif; font-size: 10.2pt; font-weight: 800; color: #0b1324; text-transform: uppercase; letter-spacing: 0.04em; }
+          .info-table { width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; font-size: 8.8pt; }
+          .info-table tr { border-bottom: 1px solid #e2e8f0; }
+          .info-table th { width: 30%; text-align: left; padding: 6.5px 11px; background: #f1f5f9; color: #334155; font-weight: 700; font-size: 8.2pt; }
+          .info-table td { padding: 6.5px 11px; color: #0f172a; }
+          .prose { font-size: 9pt; color: #334155; text-align: justify; line-height: 1.58; }
+          .crit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.2mm; }
+          .crit-card { border-radius: 10px; padding: 3.2mm; border: 1px solid #e2e8f0; background: #f8fafc; border-top: 3.5px solid #0284c7; }
+          .crit-card.red { border-top-color: #dc2626; background: #fef2f2; border-color: #fecaca; }
+          .crit-card.amber { border-top-color: #d97706; background: #fffbeb; border-color: #fde68a; }
+          .crit-card.ok { border-top-color: #16a34a; background: #f0fdf4; border-color: #bbf7d0; }
+          .crit-pill { display: inline-block; font-size: 6.6pt; font-weight: 800; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; margin-bottom: 4px; color: #fff; background: #0284c7; }
+          .crit-card.red .crit-pill { background: #dc2626; }
+          .crit-card.amber .crit-pill { background: #d97706; }
+          .crit-card.ok .crit-pill { background: #16a34a; }
+          .crit-card h4 { font-size: 8.4pt; font-weight: 800; color: #0b1324; margin-bottom: 3px; }
+          .crit-card p { font-size: 7.5pt; color: #475569; line-height: 1.38; }
+          .scope-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2mm 6mm; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 3.5mm 4.5mm; }
+          .scope-item { display: flex; align-items: flex-start; gap: 7px; font-size: 8.4pt; color: #1e293b; }
+          .scope-chk { color: #0284c7; font-weight: 900; }
+          .med-strip { display: flex; flex-wrap: wrap; gap: 8px; padding: 3mm 4mm; border-radius: 9px; background: #f0f9ff; border: 1px solid #bae6fd; font-size: 8.2pt; color: #0c4a6e; }
+          .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; flex: 1; }
+          .photo-card { border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+          .photo-img-box { position: relative; height: 67mm; background: #0b1324; overflow: hidden; }
+          .photo-img-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+          .photo-badge { position: absolute; top: 8px; left: 8px; background: rgba(6,13,31,0.85); color: #fff; font-family: 'Orbitron', sans-serif; font-size: 7pt; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(56,189,248,0.45); }
+          .photo-sev { position: absolute; top: 8px; right: 8px; font-size: 6.8pt; font-weight: 800; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; color: #fff; }
+          .photo-sev.crit { background: #dc2626; }
+          .photo-sev.warn { background: #d97706; }
+          .photo-sev.ok { background: #16a34a; }
+          .photo-cap { padding: 3.5mm 4mm 4mm; flex: 1; }
+          .photo-cap h4 { font-size: 8.8pt; font-weight: 800; color: #0b1324; margin-bottom: 3px; }
+          .photo-cap p { font-size: 7.9pt; color: #475569; line-height: 1.48; text-align: justify; }
+          .finding-list { display: flex; flex-direction: column; gap: 2.5mm; }
+          .finding-item { padding: 2.8mm 3.8mm; border-radius: 9px; background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3.5px solid #dc2626; font-size: 8.4pt; color: #1e293b; line-height: 1.48; }
+          .finding-item.amber { border-left-color: #d97706; }
+          .rec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+          .rec-card { padding: 3mm 3.8mm; border-radius: 10px; background: #f0f9ff; border: 1px solid #bae6fd; font-size: 8.2pt; color: #0f172a; line-height: 1.45; }
+          .rec-card .rec-n { display: inline-block; font-family: 'Orbitron', sans-serif; font-size: 6.8pt; font-weight: 800; color: #0369a1; background: #e0f2fe; padding: 2px 7px; border-radius: 999px; margin-bottom: 4px; }
+          .conclusion-box { background: linear-gradient(135deg, #060d1f 0%, #0d1f42 100%); color: #f8fafc; border-radius: 12px; padding: 4.5mm 5.5mm; border-left: 4px solid #38bdf8; }
+          .conclusion-box h3 { font-family: 'Orbitron', sans-serif; font-size: 8.8pt; color: #38bdf8; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+          .conclusion-box p { font-size: 8.4pt; color: #e2e8f0; line-height: 1.54; text-align: justify; }
+          .sig-section { margin-top: auto; padding-top: 5mm; display: grid; grid-template-columns: 1fr 1fr auto; gap: 8mm; align-items: start; }
+          .sig-box { text-align: center; }
+          .sig-line { border-top: 1.5px solid #334155; padding-top: 6px; }
+          .sig-box strong { display: block; font-size: 9pt; color: #0b1324; }
+          .sig-box span { display: block; font-size: 7.6pt; color: #64748b; }
+          .qr-verify-box { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; }
+          .qr-verify-box img { width: 58px; height: 58px; display: block; border-radius: 4px; }
+          .qr-verify-txt { font-size: 6.7pt; color: #475569; line-height: 1.35; max-width: 96px; }
+          .qr-verify-txt strong { display: block; font-size: 7.2pt; color: #0b1324; margin-bottom: 2px; }
         </style></head><body>
-        <div class="no-print"><button onclick="window.print()">🖨️ Imprimir / Salvar em PDF</button></div>
-        <div class="sheet">
-          <div class="hdr">
+        <div class="toolbar-print">
+          <div class="left"><img src="${logoSrc}" alt="AMPLIX" /><span>Laudo Técnico de Visita • ${escHtml(subHeader)}</span></div>
+          <button type="button" onclick="window.print()">🖨️ Salvar em PDF / Imprimir A4</button>
+        </div>
+
+        <section class="page">
+          <header class="inner-header">
+            <img src="${logoSrc}" alt="AMPLIX" />
+            <div class="inner-header-right"><span class="h-tag">Laudo Técnico de Visita</span><span class="h-sub">Nº ${escHtml(subHeader)}</span></div>
+          </header>
+          <main class="inner-body">
             <div>
-              <img src="${window.location.origin}/imgamplix/logo-amplix.png" alt="AMPLIX" />
-              <div class="hdr-info">
-                <strong>AMPLIX Climatização &amp; Sistemas HVAC</strong> • CNPJ: 26.265.129/0001-15<br/>
-                Rua Antonio Luiz Pires, 1359 — Itobi/SP • WhatsApp: (11) 99869-5746 • contato@klimatek.com.br
+              <div class="sec-head"><span class="sec-num">1</span><h2>Identificação da Vistoria e Partes Envolvidas</h2></div>
+              <table class="info-table">
+                <tr><th>Laudo Técnico Nº</th><td><strong>${escHtml(lv.id)}</strong></td></tr>
+                ${admTxt ? `<tr><th>Administradora / Empresa</th><td><strong>${escHtml(admTxt)}</strong></td></tr>` : ''}
+                <tr><th>${admTxt ? 'Inquilino / Ocupante' : 'Cliente'}</th><td><strong>${escHtml(lv.cliente)}</strong>${lv.telefone ? ' — ' + escHtml(lv.telefone) : ''}</td></tr>
+                ${lv.endereco ? `<tr><th>Endereço do Local</th><td>${escHtml(lv.endereco)}</td></tr>` : ''}
+                <tr><th>Data e Horário da Visita</th><td>${escHtml(dataBR)}${horarioTxt}</td></tr>
+                <tr><th>Equipamento / Ambiente</th><td>${escHtml(lv.tipoEq || 'Equipamento')}${lv.marcaModelo ? ' • ' + escHtml(lv.marcaModelo) : ''}${lv.btu ? ' (' + escHtml(lv.btu) + ')' : ''}${lv.ambiente ? ' — ' + escHtml(lv.ambiente) : ''}</td></tr>
+                <tr><th>Empresa Executora</th><td><strong>AMPLIX Climatização</strong></td></tr>
+                <tr><th>Responsável Técnico</th><td><strong>${escHtml(lv.tecnico || 'Equipe AMPLIX')}</strong></td></tr>
+              </table>
+            </div>
+            <div>
+              <div class="sec-head"><span class="sec-num">2</span><h2>Objetivo do Laudo</h2></div>
+              <p class="prose">O presente Laudo Técnico de Visita tem por objetivo registrar de forma clara, imparcial e documentada as condições reais de instalação, operação, alimentação elétrica, estanqueidade frigorígena e higienização constatadas durante a vistoria técnica realizada para <strong>${escHtml(admTxt || lv.cliente)}</strong>${admTxt ? ' (ocupante: <strong>' + escHtml(lv.cliente) + '</strong>)' : ''}. Este documento subsidia a tomada de decisão quanto às adequações corretivas e preventivas indispensáveis à segurança e ao correto funcionamento do equipamento de climatização.</p>
+            </div>
+            <div>
+              <div class="sec-head"><span class="sec-num">3</span><h2>Resumo Executivo de Criticidade</h2></div>
+              <div class="crit-grid">${cardsCrit.map(c => `<div class="crit-card ${c.cls}"><span class="crit-pill">${c.pill}</span><h4>${c.title}</h4><p>${c.desc}</p></div>`).join('')}</div>
+            </div>
+            ${medItems.length ? `<div class="med-strip"><strong>Medições em Campo:</strong> ${medItems.join(' • ')}</div>` : ''}
+            <div>
+              <div class="sec-head"><span class="sec-num">4</span><h2>Escopo da Inspeção Técnica Realizada</h2></div>
+              <div class="scope-grid">
+                <div class="scope-item"><span class="scope-chk">✓</span><span>Verificação do ponto de alimentação elétrica e proteção por disjuntor</span></div>
+                <div class="scope-item"><span class="scope-chk">✓</span><span>Inspeção das conexões elétricas, borneira e condutores</span></div>
+                <div class="scope-item"><span class="scope-chk">✓</span><span>Avaliação visual das válvulas de serviço e conexões flangeadas</span></div>
+                <div class="scope-item"><span class="scope-chk">✓</span><span>Inspeção do isolamento térmico e sistema de drenagem</span></div>
+                <div class="scope-item"><span class="scope-chk">✓</span><span>Análise do estado de conservação e sujidade de filtros e componentes</span></div>
+                <div class="scope-item"><span class="scope-chk">✓</span><span>Levantamento fotográfico e parecer técnico das não conformidades</span></div>
               </div>
             </div>
-            <div class="doc-badge">
-              <span class="tag">PRÉ-ORÇAMENTO • VISTORIA TÉCNICA</span>
-              <h1>Laudo Técnico de Visita</h1>
-              <div class="num">${escHtml(lv.id)} • ${dataBR}</div>
+          </main>
+          <footer class="inner-footer"><span><strong>AMPLIX Climatização</strong></span><span>Laudo Técnico de Visita nº ${escHtml(lv.id)} • <strong>Página 1 de ${totalPags}</strong></span></footer>
+        </section>
+
+        ${fotosNorm.length ? `
+        <section class="page">
+          <header class="inner-header">
+            <img src="${logoSrc}" alt="AMPLIX" />
+            <div class="inner-header-right"><span class="h-tag">Registro Fotográfico Técnico • Evidências de Campo</span><span class="h-sub">Nº ${escHtml(lv.id)} • Visita realizada em ${escHtml(dataBR)}</span></div>
+          </header>
+          <main class="inner-body">
+            <div>
+              <div class="sec-head"><span class="sec-num">5</span><h2>Registro Fotográfico Comentado</h2></div>
+              <p class="prose">As imagens a seguir foram registradas in loco durante a vistoria técnica de ${escHtml(dataBR)}, comprovando as condições e não conformidades identificadas no equipamento.</p>
             </div>
-          </div>
-
-          <div class="sec">
-            <h3>1. Identificação do Cliente e da Visita</h3>
-            <div class="grid2">
-              <div><strong>Cliente:</strong> ${escHtml(lv.cliente)}</div>
-              <div><strong>WhatsApp:</strong> ${escHtml(lv.telefone)}</div>
-              <div><strong>CPF/CNPJ:</strong> ${escHtml(lv.doc || '—')}</div>
-              <div><strong>Finalidade:</strong> ${escHtml(lv.motivo || 'Vistoria Técnica')}</div>
-              <div style="grid-column:1/-1;"><strong>Endereço:</strong> ${escHtml(lv.endereco)}</div>
-              <div><strong>Técnico Responsável:</strong> ${escHtml(lv.tecnico || '—')}</div>
-              <div><strong>Classificação:</strong> ${escHtml(urgMap[lv.urgencia] || 'Normal')}</div>
+            <div class="photo-grid">
+              ${fotosNorm.map((f, i) => `
+                <article class="photo-card">
+                  <div class="photo-img-box"><img src="${f.src}" alt="Figura ${i + 1}" /><span class="photo-badge">FIGURA 0${i + 1}</span><span class="photo-sev ${seloCls(f.selo)}">${escHtml(f.selo)}</span></div>
+                  <div class="photo-cap"><h4>${escHtml(f.titulo)}</h4><p>${escHtml(f.legenda || 'Evidência fotográfica registrada durante a vistoria técnica.')}</p></div>
+                </article>`).join('')}
             </div>
-          </div>
+          </main>
+          <footer class="inner-footer"><span><strong>AMPLIX Climatização</strong></span><span>Laudo Técnico de Visita nº ${escHtml(lv.id)} • <strong>Página 2 de ${totalPags}</strong></span></footer>
+        </section>` : ''}
 
-          <div class="sec">
-            <h3>2. Equipamento e Infraestrutura Avaliada</h3>
-            <div class="grid3">
-              <div><strong>Tipo:</strong> ${escHtml(lv.tipoEq || '—')}</div>
-              <div><strong>Marca / Modelo:</strong> ${escHtml(lv.marcaModelo || '—')}</div>
-              <div><strong>Capacidade:</strong> ${escHtml(lv.btu || '—')}</div>
-              <div><strong>Ambiente / Setor:</strong> ${escHtml(lv.ambiente || '—')}</div>
-              <div style="grid-column:span 2;"><strong>Rede Elétrica:</strong> ${escHtml(lv.rede || '—')}</div>
+        <section class="page">
+          <header class="inner-header">
+            <img src="${logoSrc}" alt="AMPLIX" />
+            <div class="inner-header-right"><span class="h-tag">Parecer Técnico, Recomendações &amp; Conclusão</span><span class="h-sub">Nº ${escHtml(subHeader)}</span></div>
+          </header>
+          <main class="inner-body">
+            <div>
+              <div class="sec-head"><span class="sec-num">${fotosNorm.length ? '6' : '5'}</span><h2>Constatações Técnicas Detalhadas</h2></div>
+              <div class="finding-list">${(diagBlocos.length ? diagBlocos : [lv.diagnostico || 'Vistoria técnica realizada.']).map((b, i) => `<div class="finding-item ${i >= 2 ? 'amber' : ''}">${escHtml(b)}</div>`).join('')}</div>
             </div>
-          </div>
-
-          <div class="sec">
-            <h3>3. Medições em Campo &amp; Checklist</h3>
-            <div class="med-grid">
-              <div class="med-box"><small>Tensão</small><strong>${escHtml(med.tensao || '—')}</strong></div>
-              <div class="med-box"><small>Corrente</small><strong>${escHtml(med.corrente || '—')}</strong></div>
-              <div class="med-box"><small>Pressão</small><strong>${escHtml(med.pressao || '—')}</strong></div>
-              <div class="med-box"><small>Retorno</small><strong>${med.retorno ? escHtml(med.retorno) + '°C' : '—'}</strong></div>
-              <div class="med-box"><small>Insufl.</small><strong>${med.insuflamento ? escHtml(med.insuflamento) + '°C' : '—'}</strong></div>
-              <div class="med-box"><small>Delta T (ΔT)</small><strong>${med.deltaT ? escHtml(med.deltaT) + '°C' : '—'}</strong></div>
+            <div>
+              <div class="sec-head"><span class="sec-num">${fotosNorm.length ? '7' : '6'}</span><h2>Recomendações Técnicas (Base para Orçamento)</h2></div>
+              <div class="rec-grid">${(recBlocos.length ? recBlocos.slice(0, 6) : ['Elaborar proposta comercial detalhada para correção das não conformidades constatadas.']).map((r, i) => `<div class="rec-card"><span class="rec-n">AÇÃO 0${i + 1}</span><div>${escHtml(r)}</div></div>`).join('')}</div>
+              ${lv.obs ? `<p class="prose" style="margin-top:3mm;"><strong>Observações Adicionais:</strong> ${escHtml(lv.obs)}</p>` : ''}
             </div>
-            <ul class="chk-list">${chkRows}</ul>
-          </div>
-
-          <div class="sec">
-            <h3>4. Diagnóstico Técnico Constatado</h3>
-            <p class="txt">${escHtml(lv.diagnostico)}</p>
-          </div>
-
-          <div class="sec">
-            <h3>5. Solução e Itens Recomendados para Orçamento</h3>
-            ${recHtml}
-            ${lv.obs ? `<p class="txt" style="margin-top:8px;"><strong>Observações:</strong> ${escHtml(lv.obs)}</p>` : ''}
-          </div>
-
-          ${fotosHtml}
-
-          <div class="nota">
-            <strong>Nota Técnica:</strong> Este Laudo Técnico de Visita registra as condições constatadas no local na data da vistoria e serve de base técnica para a elaboração da proposta comercial (Orçamento). Não substitui o Laudo PMOC pós-serviço.
-          </div>
-
-          <div class="sigs">
-            <div class="sig-line"><strong>${escHtml(lv.tecnico || 'Técnico AMPLIX')}</strong><br/>Responsável Técnico — AMPLIX</div>
-            <div class="sig-line"><strong>${escHtml(lv.cliente)}</strong><br/>Ciência do Cliente / Responsável no Local</div>
-          </div>
-        </div>
-        <script>setTimeout(function(){ window.print(); }, 350);</script>
+            <div class="conclusion-box">
+              <h3>${fotosNorm.length ? '8' : '7'}. Conclusão Técnica</h3>
+              <p>${escHtml(conclusaoTxt)}</p>
+            </div>
+            <div class="sig-section">
+              <div class="sig-box"><div class="sig-line"><strong>${escHtml(lv.tecnico || 'Equipe AMPLIX')}</strong><span>Responsável Técnico — AMPLIX Climatização</span></div></div>
+              <div class="sig-box"><div class="sig-line"><strong>${escHtml(admTxt ? admTxt + ' / ' + lv.cliente : lv.cliente)}</strong><span>Ciência do Cliente / Responsável no Local</span><span>Documento emitido em ${escHtml(emissaoBR)}</span></div></div>
+              <div class="qr-verify-box"><img src="${qrSrc}" alt="QR Code Laudo Digital" /><div class="qr-verify-txt"><strong>Laudo Digital</strong>Escaneie para abrir a versão online oficial e salvar o PDF.</div></div>
+            </div>
+          </main>
+          <footer class="inner-footer"><span><strong>AMPLIX Climatização</strong></span><span>Laudo Técnico de Visita nº ${escHtml(lv.id)} • <strong>Página ${totalPags} de ${totalPags}</strong></span></footer>
+        </section>
       </body></html>`);
       w.document.close();
     }

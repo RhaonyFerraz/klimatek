@@ -471,5 +471,76 @@ export async function handleIA(request, env, url) {
     return Response.json({ ok: false, error: ultimoErro }, { status: 502 });
   }
 
+  // ==================== APRIMORAMENTO TÉCNICO COM IA PARA LAUDO DE VISITA (AMPLIX) ====================
+  if (url.pathname === '/api/ai/laudo-visita' && request.method === 'POST') {
+    const brutas = [
+      env && env.AI_TECNICO_API_KEY, env && env.AI_TECNICO_API_KEY_2,
+      env && env.AI_GERENCIA_API_KEY, env && env.AI_GERENCIA_API_KEY_2,
+      env && env.AI_API_KEY, env && env.AI_API_KEY_2
+    ];
+    const chaves = [];
+    brutas.forEach(raw => {
+      String(raw || '').split(/[\n,;]+/).forEach(k => {
+        const limpa = k.trim();
+        if (limpa && !limpa.startsWith('sk-') && !limpa.startsWith('gsk_') && !chaves.includes(limpa)) chaves.push(limpa);
+      });
+    });
+    if (chaves.length === 0) {
+      return Response.json({ ok: false, error: 'Chave de IA não configurada no servidor.' }, { status: 503 });
+    }
+
+    let body;
+    try { body = await request.json(); } catch { return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 }); }
+
+    const promptSistema =
+      `Você é Engenheiro Sênior de Climatização da AMPLIX Climatização. ` +
+      `Sua tarefa é transformar anotações rápidas de campo em um parecer técnico formal, objetivo, claro e preciso em Português do Brasil para um Laudo Técnico de Visita.\n` +
+      `REGRAS:\n` +
+      `1. Nunca invente medições ou defeitos que o técnico não relatou.\n` +
+      `2. Quando houver falha elétrica (falta de disjuntor, tomada improvisada, sem aterramento), cite objetivamente a norma ABNT NBR 5410.\n` +
+      `3. Retorne EXCLUSIVAMENTE um JSON válido (sem markdown, sem \`\`\`json) com exatamente 3 campos de texto:\n` +
+      `   - "diagnostico": 2 a 4 parágrafos numerados (1., 2., 3...) detalhando tecnicamente cada constatação encontrada.\n` +
+      `   - "recomendacao": 2 a 4 linhas curtas e diretas (1 ação por linha, sem numeração no início) com os serviços/adequações recomendadas para orçamento.\n` +
+      `   - "conclusao": 1 parágrafo executivo formal de conclusão técnica em nome da AMPLIX Climatização.`;
+
+    const dadosUsuario = `DADOS DA VISTORIA:\n${JSON.stringify(body)}`;
+    let ultimoErroLV = 'Falha temporária na IA.';
+
+    for (const apiKey of chaves) {
+      for (const modeloG of ['gemini-2.5-flash', 'gemini-2.5-flash-lite']) {
+        try {
+          const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modeloG}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: promptSistema }] },
+              contents: [{ role: 'user', parts: [{ text: dadosUsuario }] }],
+              generationConfig: { temperature: 0.25, maxOutputTokens: 1400, responseMimeType: 'application/json' }
+            })
+          });
+          const gData = await gRes.json().catch(() => ({}));
+          const rawTxt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (gRes.ok && rawTxt) {
+            const clean = rawTxt.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+            const parsed = JSON.parse(clean);
+            if (parsed && (parsed.diagnostico || parsed.recomendacao)) {
+              return Response.json({
+                ok: true,
+                diagnostico: String(parsed.diagnostico || '').trim(),
+                recomendacao: String(parsed.recomendacao || '').trim(),
+                conclusao: String(parsed.conclusao || '').trim(),
+                model: modeloG
+              });
+            }
+          }
+          ultimoErroLV = gData?.error?.message || `HTTP ${gRes.status}`;
+        } catch (err) {
+          ultimoErroLV = err.message || 'Erro ao processar resposta da IA.';
+        }
+      }
+    }
+    return Response.json({ ok: false, error: ultimoErroLV }, { status: 502 });
+  }
+
   return null;
 }

@@ -3,6 +3,7 @@ import { handleVps } from './api/vps.js';
 import { handleIA } from './api/ia.js';
 import { handleCloud } from './api/cloud.js';
 import { handleLoja } from './api/loja.js';
+import { handleLaudoVisitaPublico } from './api/laudo-visita.js';
 
 export default {
   async fetch(request, env) {
@@ -53,6 +54,11 @@ export default {
     if (url.pathname.startsWith('/api/loja/')) {
       const lojaRes = await handleLoja(request, env, url);
       if (lojaRes) return lojaRes;
+    }
+
+    if (url.pathname.startsWith('/laudo-visita/')) {
+      const lvRes = await handleLaudoVisitaPublico(request, env, url);
+      if (lvRes) return lvRes;
     }
 
     // Link especial da Loja (/loja ou /?loja=1): entrega Open Graph exclusivo da Loja KLIMATEK p/ WhatsApp, Instagram e Facebook

@@ -425,6 +425,7 @@ export async function handleCloud(request, env, url) {
     // Caminhos públicos estritamente permitidos sem login (QR Codes de laudo, proposta, NF e login de cliente)
     const isPublicRead = method === 'GET' && (
       relPath.startsWith('laudos_publicos/') ||
+      relPath.startsWith('laudos_visita_publicos/') ||
       relPath.startsWith('orcamentos_publicos/') ||
       relPath.startsWith('nf_arquivos/') ||
       relPath.startsWith('clientes_auth/')
@@ -567,7 +568,7 @@ export async function handleCloud(request, env, url) {
           return Response.json(r.data, { status: r.status });
         }
 
-        if (relPath === 'klimatek_laudos_db' || relPath.startsWith('laudos_publicos/') || relPath === 'klimatek_push_avisos_db' || relPath === 'klimatek_crm_db') {
+        if (relPath === 'klimatek_laudos_db' || relPath.startsWith('laudos_publicos/') || relPath.startsWith('laudos_visita_publicos/') || relPath === 'klimatek_push_avisos_db' || relPath === 'klimatek_crm_db') {
           const r = await fbFetch(env, relPath, method, body);
           return Response.json(r.data, { status: r.status });
         }

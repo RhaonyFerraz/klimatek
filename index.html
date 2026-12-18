@@ -95,7 +95,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=124" />
+  <link rel="stylesheet" href="css/style.css?v=125" />
 </head>
 
 <body>
@@ -1912,12 +1912,28 @@
                 <div class="lv-sec-title">1. Dados do Cliente e da Visita</div>
                 <div class="lv-grid-3">
                   <div class="lv-field">
-                    <label for="lv-cliente">Nome do Cliente / Empresa *</label>
-                    <input type="text" id="lv-cliente" class="lv-input" placeholder="Ex: Clínica Vida Plena / João Silva" required />
+                    <label for="lv-cliente">Nome do Cliente / Inquilino *</label>
+                    <input type="text" id="lv-cliente" class="lv-input" placeholder="Ex: Andersom / João Silva" required />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-administradora">Administradora / Imobiliária (Opcional)</label>
+                    <input type="text" id="lv-administradora" class="lv-input" placeholder="Ex: Cesar Imóveis" />
                   </div>
                   <div class="lv-field">
                     <label for="lv-telefone">WhatsApp / Telefone *</label>
                     <input type="tel" id="lv-telefone" class="lv-input" placeholder="(11) 99999-9999" required />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-data">Data da Visita *</label>
+                    <input type="date" id="lv-data" class="lv-input" required />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-hora-ini">Horário de Início</label>
+                    <input type="time" id="lv-hora-ini" class="lv-input" />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-hora-fim">Horário de Término</label>
+                    <input type="time" id="lv-hora-fim" class="lv-input" />
                   </div>
                   <div class="lv-field">
                     <label for="lv-doc">CPF / CNPJ</label>
@@ -1928,17 +1944,13 @@
                     <input type="email" id="lv-email" class="lv-input" placeholder="cliente@empresa.com.br" />
                   </div>
                   <div class="lv-field">
-                    <label for="lv-data">Data da Visita *</label>
-                    <input type="date" id="lv-data" class="lv-input" required />
-                  </div>
-                  <div class="lv-field">
                     <label for="lv-motivo">Finalidade da Visita</label>
                     <select id="lv-motivo" class="lv-input">
+                      <option value="Vistoria Técnica de Campo">Vistoria Técnica de Campo</option>
                       <option value="Avaliação para Instalação">Avaliação para Instalação</option>
                       <option value="Diagnóstico de Defeito / Reparo">Diagnóstico de Defeito / Reparo</option>
                       <option value="Vistoria Técnica para Contrato PMOC">Vistoria Técnica para Contrato PMOC</option>
                       <option value="Levantamento para Troca de Equipamento">Levantamento para Troca de Equipamento</option>
-                      <option value="Avaliação de Infraestrutura / Projeto HVAC">Avaliação de Infraestrutura / Projeto HVAC</option>
                       <option value="Outro">Outro</option>
                     </select>
                   </div>
@@ -2044,22 +2056,35 @@
 
               <!-- 4. Parecer Técnico & Recomendações para o Orçamento -->
               <div class="lv-section-box">
-                <div class="lv-sec-title">4. Parecer Técnico e Recomendações para Orçamento</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                  <div class="lv-sec-title" style="margin:0;">4. Parecer Técnico e Recomendações para Orçamento</div>
+                  <button type="button" id="btn-lv-ia-melhorar" class="crm-action-btn"
+                    style="background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-color:transparent;font-size:0.76rem;padding:7px 12px;font-weight:800;"
+                    onclick="aprimorarTextoLaudoVisitaIA(this)">
+                    ✨ Aprimorar Texto Técnico com IA
+                  </button>
+                </div>
                 <div class="lv-grid-2">
                   <div class="lv-field">
                     <label for="lv-diagnostico">Diagnóstico Técnico Constatado *</label>
                     <textarea id="lv-diagnostico" class="lv-textarea" rows="4" required
-                      placeholder="Descreva objetivamente o estado atual do equipamento/ambiente, falhas encontradas, condições de infraestrutura e riscos identificados..."></textarea>
+                      placeholder="Escreva simples o que encontrou (ex: sem disjuntor, ponto de vazamento na válvula, filtro muito sujo) e clique em ✨ Aprimorar Texto Técnico com IA..."></textarea>
                   </div>
                   <div class="lv-field">
                     <label for="lv-recomendacao">Serviços / Peças Recomendadas (1 item por linha — vai direto p/ o Orçamento!)</label>
                     <textarea id="lv-recomendacao" class="lv-textarea" rows="4"
-                      placeholder="Ex:&#10;Recarga de fluido refrigerante R-410A com teste de estanqueidade&#10;Substituição de capacitor do compressor&#10;Higienização completa bactericida da evaporadora"></textarea>
+                      placeholder="Ex:&#10;Adequação elétrica com circuito exclusivo e disjuntor (NBR 5410)&#10;Eliminação de vazamento, teste com nitrogênio e recarga&#10;Higienização completa bactericida"></textarea>
                   </div>
                 </div>
-                <div class="lv-field" style="margin-top:10px;">
-                  <label for="lv-obs">Observações Adicionais / Condições de Execução</label>
-                  <input type="text" id="lv-obs" class="lv-input" placeholder="Ex: Necessário agendar fora do horário comercial, uso de escada 6m, etc." />
+                <div class="lv-grid-2" style="margin-top:10px;">
+                  <div class="lv-field">
+                    <label for="lv-conclusao">Conclusão Técnica (Preenchida automaticamente pela IA ou personalizada)</label>
+                    <textarea id="lv-conclusao" class="lv-textarea" rows="2" placeholder="Opcional — se vazio, o laudo gera uma conclusão executiva padrão AMPLIX."></textarea>
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-obs">Observações Adicionais / Condições de Execução</label>
+                    <textarea id="lv-obs" class="lv-textarea" rows="2" placeholder="Ex: Necessário agendar fora do horário comercial, uso de escada 6m, etc."></textarea>
+                  </div>
                 </div>
               </div>
 
@@ -5750,7 +5775,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=124"></script>
+  <script src="js/app.js?v=125"></script>
 </body>
 
 </html>
