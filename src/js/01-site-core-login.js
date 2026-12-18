@@ -121,6 +121,41 @@
       if (el) counterObserver.observe(el);
     });
 
+    /* ============ TELEMETRIA DEMO AO VIVO (SEÇÃO PMOC IOT) ============ */
+    (function () {
+      const sec = document.getElementById('monitoramento-pmoc');
+      const elV = document.getElementById('pmoc-live-v');
+      const elA = document.getElementById('pmoc-live-a');
+      const elDt = document.getElementById('pmoc-live-dt');
+      const elTemps = document.getElementById('pmoc-live-temps');
+      if (!sec || !elV || !elA || !elDt || !elTemps) return;
+
+      let timer = null;
+      function atualizarTelemetriaDemo() {
+        const v = (219.6 + Math.random() * 1.8).toFixed(1);
+        const a = (6.4 + Math.random() * 0.9).toFixed(1);
+        const ret = +(23.1 + Math.random() * 0.7).toFixed(1);
+        const ins = +(11.4 + Math.random() * 0.7).toFixed(1);
+        const dt = (ret - ins).toFixed(1);
+        elV.innerHTML = `${v} <small>V</small>`;
+        elA.innerHTML = `${a} <small>A</small>`;
+        elDt.innerHTML = `${dt} <small>°C</small>`;
+        elTemps.textContent = `Retorno ${ret.toFixed(1)}°C • Insufl. ${ins.toFixed(1)}°C`;
+      }
+
+      const iotObs = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            if (!timer) timer = setInterval(atualizarTelemetriaDemo, 2800);
+          } else if (timer) {
+            clearInterval(timer);
+            timer = null;
+          }
+        });
+      }, { threshold: 0.15 });
+      iotObs.observe(sec);
+    })();
+
     /* ============ NAV: STICKY SCROLL STYLE ============ */
     const navbar = document.getElementById('navbar');
     window.addEventListener('scroll', () => {

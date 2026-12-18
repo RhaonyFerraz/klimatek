@@ -149,6 +149,13 @@
                 </svg></span>
               <span>Suporte Emergencial Ágil</span>
             </div>
+            <a href="#monitoramento-pmoc" class="hero-trust-item" style="color:#38bdf8;font-weight:600;">
+              <span class="hero-trust-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                </svg></span>
+              <span>Monitoramento PMOC 24/7 →</span>
+            </a>
           </div>
         </div>
 
@@ -184,8 +191,8 @@
                       d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z" />
                   </svg></div>
                 <div>
-                  <strong>Sistemas HVAC, VRF &amp; Laudo PMOC</strong>
-                  <span>Climatização, ventilação, renovação de ar e conformidade ANVISA</span>
+                  <strong>Sistemas HVAC, VRF &amp; PMOC 24/7</strong>
+                  <span>Climatização, renovação de ar, conformidade ANVISA e telemetria em tempo real</span>
                 </div>
               </div>
 
@@ -461,6 +468,170 @@
         </div>
 
       </div>
+    </div>
+  </section>
+
+  <!-- ==================== MONITORAMENTO INTELIGENTE PMOC EM TEMPO REAL ==================== -->
+  <section id="monitoramento-pmoc" class="pmoc-iot-section" aria-label="Monitoramento em Tempo Real para Contratos PMOC">
+    <div class="pmoc-iot-glow pmoc-iot-glow-1" aria-hidden="true"></div>
+    <div class="pmoc-iot-glow pmoc-iot-glow-2" aria-hidden="true"></div>
+    <div class="container pmoc-iot-container">
+
+      <div class="pmoc-iot-header reveal">
+        <div class="pmoc-iot-eyebrow">
+          <span class="pmoc-live-dot"></span>
+          <span>EXCLUSIVO PARA CONTRATOS PMOC • TELEMETRIA IOT 24/7</span>
+        </div>
+        <h2 class="pmoc-iot-title">
+          Monitoramento em <span>Tempo Real</span><br>Para a Climatização da Sua Empresa
+        </h2>
+        <p class="pmoc-iot-subtitle">
+          A KLIMATEK leva engenharia preditiva para o seu contrato PMOC. Nossos sensores conectados à nuvem acompanham
+          <strong>tensão elétrica, corrente de trabalho e eficiência térmica (Delta T)</strong> 24 horas por dia —
+          identificando falhas antes que o equipamento pare ou aumente sua conta de energia.
+        </p>
+      </div>
+
+      <!-- Vitrine Principal com Arte Exclusiva + HUD de Telemetria ao Vivo -->
+      <div class="pmoc-iot-stage reveal reveal-delay-1">
+        <div class="pmoc-iot-artwork-wrap">
+          <img src="img/pmoc-iot-hero.jpg"
+            alt="Sistema KLIMATEK de Monitoramento Inteligente IoT em Tempo Real para Contratos PMOC"
+            class="pmoc-iot-artwork" loading="lazy" />
+          <div class="pmoc-iot-vignette" aria-hidden="true"></div>
+
+          <!-- Barra Superior Flutuante -->
+          <div class="pmoc-hud-top">
+            <div class="pmoc-hud-pill">
+              <span class="pmoc-live-dot"></span>
+              <span>TELEMETRIA ATIVA • NUVEM KLIMATEK</span>
+            </div>
+            <div class="pmoc-hud-unit">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <span>PMOC Lei 13.589/2018 • ANVISA</span>
+            </div>
+          </div>
+
+          <!-- Barra Inferior de Métricas ao Vivo -->
+          <div class="pmoc-hud-grid" aria-label="Demonstração de leituras em tempo real">
+            <div class="pmoc-metric-card">
+              <div class="pmoc-metric-top">
+                <span class="pmoc-metric-label">Tensão Elétrica</span>
+                <span class="pmoc-metric-tag ok">Estável</span>
+              </div>
+              <div class="pmoc-metric-val" id="pmoc-live-v">220.4 <small>V</small></div>
+              <div class="pmoc-metric-sub">Proteção contra subtensão e picos</div>
+            </div>
+
+            <div class="pmoc-metric-card">
+              <div class="pmoc-metric-top">
+                <span class="pmoc-metric-label">Corrente / Carga</span>
+                <span class="pmoc-metric-tag ok">Normal</span>
+              </div>
+              <div class="pmoc-metric-val" id="pmoc-live-a">6.8 <small>A</small></div>
+              <div class="pmoc-metric-sub">Diagnóstico contínuo do compressor</div>
+            </div>
+
+            <div class="pmoc-metric-card">
+              <div class="pmoc-metric-top">
+                <span class="pmoc-metric-label">Eficiência (Delta T)</span>
+                <span class="pmoc-metric-tag cyan">Ótimo</span>
+              </div>
+              <div class="pmoc-metric-val" id="pmoc-live-dt">11.6 <small>°C</small></div>
+              <div class="pmoc-metric-sub" id="pmoc-live-temps">Retorno 23.4°C • Insufl. 11.8°C</div>
+            </div>
+
+            <div class="pmoc-metric-card">
+              <div class="pmoc-metric-top">
+                <span class="pmoc-metric-label">Saúde do Parque</span>
+                <span class="pmoc-metric-tag ok">24/7</span>
+              </div>
+              <div class="pmoc-metric-val" id="pmoc-live-health">99.4 <small>%</small></div>
+              <div class="pmoc-metric-sub">Alertas automáticos no App &amp; Portal</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Pilares do Monitoramento Preditivo -->
+      <div class="pmoc-pillars-grid">
+        <div class="pmoc-pillar-card reveal">
+          <div class="pmoc-pillar-ico">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+          </div>
+          <h3>Blindagem Elétrica 24h</h3>
+          <p>Acompanha tensão (V), corrente (A) e potência (W) em tempo real para evitar queima de compressores e placas
+            Inverter por sobrecarga ou queda de fase.</p>
+        </div>
+
+        <div class="pmoc-pillar-card reveal reveal-delay-1">
+          <div class="pmoc-pillar-ico">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" />
+              <path d="M12 18a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" />
+            </svg>
+          </div>
+          <h3>Controle Térmico &amp; Delta T</h3>
+          <p>Mede continuamente retorno e insuflamento para detectar filtros saturados, perda de gás ou baixa troca
+            térmica antes que o ambiente esquente.</p>
+        </div>
+
+        <div class="pmoc-pillar-card reveal reveal-delay-2">
+          <div class="pmoc-pillar-ico">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+          </div>
+          <h3>Alertas Preditivos no Celular</h3>
+          <p>Nossa central técnica e você recebem notificações instantâneas caso qualquer equipamento saia do padrão —
+            agimos antes de o cliente sentir qualquer parada.</p>
+        </div>
+
+        <div class="pmoc-pillar-card reveal reveal-delay-3">
+          <div class="pmoc-pillar-ico">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+            </svg>
+          </div>
+          <h3>Portal do Cliente &amp; Laudo ANVISA</h3>
+          <p>Tudo integrado ao Portal do Cliente KLIMATEK com gráficos, histórico de desempenho e laudos PMOC digitais
+            prontos para fiscalização.</p>
+        </div>
+      </div>
+
+      <!-- Faixa de Conversão Corporativa -->
+      <div class="pmoc-cta-banner reveal">
+        <div class="pmoc-cta-copy">
+          <span class="pmoc-cta-kicker">INDÚSTRIAS • CLÍNICAS • ESCRITÓRIOS • COMÉRCIOS • DATA CENTERS</span>
+          <h3>Leve o Monitoramento Inteligente para o seu Contrato PMOC</h3>
+          <p>Instalação limpa, discreta e sem parada operacional. Reduza custos de energia e tenha tranquilidade total
+            com a climatização da sua empresa.</p>
+        </div>
+        <div class="pmoc-cta-actions">
+          <a href="#contato" class="btn btn-primary btn-glow pmoc-btn-main"
+            onclick="var s=document.getElementById('servico');if(s){s.value='Contrato PMOC com Monitoramento em Tempo Real';}">
+            Solicitar Proposta PMOC 24/7
+          </a>
+          <button type="button" class="pmoc-btn-wa"
+            onclick="abrirWhatsAppAssunto('Contrato PMOC com Monitoramento em Tempo Real 24/7')">
+            Falar no WhatsApp Agora →
+          </button>
+        </div>
+      </div>
+
     </div>
   </section>
 
@@ -922,6 +1093,7 @@
                 <option value="" disabled selected>Selecione o serviço desejado</option>
                 <option>Instalação de Ar Condicionado</option>
                 <option>Manutenção Preventiva</option>
+                <option>Contrato PMOC com Monitoramento em Tempo Real</option>
                 <option>Manutenção Corretiva / Reparo</option>
                 <option>Higienização e Limpeza</option>
                 <option>Projeto Comercial / Industrial</option>
@@ -1092,6 +1264,7 @@
             <li><a href="#servicos">Higienização</a></li>
             <li><a href="#servicos">Projetos Comerciais</a></li>
             <li><a href="#servico-hvac">Sistemas HVAC</a></li>
+            <li><a href="#monitoramento-pmoc">Monitoramento PMOC 24/7</a></li>
             <li><a href="#servicos">Consultoria</a></li>
           </ul>
         </div>
@@ -1149,9 +1322,9 @@
           <div><strong>Higienização &amp; Limpeza</strong><small>Limpeza completa contra fungos e bactérias</small>
           </div>
         </button>
-        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Projeto HVAC ou Contrato PMOC')">
-          <span>🏢</span>
-          <div><strong>Projeto HVAC / Contrato PMOC</strong><small>Empresas, clínicas, comércios e condomínios</small>
+        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Contrato PMOC com Monitoramento em Tempo Real 24/7')">
+          <span>📡</span>
+          <div><strong>PMOC + Monitoramento 24/7</strong><small>Empresas, clínicas, indústrias e telemetria ao vivo</small>
           </div>
         </button>
         <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Atendimento Geral / Dúvida')">
