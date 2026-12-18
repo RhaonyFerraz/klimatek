@@ -122,7 +122,7 @@
       document.getElementById('btu-lead-form-wrap').style.display = 'none';
       const suc = document.getElementById('btu-lead-sucesso');
       document.getElementById('btu-suc-val').textContent = `${idealFmt} BTU`;
-      const msgWa = encodeURIComponent(`Olá KLIMATEK! Fiz o cálculo na Calculadora de BTUs do site:\n• Nome: ${nome}\n• Ambiente: ${area}m² (${btuEstado.solLabel}, ${btuEstado.pessoas} pessoas)\n• Potência ideal: *${idealFmt} BTU*\n\nGostaria de um orçamento!`);
+      const msgWa = encodeURIComponent(`Olá AMPLIX! Fiz o cálculo na Calculadora de BTUs do site:\n• Nome: ${nome}\n• Ambiente: ${area}m² (${btuEstado.solLabel}, ${btuEstado.pessoas} pessoas)\n• Potência ideal: *${idealFmt} BTU*\n\nGostaria de um orçamento!`);
       document.getElementById('btu-suc-wa-link').href = `https://wa.me/5511998695746?text=${msgWa}`;
       suc.style.display = 'block';
     }
@@ -450,7 +450,7 @@
       laudoAbertoModoPublicoLGPD = false;
       const sub = document.getElementById('cadeado-laudo-sub');
       if (sub) {
-        sub.textContent = `Para sua segurança, o laudo ${laudo.numLaudo || ''} está bloqueado para terceiros. Digite a senha de 4 dígitos enviada pela KLIMATEK no seu WhatsApp ou E-mail:`;
+        sub.textContent = `Para sua segurança, o laudo ${laudo.numLaudo || ''} está bloqueado para terceiros. Digite a senha de 4 dígitos enviada pela AMPLIX no seu WhatsApp ou E-mail:`;
       }
       const pinInp = document.getElementById('cadeado-laudo-pin');
       const errEl  = document.getElementById('cadeado-laudo-erro');
@@ -603,17 +603,17 @@
 
       const msgTexto =
         `Olá ${L.cliente}!\n\n` +
-        `Aqui é a KLIMATEK Climatização.\n\n` +
-        `Seu serviço de ${L.tipoServ || 'Climatização'} no equipamento ${L.marca || 'Ar-Condicionado'} foi concluído com sucesso pelo técnico ${L.tecnico || 'KLIMATEK'}!\n\n` +
+        `Aqui é a AMPLIX Climatização.\n\n` +
+        `Seu serviço de ${L.tipoServ || 'Climatização'} no equipamento ${L.marca || 'Ar-Condicionado'} foi concluído com sucesso pelo técnico ${L.tecnico || 'AMPLIX'}!\n\n` +
         `*Laudo & Termo de Garantia:*\n` +
         `- Código: ${L.numLaudo}\n` +
         `- Garantia válida até: ${L.dataFimFmt || 'Conforme laudo'} (${L.garantiaDias || 90} dias)\n` +
         `${blocoPrivacidade}\n` +
         `*Acesse e baixe seu laudo digital completo em PDF (fotos Antes x Depois e garantia):*\n` +
         `${L.urlConsulta}\n\n` +
-        `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\nCanal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
+        `Atenciosamente,\nAMPLIX Climatização & Sistemas HVAC\nCanal Oficial: ${AMPLIX_WA_FORMATADO} • https://klimatek.com.br`;
 
-      const assunto = `Laudo Técnico & Garantia KLIMATEK (${L.numLaudo}) — ${L.cliente}`;
+      const assunto = `Laudo Técnico & Garantia AMPLIX (${L.numLaudo}) — ${L.cliente}`;
       const waUrl = montarUrlWhatsAppPadrao(L.telefone, msgTexto);
       const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailVal)}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msgTexto)}`;
       const mailtoUrl = `mailto:${encodeURIComponent(emailVal)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msgTexto)}`;
@@ -626,7 +626,7 @@
         if (usarWa) {
           html += `
             <a href="${waUrl}" target="_blank" rel="noopener" class="btn-action-qr btn-action-wa" style="width:100%;text-decoration:none;justify-content:center;padding:11px;font-size:0.86rem;">
-              💬 ${isGer ? `Enviar Laudo no WhatsApp de ${escHtml(L.cliente)}` : `Enviar Laudo p/ Central KLIMATEK (${KLIMATEK_WA_FORMATADO})`}
+              💬 ${isGer ? `Enviar Laudo no WhatsApp de ${escHtml(L.cliente)}` : `Enviar Laudo p/ Central AMPLIX (${AMPLIX_WA_FORMATADO})`}
             </a>
           `;
         }
@@ -800,7 +800,7 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-KlimaTek-Key': cfg.key || ''
+            'X-Amplix-Key': cfg.key || ''
           },
           body: JSON.stringify({ dataUrl, laudo: osRef })
         });
@@ -954,7 +954,7 @@
     function imprimirEtiquetaAtual() {
       if (!laudoAtual) return;
       const L = laudoAtual;
-      const logoAbsUrl = new URL('img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png', window.location.href).href;
+      const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
       const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
 
       const etiquetaHTML = `<!DOCTYPE html>
@@ -1104,7 +1104,7 @@
 <body>
   <div class="sticker">
     <div class="st-header">
-      <div class="st-brand" style="display:flex;align-items:center;gap:6px;"><img src="${logoAbsUrl}" alt="KlimaTek" style="height:26px;width:auto;display:block;" /></div>
+      <div class="st-brand" style="display:flex;align-items:center;gap:6px;"><img src="${logoAbsUrl}" alt="AMPLIX" style="height:26px;width:auto;display:block;" /></div>
       <div class="st-badge">SELO DE GARANTIA</div>
     </div>
     <div class="st-body">
@@ -1152,13 +1152,13 @@
     }
 
     function imprimirLaudoA4(L) {
-      const logoAbsUrl = new URL('img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png', window.location.href).href;
+      const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
       const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
       const laudoHTML = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Laudo de Garantia KLIMATEK — ${L.numLaudo}</title>
+<title>Laudo de Garantia AMPLIX — ${L.numLaudo}</title>
 <link rel="icon" type="image/svg+xml" href="${faviconAbsUrl}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -1249,7 +1249,7 @@
   <!-- Header -->
   <div class="doc-header">
     <div>
-      <div class="doc-logo"><img src="${logoAbsUrl}" alt="KlimaTek" style="height:50px;width:auto;display:block;margin-bottom:4px;" /></div>
+      <div class="doc-logo"><img src="${logoAbsUrl}" alt="AMPLIX" style="height:50px;width:auto;display:block;margin-bottom:4px;" /></div>
       <div class="doc-logo-sub">Especialistas em Climatização</div>
     </div>
     <div class="header-right">
@@ -1337,7 +1337,7 @@
     <div class="section-label">5. Certificado de Garantia Técnica Integrado</div>
     <div class="validity-banner" style="margin-bottom:10px;">
       <div>
-        <div class="validity-label">🛡️ Garantia Oficial KLIMATEK em Vigor</div>
+        <div class="validity-label">🛡️ Garantia Oficial AMPLIX em Vigor</div>
         <div style="font-size:10px;color:#555;margin-top:2px;">Serviços e procedimentos PMOC garantidos conforme prazos abaixo</div>
       </div>
       <div class="validity-dates">
@@ -1360,7 +1360,7 @@
       <h4>Esta garantia cobre:</h4>
       <ul>
         <li>Defeitos de instalação, manutenção ou execução dos procedimentos PMOC descritos acima</li>
-        <li>Retrabalho decorrente de falha técnica comprovada da equipe KLIMATEK</li>
+        <li>Retrabalho decorrente de falha técnica comprovada da equipe AMPLIX</li>
         <li>Peças substituídas durante o serviço (conforme termo e nota)</li>
       </ul>
       <h4 style="margin-top:8px">Esta garantia NÃO cobre:</h4>
@@ -1388,7 +1388,7 @@
       <div style="height:56px"></div>
       <div class="sig-line"></div>
       <div class="sig-name">${L.tecnico}</div>
-      <div class="sig-role">Responsável Técnico KLIMATEK</div>
+      <div class="sig-role">Responsável Técnico AMPLIX</div>
       <div class="sig-cert">${L.crea}</div>
     </div>
     <div class="sig-block">
@@ -1405,7 +1405,7 @@
   <!-- Footer -->
   <div class="doc-footer">
     <div>
-      <div class="doc-footer-logo"><img src="${logoAbsUrl}" alt="KlimaTek" style="height:22px;width:auto;display:block;" /></div>
+      <div class="doc-footer-logo"><img src="${logoAbsUrl}" alt="AMPLIX" style="height:22px;width:auto;display:block;" /></div>
       <div style="font-size:9.5px;color:#94a3b8;margin-top:2px">Especialistas em Climatização &amp; HVAC — Itobi, SP • CNPJ 26.265.129/0001-15</div>
     </div>
     <div class="doc-footer-contact">
@@ -1431,7 +1431,7 @@
       const L = laudoAtual;
       const msgTexto =
         `Olá *${L.cliente}*!\n\n` +
-        `Aqui é a *KLIMATEK Climatização*. ❄️\n\n` +
+        `Aqui é a *AMPLIX Climatização*. ❄️\n\n` +
         `Seu serviço de *${L.tipoServ}* no equipamento *${L.marca}* foi concluído com sucesso pelo técnico *${L.tecnico}*!\n\n` +
         `📋 *Laudo & Termo de Garantia:*\n` +
         `• Código: ${L.numLaudo}\n` +
@@ -1446,7 +1446,7 @@
       if (!laudoAtual) return;
       const L = laudoAtual;
       const msg = encodeURIComponent(
-        `Olá KLIMATEK! ❄️\n\n` +
+        `Olá AMPLIX! ❄️\n\n` +
         `Gostaria de atendimento referente ao meu ar-condicionado:\n` +
         `• Laudo: *${L.numLaudo}*\n` +
         `• Cliente: *${L.cliente}*\n` +
@@ -1565,7 +1565,7 @@
       // 3. Feedback imediato ao cliente
       document.getElementById('emg-form-wrap').style.display = 'none';
       document.getElementById('emg-res-os').textContent = osId;
-      const msgWa = encodeURIComponent(`🚨 *CHAMADO DE EMERGÊNCIA KLIMATEK (${osId})*\n• Cliente: *${novaOS.cliente}*\n• Máquina: *${eqDesc}* (Ref: ${emg.laudoNum})\n• Problema: ${desc}\n• Telefone: ${tel}`);
+      const msgWa = encodeURIComponent(`🚨 *CHAMADO DE EMERGÊNCIA AMPLIX (${osId})*\n• Cliente: *${novaOS.cliente}*\n• Máquina: *${eqDesc}* (Ref: ${emg.laudoNum})\n• Problema: ${desc}\n• Telefone: ${tel}`);
       document.getElementById('emg-res-wa').href = `https://wa.me/5511998695746?text=${msgWa}`;
       document.getElementById('emg-sucesso-wrap').style.display = 'block';
     }
@@ -1608,7 +1608,7 @@
           hora.textContent = `${maisRecente.dataHora} • ${maisRecente.osId}`;
           body.innerHTML = `<strong>${escHtml(maisRecente.cliente)}</strong> (${escHtml(maisRecente.telefone)})<br>❄️ <strong>${escHtml(maisRecente.equipamento)}</strong> • Ref: ${escHtml(maisRecente.laudoNum)}<br>⚠️ <em>"${escHtml(maisRecente.problema)}"</em>`;
           const telDig = (maisRecente.telefone || '').replace(/\D/g, '');
-          waBtn.href = telDig.length >= 10 ? `https://wa.me/55${telDig}?text=${encodeURIComponent(`Olá ${maisRecente.cliente}! Recebemos seu chamado de emergência (${maisRecente.osId}) na KLIMATEK e já estamos acionando nossa equipe técnica!`)}` : '#';
+          waBtn.href = telDig.length >= 10 ? `https://wa.me/55${telDig}?text=${encodeURIComponent(`Olá ${maisRecente.cliente}! Recebemos seu chamado de emergência (${maisRecente.osId}) na AMPLIX e já estamos acionando nossa equipe técnica!`)}` : '#';
           toast.classList.add('show');
         }
 
@@ -1617,7 +1617,7 @@
         // Notificação nativa do sistema / PWA (mesmo com app minimizado)
         if ('Notification' in window && Notification.permission === 'granted') {
           try {
-            new Notification(`🚨 EMERGÊNCIA KLIMATEK — ${maisRecente.osId}`, {
+            new Notification(`🚨 EMERGÊNCIA AMPLIX — ${maisRecente.osId}`, {
               body: `${maisRecente.cliente} (${maisRecente.equipamento}): ${maisRecente.problema}`,
               icon: 'img/favicon-klimatek-192.png'
             });
@@ -1701,7 +1701,7 @@
     });
 
     /* ============================================================
-       LOJA OFICIAL KLIMATEK — VITRINE INVERTER AO VIVO (/api/loja/produtos)
+       LOJA OFICIAL AMPLIX — VITRINE INVERTER AO VIVO (/api/loja/produtos)
     ============================================================ */
     let lojaCatalogoCompleto = [];
     let lojaFiltrados = [];
@@ -1896,7 +1896,7 @@
                   Comprar no WhatsApp
                 </button>
                 <button type="button" class="loja-btn-inst" onclick="pedirProdutoLojaWhatsApp('${escHtml(p.id)}', true)">
-                  Quero c/ Instalação KLIMATEK
+                  Quero c/ Instalação AMPLIX
                 </button>
               </div>
             </div>
@@ -1952,7 +1952,7 @@
                 Comprar no WhatsApp
               </button>
               <button type="button" class="loja-btn-inst" style="padding:10px 14px;font-size:0.82rem;" onclick="pedirProdutoLojaWhatsApp('${escHtml(p.id)}', true)">
-                Quero c/ Instalação Profissional KLIMATEK
+                Quero c/ Instalação Profissional AMPLIX
               </button>
             </div>
           </div>
@@ -2066,10 +2066,10 @@
       if (!p) return;
       const precoFmt = formatarMoedaBR(p.preco);
       const tipoPedido = comInstalacao
-        ? '🔧 *Quero o aparelho + Instalação Profissional KLIMATEK*'
+        ? '🔧 *Quero o aparelho + Instalação Profissional AMPLIX*'
         : '📦 *Quero comprar o aparelho*';
       const msg =
-        `Olá KLIMATEK! Vim pela *Loja Oficial no site* e tenho interesse neste equipamento:\n\n` +
+        `Olá AMPLIX! Vim pela *Loja Oficial no site* e tenho interesse neste equipamento:\n\n` +
         `❄️ *${p.nome}*\n` +
         `• Marca: ${p.marca} | ${p.btu ? p.btu.toLocaleString('pt-BR') + ' BTUs' : 'Inverter'} | ${p.ciclo} | ${p.voltagem}\n` +
         `• Valor exibido na loja: *${precoFmt}*\n` +

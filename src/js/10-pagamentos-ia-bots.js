@@ -1367,8 +1367,8 @@
             if (reg && typeof reg.showNotification === 'function') {
               reg.showNotification(titulo, {
                 body: corpo,
-                icon: 'img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png',
-                badge: 'img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png',
+                icon: 'imgamplix/logo-amplix.png',
+                badge: 'imgamplix/logo-amplix.png',
                 vibrate: [150, 80, 150]
               });
             } else {

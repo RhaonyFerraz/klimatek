@@ -1,5 +1,5 @@
     /* ============================================================
-       MÓDULO ORÇAMENTOS EM PDF & FINANCEIRO BÁSICO KLIMATEK
+       MÓDULO ORÇAMENTOS EM PDF & FINANCEIRO BÁSICO AMPLIX
     ============================================================ */
     let filtroOrcAtual = 'todos';
     let filtroFinAtual = 'todos';
@@ -31,7 +31,7 @@
             desconto: 125,
             total: 3100,
             pagamento: 'Pix (5% desc.), Cartão em até 6x ou 50% entrada + 50% na conclusão',
-            garantia: '90 dias de garantia técnica formal com QR Code KLIMATEK',
+            garantia: '90 dias de garantia técnica formal com QR Code AMPLIX',
             obs: 'Execução prevista em 1 dia útil. Inclui teste de vácuo e estanqueidade.'
           },
           {
@@ -364,7 +364,7 @@
         document.getElementById('orc-id').value = '';
         document.getElementById('modal-orc-titulo').textContent = 'Criar Novo Orçamento em PDF';
         document.getElementById('orc-validade').value = somarDiasISO(obterHojeISO(), 15);
-        adicionarItemOrcamento('Instalação / Serviço Técnico KLIMATEK', 1, 0);
+        adicionarItemOrcamento('Instalação / Serviço Técnico AMPLIX', 1, 0);
       }
 
       recalcularTotalOrcamento();
@@ -456,7 +456,7 @@
             email: orcFinal.email,
             endereco: orcFinal.endereco,
             statusFunil: 'orcamento',
-            aparelhos: itens[0]?.desc || 'Orçamento KLIMATEK',
+            aparelhos: itens[0]?.desc || 'Orçamento AMPLIX',
             valorPotencial: formatarMoedaBR(total),
             origem: 'Orçamento ' + orcFinal.id,
             dataCadastro: hoje,
@@ -519,7 +519,7 @@
 
       const corpoProposta =
         `Olá ${orc.cliente}!\n\n` +
-        `Segue a Proposta Comercial da KLIMATEK Climatização & Sistemas HVAC (${orc.id}):\n\n` +
+        `Segue a Proposta Comercial da AMPLIX Climatização & Sistemas HVAC (${orc.id}):\n\n` +
         `${itensTexto}\n\n` +
         (Number(orc.desconto || 0) > 0 ? `Desconto: -${formatarMoedaBR(orc.desconto)}\n` : '') +
         `VALOR TOTAL: ${formatarMoedaBR(orc.total)}\n` +
@@ -528,11 +528,11 @@
         (orc.obs ? `Observações: ${orc.obs}\n` : '') +
         `\n📄 Ver / Baixar PDF do Orçamento:\n${linkPdf}\n\n` +
         `✍️ Aprovar e assinar em 1 clique pelo celular (Pix ou Cartão):\n${linkAprov}\n\n` +
-        `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\n📲 Canal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
+        `Atenciosamente,\nAMPLIX Climatização & Sistemas HVAC\n📲 Canal Oficial: ${AMPLIX_WA_FORMATADO} • https://klimatek.com.br`;
 
       const waUrl = montarUrlWhatsAppPadrao(orc.telefone, corpoProposta);
 
-      const assunto = `Proposta Comercial KLIMATEK (${orc.id}) — ${formatarMoedaBR(orc.total)}`;
+      const assunto = `Proposta Comercial AMPLIX (${orc.id}) — ${formatarMoedaBR(orc.total)}`;
       const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailDestino)}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpoProposta)}`;
       const mailtoUrl = `mailto:${encodeURIComponent(emailDestino)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpoProposta)}`;
 
@@ -543,7 +543,7 @@
         canaisUsados.push('WhatsApp');
         botoesHtml += `
           <div style="font-size:0.74rem;font-weight:700;color:#15803d;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:7px 10px;text-align:center;">
-            📲 Envio padronizado exclusivamente pelo WhatsApp Oficial KLIMATEK: <strong>${KLIMATEK_WA_FORMATADO}</strong>
+            📲 Envio padronizado exclusivamente pelo WhatsApp Oficial AMPLIX: <strong>${AMPLIX_WA_FORMATADO}</strong>
           </div>
           <a href="${waUrl}" target="_blank" rel="noopener" class="btn-emitir" style="display:flex;justify-content:center;width:100%;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;font-size:0.92rem;padding:13px;">
             💬 Enviar no WhatsApp de ${escHtml(orc.cliente)} (${escHtml(orc.telefone)})
@@ -606,7 +606,7 @@
         ? orcIdOuObj
         : obterListaOrcamentos().find(item => item.id === orcIdOuObj);
       if (!o) return;
-      const logoAbsUrl = new URL('img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png', window.location.href).href;
+      const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
       const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
       const subtotalBruto = (o.itens || []).reduce((s, it) => s + (Number(it.qtd) * Number(it.unit)), 0);
       const dataEmissaoVal = o.dataEmissao || o.data || obterHojeISO();
@@ -633,7 +633,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Orçamento KLIMATEK — ${o.id}</title>
+<title>Orçamento AMPLIX — ${o.id}</title>
 <link rel="icon" type="image/svg+xml" href="${faviconAbsUrl}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -672,7 +672,7 @@ ${barraAcaoTop}
 <div class="page">
   <div class="hdr">
     <div>
-      <img src="${logoAbsUrl}" alt="KlimaTek" style="height:48px;width:auto;display:block;margin-bottom:4px;" />
+      <img src="${logoAbsUrl}" alt="AMPLIX" style="height:48px;width:auto;display:block;margin-bottom:4px;" />
       <div style="font-size:10.5px;color:#64748b;letter-spacing:0.1em;text-transform:uppercase;">Especialistas em Climatização & HVAC</div>
     </div>
     <div class="hdr-meta">
@@ -722,7 +722,7 @@ ${barraAcaoTop}
       <p>${o.pagamento || 'A combinar'}</p>
     </div>
     <div class="cond-box">
-      <h4>🛡️ Garantia Técnica KLIMATEK</h4>
+      <h4>🛡️ Garantia Técnica AMPLIX</h4>
       <p>${o.garantia || '90 dias de garantia técnica formal com QR Code'}</p>
     </div>
   </div>
@@ -730,7 +730,7 @@ ${barraAcaoTop}
 
   <div class="sigs">
     <div>
-      <div class="sig-line">KLIMATEK CLIMATIZAÇÃO</div>
+      <div class="sig-line">AMPLIX CLIMATIZAÇÃO</div>
       <div class="sig-sub">Rhaony • Gerência Técnica & Comercial</div>
     </div>
     <div>
@@ -740,7 +740,7 @@ ${barraAcaoTop}
   </div>
 
   <div class="ftr">
-    <img src="${logoAbsUrl}" alt="KlimaTek" style="height:22px;width:auto;" />
+    <img src="${logoAbsUrl}" alt="AMPLIX" style="height:22px;width:auto;" />
     <div>contato@klimatek.com.br • (11) 99869-5746 • Itobi - SP • CNPJ 26.265.129/0001-15</div>
   </div>
 </div>
@@ -773,7 +773,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         : `https://klimatek.com.br/?orc=${encodeURIComponent(o.id)}`;
       const linkPdf = `${linkAprov}&pdf=1`;
       const itensTxt = (o.itens || []).map(it => `• ${it.qtd}x ${it.desc} — ${formatarMoedaBR(it.qtd * it.unit)}`).join('\n');
-      const msg = `Olá *${o.cliente}*! ❄️\nSegue o seu orçamento *KLIMATEK Climatização* (${o.id}):\n\n${itensTxt}\n${Number(o.desconto || 0) > 0 ? `\n🎁 Desconto especial: - ${formatarMoedaBR(o.desconto)}` : ''}\n\n💰 *Valor Total: ${formatarMoedaBR(o.total)}*\n💳 Pagamento: ${o.pagamento || 'A combinar'}\n🛡️ Garantia: ${o.garantia || '90 dias com QR Code'}\n📅 Validade: até ${formatarDataBR(o.validade)}\n\n📄 *Ver / Baixar PDF do Orçamento:*\n${linkPdf}\n\n✍️ *Aprovar e Assinar em 1 Clique (Pix ou Cartão):*\n${linkAprov}\n\nSe aprovar, já agendamos nossa equipe técnica!`;
+      const msg = `Olá *${o.cliente}*! ❄️\nSegue o seu orçamento *AMPLIX Climatização* (${o.id}):\n\n${itensTxt}\n${Number(o.desconto || 0) > 0 ? `\n🎁 Desconto especial: - ${formatarMoedaBR(o.desconto)}` : ''}\n\n💰 *Valor Total: ${formatarMoedaBR(o.total)}*\n💳 Pagamento: ${o.pagamento || 'A combinar'}\n🛡️ Garantia: ${o.garantia || '90 dias com QR Code'}\n📅 Validade: até ${formatarDataBR(o.validade)}\n\n📄 *Ver / Baixar PDF do Orçamento:*\n${linkPdf}\n\n✍️ *Aprovar e Assinar em 1 Clique (Pix ou Cartão):*\n${linkAprov}\n\nSe aprovar, já agendamos nossa equipe técnica!`;
       abrirWhatsAppOficialCliente(o.telefone, msg, `Orçamento ${o.id}`);
     }
 
@@ -795,7 +795,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           refOrcId: o.id,
           tipo: 'receita',
           status: 'pendente',
-          desc: `Orçamento Aprovado ${o.id} — ${o.itens?.[0]?.desc || 'Serviço KLIMATEK'}`,
+          desc: `Orçamento Aprovado ${o.id} — ${o.itens?.[0]?.desc || 'Serviço AMPLIX'}`,
           cliente: o.cliente,
           valor: o.total,
           forma: 'Pix',
@@ -923,7 +923,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const f = obterListaFinanceiro().find(item => item.id === finId);
       if (!f) return;
 
-      const logoAbsUrl = new URL('img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png', window.location.href).href;
+      const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
       const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
       const numRecibo = `REC-${new Date().getFullYear()}-${String(f.id).replace(/\D/g, '').slice(-4) || '001'}`;
       const extenso = valorPorExtensoBR(f.valor);
@@ -938,7 +938,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Recibo de Pagamento KLIMATEK — ${numRecibo}</title>
+<title>Recibo de Pagamento AMPLIX — ${numRecibo}</title>
 <link rel="icon" type="image/svg+xml" href="${faviconAbsUrl}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -968,7 +968,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 <div class="recibo">
   <div class="hdr">
     <div>
-      <img src="${logoAbsUrl}" alt="KlimaTek" style="height:46px;width:auto;display:block;margin-bottom:4px;" />
+      <img src="${logoAbsUrl}" alt="AMPLIX" style="height:46px;width:auto;display:block;margin-bottom:4px;" />
       <div style="font-size:10px;color:#64748b;letter-spacing:0.1em;text-transform:uppercase;">Especialistas em Climatização & HVAC</div>
     </div>
     <div>
@@ -981,13 +981,13 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
   <div class="banner">
     <div>
       <h1>${pago ? '✓ Recibo de Pagamento' : '⏳ Comprovante de Lançamento'}</h1>
-      <span style="font-size:11px;opacity:0.92;">Documento oficial emitido pelo sistema KLIMATEK</span>
+      <span style="font-size:11px;opacity:0.92;">Documento oficial emitido pelo sistema AMPLIX</span>
     </div>
     <div class="val">${formatarMoedaBR(f.valor)}</div>
   </div>
 
   <div class="decl">
-    ${pago ? 'Recebemos de' : 'Lançamento referente a'} <strong>${f.cliente || 'Cliente KLIMATEK'}</strong>, a importância de
+    ${pago ? 'Recebemos de' : 'Lançamento referente a'} <strong>${f.cliente || 'Cliente AMPLIX'}</strong>, a importância de
     <strong>${formatarMoedaBR(f.valor)}</strong> (<em>${extenso}</em>), referente a:
     <strong>${f.desc}</strong>, com pagamento via <strong>${f.forma}</strong> na data de <strong>${formatarDataBR(f.data)}</strong>.
     ${pago ? '<br><br>Para maior clareza, firmamos o presente recibo dando plena e geral quitação pelo valor acima discriminado.' : ''}
@@ -1006,14 +1006,14 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       Autenticação digital: <strong>${f.id}</strong>
     </div>
     <div class="sig-col">
-      <div class="sig-line">KLIMATEK CLIMATIZAÇÃO</div>
+      <div class="sig-line">AMPLIX CLIMATIZAÇÃO</div>
       <div class="sig-sub">Rhaony • Gerente Geral / Responsável Financeiro</div>
     </div>
   </div>
 
   <div class="ftr">
-    <img src="${logoAbsUrl}" alt="KlimaTek" style="height:20px;width:auto;" />
-    <div>contato@klimatek.com.br • (11) 99869-5746 • KLIMATEK Climatização • CNPJ 26.265.129/0001-15</div>
+    <img src="${logoAbsUrl}" alt="AMPLIX" style="height:20px;width:auto;" />
+    <div>contato@klimatek.com.br • (11) 99869-5746 • AMPLIX Climatização • CNPJ 26.265.129/0001-15</div>
   </div>
 </div>
 <script>window.onload = function(){ setTimeout(() => window.print(), 400); };<\/script>
@@ -1030,7 +1030,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const numRecibo = `REC-${new Date().getFullYear()}-${String(f.id).replace(/\D/g, '').slice(-4) || '001'}`;
       const cliCRM = obterListaCRM().find(c => c.nome && f.cliente && c.nome.toLowerCase() === f.cliente.toLowerCase());
       const tel = (cliCRM?.telefone || '').replace(/\D/g, '');
-      const msg = `🧾 *RECIBO DE PAGAMENTO — KLIMATEK CLIMATIZAÇÃO*\n\n• Nº Recibo: *${numRecibo}*\n• Cliente: *${f.cliente || '—'}*\n• Referente a: *${f.desc}*\n• Valor: *${formatarMoedaBR(f.valor)}* (${valorPorExtensoBR(f.valor)})\n• Forma de Pagamento: *${f.forma}*\n• Data: *${formatarDataBR(f.data)}*\n• Status: *${f.status === 'pago' ? '✅ QUITADO' : '⏳ PENDENTE'}*\n\nObrigado pela confiança na *KLIMATEK*! ❄️`;
+      const msg = `🧾 *RECIBO DE PAGAMENTO — AMPLIX CLIMATIZAÇÃO*\n\n• Nº Recibo: *${numRecibo}*\n• Cliente: *${f.cliente || '—'}*\n• Referente a: *${f.desc}*\n• Valor: *${formatarMoedaBR(f.valor)}* (${valorPorExtensoBR(f.valor)})\n• Forma de Pagamento: *${f.forma}*\n• Data: *${formatarDataBR(f.data)}*\n• Status: *${f.status === 'pago' ? '✅ QUITADO' : '⏳ PENDENTE'}*\n\nObrigado pela confiança na *AMPLIX*! ❄️`;
       abrirWhatsAppOficialCliente(tel, msg, `Recibo ${numRecibo}`);
     }
 
@@ -1136,7 +1136,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         : `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:14px;">Nenhuma O.S. registrada em ${escHtml(tituloMes)}.</td></tr>`;
 
       const msgContador = encodeURIComponent(
-        `📊 *FECHAMENTO MENSAL KLIMATEK — ${tituloMes}*\n` +
+        `📊 *FECHAMENTO MENSAL AMPLIX — ${tituloMes}*\n` +
         `• Razão Social: Rhaony Moura Ferraz (CNPJ 26.265.129/0001-15)\n\n` +
         `💰 *Resumo Financeiro:*\n` +
         `- Receita Recebida: *${formatarMoedaBR(totalRecebido)}* (Pix: ${formatarMoedaBR(totPix)} | Cartão/MP: ${formatarMoedaBR(totMP)} | Outros: ${formatarMoedaBR(totOutros)})\n` +
@@ -1148,13 +1148,13 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         `Segue o PDF completo em anexo!`
       );
       const waContadorUrl = `https://wa.me/5511994500277?text=${msgContador}`;
-      const logoAbsUrl = new URL('img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png', window.location.href).href;
+      const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
 
       const html = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<title>Fechamento Mensal KLIMATEK — ${escHtml(tituloMes)}</title>
+<title>Fechamento Mensal AMPLIX — ${escHtml(tituloMes)}</title>
 <style>
   * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
   body { margin: 0; padding: 20px; background: #f1f5f9; color: #0f172a; }
@@ -1192,7 +1192,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
   <div class="page">
     <div class="hdr">
       <div>
-        <img src="${logoAbsUrl}" alt="KLIMATEK" style="height:36px;width:auto;margin-bottom:4px;" />
+        <img src="${logoAbsUrl}" alt="AMPLIX" style="height:36px;width:auto;margin-bottom:4px;" />
         <div class="hdr-sub"><strong>Rhaony Moura Ferraz</strong> • CNPJ: 26.265.129/0001-15 • Rua Antonio Luiz Pires, 1359 — Itobi/SP</div>
       </div>
       <div style="text-align:right;">
@@ -1250,7 +1250,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     </table>
 
     <div class="ftr">
-      <div>KLIMATEK Climatização &amp; Sistemas HVAC • Documento Gerencial / Contábil</div>
+      <div>AMPLIX Climatização &amp; Sistemas HVAC • Documento Gerencial / Contábil</div>
       <div>contato@klimatek.com.br • WhatsApp (11) 99869-5746</div>
     </div>
   </div>

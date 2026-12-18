@@ -1,5 +1,5 @@
 /* KLIMATEK Pro — Service Worker (Exclusivo Equipe Técnica & Gerência) */
-const CACHE_NAME = 'klimatek-pro-v123';
+const CACHE_NAME = 'klimatek-pro-v124';
 const APP_SHELL = [
   './',
   './index.html',
@@ -12,7 +12,7 @@ const APP_SHELL = [
   './img/favicon-klimatek-192.png',
   './img/favicon-klimatek-512.png',
   './img/apple-touch-icon.png',
-  './img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png'
+  './imgamplix/logo-amplix.png'
 ];
 
 self.addEventListener('install', (event) => {

@@ -398,7 +398,7 @@
 
       const msgContador =
         `Olá! Tudo bem? 🧾\n` +
-        `Segue solicitação de *Emissão de Nota Fiscal (NFS-e)* — *KLIMATEK Climatização* (CNPJ 26.265.129/0001-15):\n\n` +
+        `Segue solicitação de *Emissão de Nota Fiscal (NFS-e)* — *AMPLIX Climatização* (CNPJ 26.265.129/0001-15):\n\n` +
         `📋 *Ordem de Serviço:* ${os.id}\n` +
         `👤 *Cliente:* ${os.cliente} (${tipoPessoa === 'PJ' ? 'Pessoa Jurídica' : 'Pessoa Física'})\n` +
         `🆔 *${docLabel}:* ${cpfCnpj}\n` +
@@ -411,7 +411,7 @@
         `📅 *Data do Serviço:* ${dataStr}\n\n` +
         `Por favor, enviar o PDF/XML da NF assim que emitida. Muito obrigado!`;
 
-      const telCont = normalizarTelWhatsAppBR(KLIMATEK_WA_CONTADOR) || ('55' + KLIMATEK_WA_CONTADOR);
+      const telCont = normalizarTelWhatsAppBR(AMPLIX_WA_CONTADOR) || ('55' + AMPLIX_WA_CONTADOR);
       const urlCont = `https://wa.me/${telCont}?text=${encodeURIComponent(msgContador)}`;
 
       os.nfEnviadaContadorEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -624,15 +624,15 @@
       const linkNF = `https://klimatek.com.br/?nf=${encodeURIComponent(os.id)}`;
       const msgNF =
         `Olá ${os.cliente}! ❄️\n\n` +
-        `Segue a *Nota Fiscal (NFS-e)* referente ao atendimento *${os.id}* (${os.tipoServ || 'KLIMATEK Climatização'}):\n\n` +
+        `Segue a *Nota Fiscal (NFS-e)* referente ao atendimento *${os.id}* (${os.tipoServ || 'AMPLIX Climatização'}):\n\n` +
         `📄 *Baixar / Visualizar Nota Fiscal:*\n${linkNF}\n\n` +
         `Qualquer dúvida, estamos à disposição!\n` +
-        `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\n📲 Canal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
+        `Atenciosamente,\nAMPLIX Climatização & Sistemas HVAC\n📲 Canal Oficial: ${AMPLIX_WA_FORMATADO} • https://klimatek.com.br`;
 
       const prev = document.getElementById('env-nf-preview');
       if (prev) prev.value = msgNF;
 
-      const assunto = `Nota Fiscal KLIMATEK — ${os.id} (${os.cliente})`;
+      const assunto = `Nota Fiscal AMPLIX — ${os.id} (${os.cliente})`;
       const waUrl = montarUrlWhatsAppPadrao(telVal, msgNF);
       const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailVal)}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msgNF)}`;
       const mailtoUrl = `mailto:${encodeURIComponent(emailVal)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msgNF)}`;
@@ -955,7 +955,7 @@
           (cor   ? `• Cor: *${cor}*\n` : '') +
           (placa ? `• Placa: *${placa}*\n` : '')
         : '';
-      return `Olá *${os.cliente}*! Aqui é da *KLIMATEK Climatização* ❄️.\n\nInformamos que o nosso técnico *${os.tecnicoNome || 'KLIMATEK'}* está a caminho para executar o trabalho referente à O.S. *${os.id}* (${os.tipoServ}).${blocoVeiculo}\nQualquer dúvida ou ponto de referência, pode nos responder por aqui!`;
+      return `Olá *${os.cliente}*! Aqui é da *AMPLIX Climatização* ❄️.\n\nInformamos que o nosso técnico *${os.tecnicoNome || 'AMPLIX'}* está a caminho para executar o trabalho referente à O.S. *${os.id}* (${os.tipoServ}).${blocoVeiculo}\nQualquer dúvida ou ponto de referência, pode nos responder por aqui!`;
     }
 
     function atualizarVeiculoNoModalCaminho() {
@@ -1084,7 +1084,7 @@
           elTel.dataset.realTel = telReal;
           elTel.readOnly = false;
         } else {
-          elTel.value = 'Central KLIMATEK';
+          elTel.value = 'Central AMPLIX';
           elTel.dataset.realTel = telReal;
           elTel.readOnly = true;
         }
@@ -1227,7 +1227,7 @@
         laudoEmRevisaoCentralNum = laudo.numLaudo || os.laudoNum || '';
         const cliCRMRev = buscarClienteCRMPorOS(os);
         const cpfRev = (laudo.cpf && laudo.cpf !== '—' ? laudo.cpf : '') || (os.cpf && os.cpf !== '—' ? os.cpf : '') || (cliCRMRev && (cliCRMRev.cpfCnpj || cliCRMRev.cpf)) || '';
-        const telRev = (laudo.telefone && laudo.telefone !== '—' && laudo.telefone !== 'Central KLIMATEK' ? laudo.telefone : '') || (os.telefone || '') || (cliCRMRev && cliCRMRev.telefone) || '';
+        const telRev = (laudo.telefone && laudo.telefone !== '—' && laudo.telefone !== 'Central AMPLIX' ? laudo.telefone : '') || (os.telefone || '') || (cliCRMRev && cliCRMRev.telefone) || '';
         const emailRev = (laudo.email && laudo.email !== '—' ? laudo.email : '') || (os.email || '') || (cliCRMRev && cliCRMRev.email) || '';
         const endRev = (laudo.endereco && laudo.endereco !== '—' ? laudo.endereco : '') || (os.endereco || '') || (cliCRMRev && cliCRMRev.endereco) || '';
         const setV = (id, v) => { const el = document.getElementById(id); if (el && v && v !== '—') el.value = v; };
@@ -1761,7 +1761,7 @@
         btu: getV('lv-btu'),
         ambiente: getV('lv-ambiente'),
         rede: getV('lv-rede'),
-        tecnico: getV('lv-tecnico') || (tecnicoLogado ? tecnicoLogado.nome : 'Equipe KLIMATEK'),
+        tecnico: getV('lv-tecnico') || (tecnicoLogado ? tecnicoLogado.nome : 'Equipe AMPLIX'),
         tecnicoUsuario: tecnicoLogado ? tecnicoLogado.usuario : '',
         medicoes: {
           tensao: getV('lv-m-tensao'),
@@ -1958,7 +1958,7 @@
       const foneFull = fone.length >= 10 && !fone.startsWith('55') ? '55' + fone : fone;
       const dataBR = lv.dataVisita ? lv.dataVisita.split('-').reverse().join('/') : '';
       const linhas = [
-        `❄️ *KLIMATEK Climatização & Sistemas HVAC*`,
+        `❄️ *AMPLIX Climatização & Sistemas HVAC*`,
         `📋 *LAUDO TÉCNICO DE VISITA (PRÉ-ORÇAMENTO)*`,
         `━━━━━━━━━━━━━━━━━━━━━━`,
         `*Nº do Laudo:* ${lv.id}`,
@@ -2006,13 +2006,13 @@
       const w = window.open('', '_blank', 'width=920,height=1080');
       if (!w) { alert('Libere pop-ups no navegador para abrir o PDF do Laudo de Visita.'); return; }
       w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8" />
-        <title>Laudo Técnico de Visita ${escHtml(lv.id)} — KLIMATEK</title>
+        <title>Laudo Técnico de Visita ${escHtml(lv.id)} — AMPLIX</title>
         <style>
           * { box-sizing: border-box; }
           body { font-family: 'Inter', Arial, sans-serif; color: #0f172a; margin: 0; padding: 24px; background: #fff; }
           .sheet { max-width: 820px; margin: 0 auto; }
           .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0284c7; padding-bottom: 14px; margin-bottom: 16px; gap: 16px; }
-          .hdr img { height: 48px; }
+          .hdr img { height: 48px; background: #0b1324; padding: 8px 14px; border-radius: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .hdr-info { font-size: 11px; color: #475569; line-height: 1.45; }
           .doc-badge { text-align: right; }
           .doc-badge .tag { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.08em; }
@@ -2043,9 +2043,9 @@
         <div class="sheet">
           <div class="hdr">
             <div>
-              <img src="${window.location.origin}/img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KLIMATEK" />
+              <img src="${window.location.origin}/imgamplix/logo-amplix.png" alt="AMPLIX" />
               <div class="hdr-info">
-                <strong>KLIMATEK Climatização &amp; Sistemas HVAC</strong> • CNPJ: 26.265.129/0001-15<br/>
+                <strong>AMPLIX Climatização &amp; Sistemas HVAC</strong> • CNPJ: 26.265.129/0001-15<br/>
                 Rua Antonio Luiz Pires, 1359 — Itobi/SP • WhatsApp: (11) 99869-5746 • contato@klimatek.com.br
               </div>
             </div>
@@ -2111,7 +2111,7 @@
           </div>
 
           <div class="sigs">
-            <div class="sig-line"><strong>${escHtml(lv.tecnico || 'Técnico KLIMATEK')}</strong><br/>Responsável Técnico — KLIMATEK</div>
+            <div class="sig-line"><strong>${escHtml(lv.tecnico || 'Técnico AMPLIX')}</strong><br/>Responsável Técnico — AMPLIX</div>
             <div class="sig-line"><strong>${escHtml(lv.cliente)}</strong><br/>Ciência do Cliente / Responsável no Local</div>
           </div>
         </div>

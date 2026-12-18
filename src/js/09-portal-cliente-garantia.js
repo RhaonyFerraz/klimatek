@@ -65,7 +65,7 @@
         if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
         const cli = localizarClientePorEmail(email);
         if (!cli) {
-          if (errEl) { errEl.textContent = 'E-mail não encontrado nos registros da KLIMATEK.'; errEl.style.display = 'block'; }
+          if (errEl) { errEl.textContent = 'E-mail não encontrado nos registros da AMPLIX.'; errEl.style.display = 'block'; }
           return;
         }
         const telDig = String(cli.telefone || '').replace(/\D/g, '');
@@ -79,7 +79,7 @@
         const pacoteAuth = {
           email,
           nome: cli.nome || email,
-          id: cli.id || 'KLIMATEK',
+          id: cli.id || 'AMPLIX',
           telefone: cli.telefone || '',
           endereco: cli.endereco || '',
           hash,
@@ -114,7 +114,7 @@
       const linkPortal = `https://klimatek.com.br/?portal_cliente=1${emailQ}`;
       const msg =
         `Olá ${c.nome}!\n\n` +
-        `Seu acesso exclusivo ao *Portal do Cliente KLIMATEK* já está liberado!\n\n` +
+        `Seu acesso exclusivo ao *Portal do Cliente AMPLIX* já está liberado!\n\n` +
         `Lá você acompanha em tempo real:\n` +
         `- Todos os seus Laudos PMOC com fotos Antes x Depois e download em PDF\n` +
         `- Status das suas Garantias Ativas\n` +
@@ -123,7 +123,7 @@
         `*Como acessar:*\n` +
         `1. Clique no link: ${linkPortal}\n` +
         `2. Em *"1º Acesso"*, use o e-mail *${c.email || '(seu e-mail cadastrado)'}* e crie sua senha pessoal!\n\n` +
-        `Atenciosamente,\nKLIMATEK Climatização & Sistemas HVAC\nCanal Oficial: ${KLIMATEK_WA_FORMATADO} • https://klimatek.com.br`;
+        `Atenciosamente,\nAMPLIX Climatização & Sistemas HVAC\nCanal Oficial: ${AMPLIX_WA_FORMATADO} • https://klimatek.com.br`;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(linkPortal).catch(() => {});
@@ -176,7 +176,7 @@
       const laudoMatch = Object.values(dbLaudos).find(l => l && l.email && String(l.email).trim().toLowerCase() === em);
       if (laudoMatch) {
         return {
-          id: laudoMatch.os || laudoMatch.numLaudo || 'KLIMATEK',
+          id: laudoMatch.os || laudoMatch.numLaudo || 'AMPLIX',
           nome: laudoMatch.cliente || em,
           email: em,
           telefone: laudoMatch.telefone || '',
@@ -272,7 +272,7 @@
           } catch (eUp) {}
         }
 
-        const cli = localizarClientePorEmail(email) || { id: reg.id || 'KLIMATEK', nome: reg.nome || email, email, telefone: reg.telefone || '', endereco: reg.endereco || '' };
+        const cli = localizarClientePorEmail(email) || { id: reg.id || 'AMPLIX', nome: reg.nome || email, email, telefone: reg.telefone || '', endereco: reg.endereco || '' };
         localStorage.setItem('klimatek_cliente_sessao', JSON.stringify({ email, nome: cli.nome, id: cli.id, telefone: cli.telefone || '', endereco: cli.endereco || '' }));
         fecharModal('modal-consulta');
         abrirPortalDoCliente(cli);
@@ -311,7 +311,7 @@
         const cli = localizarClientePorEmail(email);
         if (!cli) {
           if (errEl) {
-            errEl.textContent = 'E-mail não encontrado nos registros da KLIMATEK. Use o mesmo e-mail informado no seu orçamento/serviço ou fale conosco no WhatsApp (11) 99869-5746.';
+            errEl.textContent = 'E-mail não encontrado nos registros da AMPLIX. Use o mesmo e-mail informado no seu orçamento/serviço ou fale conosco no WhatsApp (11) 99869-5746.';
             errEl.style.display = 'block';
           }
           return;
@@ -322,7 +322,7 @@
         const pacoteAuth = {
           email,
           nome: cli.nome || email,
-          id: cli.id || 'KLIMATEK',
+          id: cli.id || 'AMPLIX',
           telefone: cli.telefone || '',
           endereco: cli.endereco || '',
           hash,
@@ -400,7 +400,7 @@
       if (!btn) return;
       const standalone = typeof estaEmModoStandalonePWA === 'function' && estaEmModoStandalonePWA();
       if (standalone) {
-        btn.textContent = '✅ App KLIMATEK Cliente Instalado';
+        btn.textContent = '✅ App AMPLIX Cliente Instalado';
         btn.classList.add('installed');
         if (pill) pill.textContent = '📱 Você já está usando o App';
       } else if (typeof deferredInstallPromptCliente !== 'undefined' && deferredInstallPromptCliente) {
@@ -416,7 +416,7 @@
 
     async function instalarAppClientePWA() {
       if (typeof estaEmModoStandalonePWA === 'function' && estaEmModoStandalonePWA()) {
-        alert('✅ O App KLIMATEK Cliente já está instalado e ativo neste aparelho!');
+        alert('✅ O App AMPLIX Cliente já está instalado e ativo neste aparelho!');
         return;
       }
       ativarModoPWACliente();
@@ -589,13 +589,13 @@
                 modelo: os.modelo || '—',
                 btu: os.btu || '—',
                 tipoEq: os.tipoEq || 'Split',
-                tipoServ: os.tipoServ || 'Serviço KLIMATEK',
+                tipoServ: os.tipoServ || 'Serviço AMPLIX',
                 dataServ: os.dataAgendada || obterHojeISO(),
                 dataServFmt: os.dataServFmt || formatarDataBR(os.dataAgendada),
                 dataFimFmt: os.status === 'finalizado' ? 'Garantia ativa conforme laudo' : 'Ativada após conclusão técnica',
-                desc: os.desc || 'Atendimento técnico KLIMATEK.',
+                desc: os.desc || 'Atendimento técnico AMPLIX.',
                 obs: '—',
-                tecnico: os.tecnicoNome || 'Equipe KLIMATEK',
+                tecnico: os.tecnicoNome || 'Equipe AMPLIX',
                 crea: 'CREA-SP Autorizado',
                 emissao: formatarDataBR(os.dataAgendada || obterHojeISO()),
                 status: os.status || 'aberto'
@@ -652,7 +652,7 @@
       clienteQRAtual = { ...c, urlPortal, qrUrl, qtdLaudos };
 
       document.getElementById('qr-cli-nome').textContent = c.nome;
-      document.getElementById('qr-cli-id').textContent = `${c.id} • ${c.telefone || 'Cliente KLIMATEK'}`;
+      document.getElementById('qr-cli-id').textContent = `${c.id} • ${c.telefone || 'Cliente AMPLIX'}`;
       document.getElementById('qr-cli-qtd-laudos').textContent = `${qtdLaudos} ${qtdLaudos === 1 ? 'laudo / serviço vinculado' : 'laudos / serviços vinculados'} no portal`;
       document.getElementById('qr-cli-img').src = qrUrl;
 
@@ -679,14 +679,14 @@
     function enviarPortalClienteWhatsApp() {
       if (!clienteQRAtual) return;
       const tel = (clienteQRAtual.telefone || '').replace(/\D/g, '');
-      const msg = `Olá *${clienteQRAtual.nome}*! ❄️\n\nAqui está o acesso ao seu *Portal Exclusivo de Garantias KLIMATEK*, onde você pode consultar todos os seus laudos técnicos emitidos, validades e baixar os certificados em PDF:\n\n🔗 ${clienteQRAtual.urlPortal}\n\nQualquer dúvida, estamos à disposição!`;
+      const msg = `Olá *${clienteQRAtual.nome}*! ❄️\n\nAqui está o acesso ao seu *Portal Exclusivo de Garantias AMPLIX*, onde você pode consultar todos os seus laudos técnicos emitidos, validades e baixar os certificados em PDF:\n\n🔗 ${clienteQRAtual.urlPortal}\n\nQualquer dúvida, estamos à disposição!`;
       abrirWhatsAppOficialCliente(clienteQRAtual.telefone, msg, `Portal Cliente ${clienteQRAtual.nome}`);
     }
 
     function imprimirEtiquetaQRCliente() {
       if (!clienteQRAtual) return;
       const C = clienteQRAtual;
-      const logoAbsUrl = new URL('img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png', window.location.href).href;
+      const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
       const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
 
       const html = `<!DOCTYPE html>
@@ -716,7 +716,7 @@
 <body>
   <div class="sticker">
     <div class="hdr">
-      <img src="${logoAbsUrl}" alt="KlimaTek" style="height:26px;width:auto;display:block;" />
+      <img src="${logoAbsUrl}" alt="AMPLIX" style="height:26px;width:auto;display:block;" />
       <div class="badge">PORTAL DE LAUDOS</div>
     </div>
     <div class="body">
@@ -730,7 +730,7 @@
     </div>
     <div class="ftr">
       <span>Suporte Técnico: <strong>(11) 99869-5746</strong></span>
-      <span><strong>KLIMATEK</strong> Climatização</span>
+      <span><strong>AMPLIX</strong> Climatização</span>
     </div>
   </div>
   <script>window.onload = function(){ setTimeout(() => window.print(), 450); };<\/script>
@@ -784,10 +784,10 @@
       }
       portalClienteLaudos = laudos;
 
-      document.getElementById('pcli-nome').textContent = cliente.nome || 'Cliente KLIMATEK';
+      document.getElementById('pcli-nome').textContent = cliente.nome || 'Cliente AMPLIX';
       document.getElementById('pcli-tel').textContent  = '📞 ' + (cliente.telefone || 'Não informado') + (cliente.email ? ' • ✉️ ' + cliente.email : '');
       document.getElementById('pcli-end').textContent  = '📍 ' + (cliente.endereco || 'Endereço não informado');
-      document.getElementById('pcli-id').textContent   = cliente.id || 'KLIMATEK';
+      document.getElementById('pcli-id').textContent   = cliente.id || 'AMPLIX';
 
       const btnSair = document.getElementById('btn-pcli-sair');
       if (btnSair) btnSair.style.display = localStorage.getItem('klimatek_cliente_sessao') ? 'inline-flex' : 'none';
@@ -840,7 +840,7 @@
       if (sub) sub.textContent = `Privado • Apenas dados de ${nomeCli}`;
       if (msgs) {
         msgs.innerHTML = '';
-        adicionarBolhaBotCliente('bot', `Olá, ${nomeCli}! 👋\nSou o Assistente IA da KLIMATEK. Tenho acesso exclusivo aos seus laudos, garantias, ordens de serviço, orçamentos e notas fiscais.\n\nComo posso te ajudar hoje?`);
+        adicionarBolhaBotCliente('bot', `Olá, ${nomeCli}! 👋\nSou o Assistente IA da AMPLIX. Tenho acesso exclusivo aos seus laudos, garantias, ordens de serviço, orçamentos e notas fiscais.\n\nComo posso te ajudar hoje?`);
       }
     }
 
@@ -966,7 +966,7 @@
         return `Seus últimos atendimentos (${osList.length} no total):\n\n${linhas}\n\nVeja o histórico cronológico completo na aba "Minha Linha do Tempo".`;
       }
 
-      return `Olá ${cli}! Na sua conta KLIMATEK constam:\n• ${ctx.resumo?.totalLaudos || 0} laudo(s) (${ctx.resumo?.garantiasAtivas || 0} garantia(s) ativa(s))\n• ${ctx.resumo?.totalOrdensServico || 0} ordem(ns) de serviço\n• ${ctx.resumo?.totalNotasFiscais || 0} nota(s) fiscal(is) e ${ctx.resumo?.totalOrcamentos || 0} orçamento(s)\n\nPergunte sobre suas garantias, atendimentos, notas fiscais ou orçamentos — ou chame nossa equipe no WhatsApp oficial (+55 11 99869-5746)!`;
+      return `Olá ${cli}! Na sua conta AMPLIX constam:\n• ${ctx.resumo?.totalLaudos || 0} laudo(s) (${ctx.resumo?.garantiasAtivas || 0} garantia(s) ativa(s))\n• ${ctx.resumo?.totalOrdensServico || 0} ordem(ns) de serviço\n• ${ctx.resumo?.totalNotasFiscais || 0} nota(s) fiscal(is) e ${ctx.resumo?.totalOrcamentos || 0} orçamento(s)\n\nPergunte sobre suas garantias, atendimentos, notas fiscais ou orçamentos — ou chame nossa equipe no WhatsApp oficial (+55 11 99869-5746)!`;
     }
 
     function enviarMensagemBotClienteForm(e) {
@@ -1087,7 +1087,7 @@
         : (gExpiradas > 0 ? 'Preventiva recomendada' : 'Em dia');
       const proxSub = proxVenc
         ? `Próxima validade: ${proxVenc.dataFimFmt || '—'} (${proxVenc.marca || 'Equipamento'})`
-        : (gExpiradas > 0 ? 'Agende sua higienização preventiva PMOC' : 'Todos os serviços acompanhados pela KLIMATEK');
+        : (gExpiradas > 0 ? 'Agende sua higienização preventiva PMOC' : 'Todos os serviços acompanhados pela AMPLIX');
 
       // 4. Série dos últimos 6 meses (Atendimentos + Investimento)
       const mesesNomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -1214,7 +1214,7 @@
         `;
       }).join('') : `<div style="font-size:0.8rem;color:#64748b;text-align:center;padding:18px;">Nenhum laudo de equipamento registrado ainda.</div>`;
 
-      const msgAgendar = encodeURIComponent(`Olá KLIMATEK! Vi no meu Painel BI do Portal do Cliente (${c.nome || ''}) e gostaria de agendar uma manutenção preventiva.`);
+      const msgAgendar = encodeURIComponent(`Olá AMPLIX! Vi no meu Painel BI do Portal do Cliente (${c.nome || ''}) e gostaria de agendar uma manutenção preventiva.`);
 
       root.innerHTML = `
         <div class="pcli-bi-header">
@@ -1373,7 +1373,7 @@
             <Column ss:Width="170"/>
             <Column ss:Width="190"/>
             <Row ss:Height="34">
-              ${cellStr('KLIMATEK CLIMATIZAÇÃO & SISTEMAS HVAC — RELATÓRIO EXCLUSIVO DO CLIENTE', 'sBanner', 3)}
+              ${cellStr('AMPLIX CLIMATIZAÇÃO & SISTEMAS HVAC — RELATÓRIO EXCLUSIVO DO CLIENTE', 'sBanner', 3)}
             </Row>
             <Row ss:Height="22">
               ${cellStr('Portal do Cliente • Emitido em ' + emitidoEm + ' • WhatsApp Oficial: +55 11 99869-5746 • klimatek.com.br', 'sSubBanner', 3)}
@@ -1383,7 +1383,7 @@
               ${cellStr('DADOS CADASTRAIS DO CLIENTE', 'sSecTitle', 3)}
             </Row>
             <Row ss:Height="22">${cellStr('Nome / Razão Social', 'sLabel')}${cellStr(c.nome || '—', 'sVal', 2)}</Row>
-            <Row ss:Height="22">${cellStr('Código do Cliente', 'sLabel')}${cellStr(c.id || 'KLIMATEK', 'sVal')}${cellStr('Telefone / WhatsApp', 'sLabel')}${cellStr(c.telefone || '—', 'sVal')}</Row>
+            <Row ss:Height="22">${cellStr('Código do Cliente', 'sLabel')}${cellStr(c.id || 'AMPLIX', 'sVal')}${cellStr('Telefone / WhatsApp', 'sLabel')}${cellStr(c.telefone || '—', 'sVal')}</Row>
             <Row ss:Height="22">${cellStr('E-mail Cadastrado', 'sLabel')}${cellStr(c.email || '—', 'sVal')}${cellStr('Endereço', 'sLabel')}${cellStr(c.endereco || '—', 'sVal')}</Row>
             <Row ss:Height="12"/>
             <Row ss:Height="24">
@@ -1399,7 +1399,7 @@
             <Row ss:Height="22">${cellStr('Ordens de Serviço (O.S.)', 'sCell')}${cellNum(ordens.length, 'sNumCenter')}${cellStr('Histórico completo de atendimentos realizados e agendados', 'sCell', 1)}</Row>
             <Row ss:Height="22">${cellStr('Propostas / Orçamentos', 'sCellAlt')}${cellNum(orcamentos.length, 'sNumCenter')}${cellStr(`${orcAprov.length} proposta(s) aprovada(s) • ${orcamentos.length - orcAprov.length} pendente(s)`, 'sCellAlt', 1)}</Row>
             <Row ss:Height="22">${cellStr('Total Investido em Climatização', 'sCell')}${cellNum(totalInvestido, 'sMoneyBold')}${cellStr('Soma das propostas comerciais aprovadas', 'sCell', 1)}</Row>
-            <Row ss:Height="22">${cellStr('Notas Fiscais (NFS-e)', 'sCellAlt')}${cellNum(qtdNFs, 'sNumCenter')}${cellStr('Disponíveis para download no Portal do Cliente KLIMATEK', 'sCellAlt', 1)}</Row>
+            <Row ss:Height="22">${cellStr('Notas Fiscais (NFS-e)', 'sCellAlt')}${cellNum(qtdNFs, 'sNumCenter')}${cellStr('Disponíveis para download no Portal do Cliente AMPLIX', 'sCellAlt', 1)}</Row>
           </Table>
         </Worksheet>`;
 
@@ -1415,7 +1415,7 @@
           ${cellStr(eq, st)}
           ${cellStr(l.btu || '—', st)}
           ${cellStr(l.tipoServ || 'Climatização', st)}
-          ${cellStr(l.tecnico || 'Equipe KLIMATEK', st)}
+          ${cellStr(l.tecnico || 'Equipe AMPLIX', st)}
           ${cellStr(l.dataServFmt || formatarDataBR(l.dataServ || l.dataServStr || '') || '—', st)}
           ${cellStr(l.dataFimFmt || '—', st)}
           ${cellStr(typeof l._dias === 'number' ? (l._dias > 0 ? `${l._dias} dia(s)` : 'Expirada') : '—', st)}
@@ -1450,7 +1450,7 @@
           ${cellStr(o.dataAgendada ? formatarDataBR(o.dataAgendada) : (o.dataCriacao || '—'), st)}
           ${cellStr(o.tipoServ || o.servico || 'Atendimento', st)}
           ${cellStr(eq, st)}
-          ${cellStr(o.tecnicoNome || 'Equipe KLIMATEK', st)}
+          ${cellStr(o.tecnicoNome || 'Equipe AMPLIX', st)}
           ${cellStr(stTxt, stBadge)}
           ${cellStr(o.checkinHora || '—', st)}
           ${cellStr(o.checkoutHora || '—', st)}
@@ -1514,7 +1514,7 @@
             <Row ss:Height="30">${cellStr('PROPOSTAS COMERCIAIS & NOTAS FISCAIS — ' + (c.nome || 'CLIENTE'), 'sBanner', 6)}</Row>
             <Row ss:Height="24">
               ${cellStr('Código', 'sTh')}${cellStr('Documento', 'sTh')}${cellStr('Data', 'sTh')}${cellStr('Status', 'sTh')}
-              ${cellStr('Pagamento / Arquivo', 'sTh')}${cellStr('Valor (R$)', 'sTh')}${cellStr('Link Oficial KLIMATEK', 'sTh')}
+              ${cellStr('Pagamento / Arquivo', 'sTh')}${cellStr('Valor (R$)', 'sTh')}${cellStr('Link Oficial AMPLIX', 'sTh')}
             </Row>
             ${rowsDocsHtml}
           </Table>
@@ -1641,7 +1641,7 @@
   ${sheetDocs}
 </Workbook>`;
 
-      const nomeArquivo = 'KLIMATEK_Relatorio_' + String(c.nome || 'Cliente')
+      const nomeArquivo = 'AMPLIX_Relatorio_' + String(c.nome || 'Cliente')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 32) +
         '_' + obterHojeISO() + '.xls';
@@ -1687,7 +1687,7 @@
               <span style="font-size:0.72rem;font-weight:800;color:#15803d;text-transform:uppercase;">🧾 Nota Fiscal (NFS-e)</span>
               <span style="font-size:0.72rem;color:#64748b;">${escHtml(os.nfArquivoEm || '')}</span>
             </div>
-            <strong style="font-size:0.9rem;color:#0b1324;">${escHtml(os.id)} — ${escHtml(os.tipoServ || 'Serviço KLIMATEK')}</strong>
+            <strong style="font-size:0.9rem;color:#0b1324;">${escHtml(os.id)} — ${escHtml(os.tipoServ || 'Serviço AMPLIX')}</strong>
             <div style="font-size:0.76rem;color:#475569;">Arquivo: ${escHtml(os.nfArquivoNome)}</div>
             <a href="https://klimatek.com.br/?nf=${encodeURIComponent(os.id)}" target="_blank" rel="noopener" class="btn-emitir" style="justify-content:center;text-decoration:none;padding:9px;font-size:0.82rem;background:linear-gradient(135deg,#16a34a,#15803d);">
               ⬇️ Baixar / Visualizar Nota Fiscal
@@ -1753,7 +1753,7 @@
           cor: '#16a34a',
           titulo: `Laudo Técnico ${l.numLaudo || ''} — ${l.tipoServ || 'Climatização'}`,
           data: dt,
-          desc: `Equipamento: ${l.marca || 'Ar-Condicionado'} ${l.btu || ''} • Técnico: ${l.tecnico || 'KLIMATEK'} • ${badge} (até ${l.dataFimFmt || '—'})`,
+          desc: `Equipamento: ${l.marca || 'Ar-Condicionado'} ${l.btu || ''} • Técnico: ${l.tecnico || 'AMPLIX'} • ${badge} (até ${l.dataFimFmt || '—'})`,
           acaoHtml: `<button type="button" class="crm-action-btn primary" style="padding:6px 12px;font-size:0.76rem;" onclick="abrirLaudoDoPortal('${escHtml(l.numLaudo || l.os || '')}')">📄 Ver / Baixar Laudo PDF</button>`
         });
       });
@@ -1770,7 +1770,7 @@
           cor: '#0284c7',
           titulo: `Ordem de Serviço ${os.id} — ${os.tipoServ || 'Atendimento'}`,
           data: os.dataAgendada ? formatarDataBR(os.dataAgendada) : (os.dataCriacao || '—'),
-          desc: `Status: ${stTxt} • Técnico: ${os.tecnicoNome || 'Equipe KLIMATEK'}${os.checkinHora ? ` • Chegada: ${os.checkinHora}` : ''}${os.checkoutHora ? ` • Término: ${os.checkoutHora}` : ''}`,
+          desc: `Status: ${stTxt} • Técnico: ${os.tecnicoNome || 'Equipe AMPLIX'}${os.checkinHora ? ` • Chegada: ${os.checkinHora}` : ''}${os.checkoutHora ? ` • Término: ${os.checkoutHora}` : ''}`,
           acaoHtml: nfBtn
         });
       });
@@ -1881,7 +1881,7 @@
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <span class="os-code-badge">${l.numLaudo || l.os}</span>
                 ${l.os ? `<span style="font-size:0.75rem;color:#64748b;font-weight:700;">O.S.: ${l.os}</span>` : ''}
-                <strong style="color:#0b1324;font-size:0.95rem;">${l.tipoServ || 'Serviço KLIMATEK'}</strong>
+                <strong style="color:#0b1324;font-size:0.95rem;">${l.tipoServ || 'Serviço AMPLIX'}</strong>
               </div>
               <span class="crm-funil-badge ${stCls}">${stLbl}</span>
             </div>
@@ -1893,11 +1893,11 @@
             </div>
 
             <div style="font-size:0.8rem;color:#475569;margin-bottom:10px;line-height:1.45;">
-              ${l.desc || 'Serviço técnico realizado pela equipe KLIMATEK.'}
+              ${l.desc || 'Serviço técnico realizado pela equipe AMPLIX.'}
             </div>
 
             <div class="cli-laudo-actions">
-              <span style="font-size:0.76rem;color:#64748b;">👷 Técnico responsável: <strong style="color:#0f172a;">${l.tecnico || 'Equipe KLIMATEK'}</strong></span>
+              <span style="font-size:0.76rem;color:#64748b;">👷 Técnico responsável: <strong style="color:#0f172a;">${l.tecnico || 'Equipe AMPLIX'}</strong></span>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="crm-action-btn primary" onclick="verLaudoDoPortalCliente(${l._origIdx})">👁️ Ver Certificado</button>
                 <button class="crm-action-btn" onclick="baixarPdfLaudoPortalCliente(${l._origIdx})">📄 Baixar / Imprimir PDF</button>
@@ -2140,8 +2140,8 @@
             dataLabel: item.dataServFmt || (item.dataAgendada ? formatarDataBR(item.dataAgendada) : 'Registrado'),
             titulo: item.tipoServ || 'Atendimento Técnico & Laudo',
             ref: item.numLaudo || refOS,
-            tecnico: item.tecnico || item.tecnicoNome || 'Equipe KLIMATEK',
-            desc: item.desc || 'Atendimento técnico concluído dentro dos padrões KLIMATEK.',
+            tecnico: item.tecnico || item.tecnicoNome || 'Equipe AMPLIX',
+            desc: item.desc || 'Atendimento técnico concluído dentro dos padrões AMPLIX.',
             pecas: pecas.map(p => `${p.qtd} ${p.unidade} ${p.itemNome}`),
             atual: (item.numLaudo && laudo.numLaudo && item.numLaudo === laudo.numLaudo)
           });
@@ -2166,8 +2166,8 @@
               dataLabel: os.dataAgendada ? formatarDataBR(os.dataAgendada) : (os.dataServFmt || 'Agendado'),
               titulo: os.tipoServ || 'Ordem de Serviço',
               ref: os.id,
-              tecnico: (os.tecnicoNome || 'Equipe KLIMATEK') + tempoCampo,
-              desc: os.desc || 'Serviço registrado na agenda técnica KLIMATEK.',
+              tecnico: (os.tecnicoNome || 'Equipe AMPLIX') + tempoCampo,
+              desc: os.desc || 'Serviço registrado na agenda técnica AMPLIX.',
               pecas: pecas.map(p => `${p.qtd} ${p.unidade} ${p.itemNome}`),
               status: os.status,
               atual: (os.id && laudo.id && os.id === laudo.id)
@@ -2185,10 +2185,10 @@
           tipo: 'laudo',
           dataOrd: laudo.dataServISO || laudo.dataAgendada || obterHojeISO(),
           dataLabel: laudo.dataServFmt || formatarDataBR(obterHojeISO()),
-          titulo: laudo.tipoServ || 'Atendimento Técnico KLIMATEK',
+          titulo: laudo.tipoServ || 'Atendimento Técnico AMPLIX',
           ref: laudo.numLaudo || refOS || 'KTK',
-          tecnico: laudo.tecnico || laudo.tecnicoNome || 'Equipe KLIMATEK',
-          desc: laudo.desc || 'Serviço executado com garantia digital KLIMATEK.',
+          tecnico: laudo.tecnico || laudo.tecnicoNome || 'Equipe AMPLIX',
+          desc: laudo.desc || 'Serviço executado com garantia digital AMPLIX.',
           pecas: pecas.map(p => `${p.qtd} ${p.unidade} ${p.itemNome}`),
           atual: true
         });
@@ -2215,7 +2215,7 @@
           <div class="gar-card-head">
             <div>
               <div class="gar-card-kicker">🛡️ COMPROVANTE DIGITAL DE GARANTIA</div>
-              <div class="gar-card-title">${isAtiva ? '✅ Garantia Oficial KLIMATEK Ativa' : '⚠️ Verificar Vigência'}</div>
+              <div class="gar-card-title">${isAtiva ? '✅ Garantia Oficial AMPLIX Ativa' : '⚠️ Verificar Vigência'}</div>
             </div>
             <span class="gar-auth-pill">Cód: ${escHtml(codAuth)}</span>
           </div>
@@ -2275,7 +2275,7 @@
       if (!L) return;
       const eventos = coletarEventosTimelineMaquina(L);
       const codAuth = L.numLaudo || L.id || 'KTK-AUTH';
-      const logoUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png';
+      const logoUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'imgamplix/logo-amplix.png';
 
       const htmlDoc = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -2305,10 +2305,10 @@
 <body>
   <div class="hdr">
     <div style="display:flex;align-items:center;gap:12px;">
-      <img src="${logoUrl}" alt="KLIMATEK" class="logo" />
+      <img src="${logoUrl}" alt="AMPLIX" class="logo" />
       <div>
         <div class="ttl">COMPROVANTE DE GARANTIA &amp; HISTÓRICO DA MÁQUINA</div>
-        <div class="sub">KLIMATEK Climatização &amp; Sistemas HVAC • Autenticação Digital via QR Code</div>
+        <div class="sub">AMPLIX Climatização &amp; Sistemas HVAC • Autenticação Digital via QR Code</div>
       </div>
     </div>
     <div style="text-align:right;font-size:10px;">
@@ -2317,12 +2317,12 @@
   </div>
 
   <div class="cert-box">
-    <div class="cert-ttl">✅ GARANTIA OFICIAL KLIMATEK VERIFICADA</div>
+    <div class="cert-ttl">✅ GARANTIA OFICIAL AMPLIX VERIFICADA</div>
     <div class="grid2">
       <div><strong>Cliente:</strong> ${escHtml(L.cliente || '—')}</div>
       <div><strong>Equipamento:</strong> ${escHtml(L.marca || 'Ar-Condicionado')} ${L.btu && L.btu !== '—' ? '• ' + escHtml(L.btu) : ''}</div>
       <div><strong>Serviço Coberto:</strong> ${escHtml(L.tipoServ || '—')}</div>
-      <div><strong>Técnico Responsável:</strong> ${escHtml(L.tecnico || L.tecnicoNome || 'Equipe KLIMATEK')}</div>
+      <div><strong>Técnico Responsável:</strong> ${escHtml(L.tecnico || L.tecnicoNome || 'Equipe AMPLIX')}</div>
       <div><strong>Data do Atendimento:</strong> ${escHtml(L.dataServFmt || '—')}</div>
       <div><strong>Validade da Garantia:</strong> ${escHtml(L.dataFimFmt || 'Conforme laudo técnico')}</div>
     </div>
@@ -2339,7 +2339,7 @@
   `).join('')}
 
   <div class="foot">
-    <span>KLIMATEK Climatização &amp; Sistemas HVAC — Garantia Digital Autenticada</span>
+    <span>AMPLIX Climatização &amp; Sistemas HVAC — Garantia Digital Autenticada</span>
     <span>Consulte sempre pelo QR Code colado no equipamento</span>
   </div>
   <script>window.onload = function(){ setTimeout(() => window.print(), 400); };<\/script>
@@ -2423,7 +2423,7 @@
             <div style="font-size:0.78rem;font-weight:800;color:#15803d;text-transform:uppercase;letter-spacing:0.05em;">✅ Avaliação Registrada — Obrigado!</div>
             <div class="aval-done-stars">${estrelas} <span>(${existente.nota}/5)</span></div>
             ${existente.comentario ? `<div class="aval-done-comment">"${escHtml(existente.comentario)}"</div>` : ''}
-            <div style="font-size:0.72rem;color:#64748b;margin-top:4px;">Técnico avaliado: <strong>${escHtml(existente.tecnico || laudo.tecnico || 'Equipe KLIMATEK')}</strong> • ${escHtml(existente.dataHora)}</div>
+            <div style="font-size:0.72rem;color:#64748b;margin-top:4px;">Técnico avaliado: <strong>${escHtml(existente.tecnico || laudo.tecnico || 'Equipe AMPLIX')}</strong> • ${escHtml(existente.dataHora)}</div>
           </div>
         `;
         return;
@@ -2432,7 +2432,7 @@
       notaEstrelaSelecionada = 5;
       box.innerHTML = `
         <div class="aval-form-card">
-          <div class="aval-form-title">⭐ Como foi o atendimento da KLIMATEK?</div>
+          <div class="aval-form-title">⭐ Como foi o atendimento da AMPLIX?</div>
           <div class="aval-form-sub">Avalie o serviço realizado por <strong>${escHtml(laudo.tecnico || laudo.tecnicoNome || 'nossa equipe')}</strong> em 1 toque:</div>
           <div class="aval-stars-row" id="aval-stars-row">
             ${[1,2,3,4,5].map(n => `<button type="button" class="aval-star-btn lit" onclick="selecionarEstrelaAvaliacao(${n})" aria-label="${n} estrelas">★</button>`).join('')}
@@ -2456,8 +2456,8 @@
       const novaAval = {
         id: 'AVAL-' + String(Date.now()).slice(-5),
         laudoNum: chaveLaudo,
-        cliente: laudo.cliente || 'Cliente KLIMATEK',
-        tecnico: laudo.tecnico || laudo.tecnicoNome || 'Equipe KLIMATEK',
+        cliente: laudo.cliente || 'Cliente AMPLIX',
+        tecnico: laudo.tecnico || laudo.tecnicoNome || 'Equipe AMPLIX',
         nota: notaEstrelaSelecionada || 5,
         comentario,
         dataHora: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -2486,7 +2486,7 @@
       // Agrupar ranking por técnico
       const mapaTec = {};
       lista.forEach(a => {
-        const nome = a.tecnico || 'Equipe KLIMATEK';
+        const nome = a.tecnico || 'Equipe AMPLIX';
         if (!mapaTec[nome]) mapaTec[nome] = { nome, soma: 0, qtd: 0 };
         mapaTec[nome].soma += Number(a.nota || 0);
         mapaTec[nome].qtd += 1;
@@ -2547,7 +2547,7 @@
       const conviteEqP = urlParams.get('convite_equipe');
       const lojaParam  = urlParams.get('loja');
 
-      // Link especial da Loja KLIMATEK (/loja ou ?loja=1): rola direto para a vitrine SOMENTE na primeira abertura (nunca no F5/reload!)
+      // Link especial da Loja AMPLIX (/loja ou ?loja=1): rola direto para a vitrine SOMENTE na primeira abertura (nunca no F5/reload!)
       const navEntryLoja = (performance && performance.getEntriesByType) ? performance.getEntriesByType('navigation')[0] : null;
       const ehReloadLoja = navEntryLoja && navEntryLoja.type === 'reload';
       const ehRotaLoja = !ehReloadLoja && (window.location.pathname === '/loja' || window.location.pathname === '/loja/' || lojaParam === '1');
@@ -2602,7 +2602,7 @@
             const isPdf = (pacote.tipo || '').includes('pdf');
             const isImg = (pacote.tipo || '').startsWith('image/');
             document.open();
-            document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Nota Fiscal KLIMATEK — ${nfParam}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,system-ui,sans-serif;background:#0f172a;color:#fff;min-height:100vh;display:flex;flex-direction:column}.bar{background:#0b1324;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #1e293b}.btn{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:700;font-size:13px}.viewer{flex:1;width:100%;border:none;min-height:85vh;background:#fff}</style></head><body><div class="bar"><div><strong>🧾 Nota Fiscal KLIMATEK</strong> • ${nfParam} (${pacote.nome || 'NF'})</div><a class="btn" href="${pacote.dataUrl}" download="${pacote.nome || 'NF-' + nfParam + '.pdf'}">⬇️ Baixar Nota Fiscal</a></div>${isPdf ? `<iframe class="viewer" src="${pacote.dataUrl}"></iframe>` : (isImg ? `<div style="padding:20px;text-align:center;"><img src="${pacote.dataUrl}" style="max-width:100%;border-radius:10px;" /></div>` : `<div style="padding:40px;text-align:center;"><p style="margin-bottom:16px;">Arquivo XML/Fiscal pronto para download:</p><a class="btn" href="${pacote.dataUrl}" download="${pacote.nome || 'NF-' + nfParam + '.xml'}">⬇️ Baixar ${pacote.nome || 'Arquivo NF'}</a></div>`)}</body></html>`);
+            document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Nota Fiscal AMPLIX — ${nfParam}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,system-ui,sans-serif;background:#0f172a;color:#fff;min-height:100vh;display:flex;flex-direction:column}.bar{background:#0b1324;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #1e293b}.btn{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:700;font-size:13px}.viewer{flex:1;width:100%;border:none;min-height:85vh;background:#fff}</style></head><body><div class="bar"><div><strong>🧾 Nota Fiscal AMPLIX</strong> • ${nfParam} (${pacote.nome || 'NF'})</div><a class="btn" href="${pacote.dataUrl}" download="${pacote.nome || 'NF-' + nfParam + '.pdf'}">⬇️ Baixar Nota Fiscal</a></div>${isPdf ? `<iframe class="viewer" src="${pacote.dataUrl}"></iframe>` : (isImg ? `<div style="padding:20px;text-align:center;"><img src="${pacote.dataUrl}" style="max-width:100%;border-radius:10px;" /></div>` : `<div style="padding:40px;text-align:center;"><p style="margin-bottom:16px;">Arquivo XML/Fiscal pronto para download:</p><a class="btn" href="${pacote.dataUrl}" download="${pacote.nome || 'NF-' + nfParam + '.xml'}">⬇️ Baixar ${pacote.nome || 'Arquivo NF'}</a></div>`)}</body></html>`);
             document.close();
             return;
           }
@@ -2616,7 +2616,7 @@
           if (typeof marcarPagamentoClienteOS === 'function') {
             await marcarPagamentoClienteOS(mpOsId, mpRef, '💳 Cartão Mercado Pago (Aprovado)');
           }
-          alert(`🎉 Pagamento aprovado no Mercado Pago com sucesso!${mpRef ? `\nReferência: ${mpRef}` : ''}\n\nSua Ordem de Serviço já ficou VERDE no painel da KLIMATEK! Obrigado pela preferência!`);
+          alert(`🎉 Pagamento aprovado no Mercado Pago com sucesso!${mpRef ? `\nReferência: ${mpRef}` : ''}\n\nSua Ordem de Serviço já ficou VERDE no painel da AMPLIX! Obrigado pela preferência!`);
         } else if (mpStatus === 'pending') {
           if (typeof marcarPagamentoClienteOS === 'function') {
             await marcarPagamentoClienteOS(mpOsId, mpRef, '⏳ Cartão Mercado Pago (Em análise)');
@@ -2660,7 +2660,7 @@
             iniciarAutoSyncNuvem();
             // Limpa parâmetro da URL e abre tela de login do técnico
             window.history.replaceState({}, document.title, window.location.pathname);
-            alert('☁️ Celular conectado ao Banco na Nuvem KLIMATEK com sucesso! Faça login para acessar as O.S. em tempo real.');
+            alert('☁️ Celular conectado ao Banco na Nuvem AMPLIX com sucesso! Faça login para acessar as O.S. em tempo real.');
             abrirPortalTecnico();
             return;
           }
@@ -2847,7 +2847,7 @@
     /* ============================================================
        BOTÃO FLUTUANTE DE WHATSAPP INTELIGENTE (MENU POR ASSUNTO)
     ============================================================ */
-    const KLIMATEK_WHATSAPP_OFICIAL = '5511998695746';
+    const AMPLIX_WHATSAPP_OFICIAL = '5511998695746';
 
     function alternarMenuWhatsApp(forcarEstado) {
       const menu = document.getElementById('wa-smart-menu');
@@ -2861,8 +2861,8 @@
 
     function abrirWhatsAppAssunto(assunto) {
       try { if (typeof gtag === 'function') gtag('event', 'clique_whatsapp', { assunto }); } catch (e) {}
-      const msg = `Olá *KLIMATEK Climatização*! ❄️\nVim pelo site e gostaria de falar sobre: *${assunto}*.\nPode me atender por aqui?`;
-      const url = `https://wa.me/${KLIMATEK_WHATSAPP_OFICIAL}?text=${encodeURIComponent(msg)}`;
+      const msg = `Olá *AMPLIX Climatização*! ❄️\nVim pelo site e gostaria de falar sobre: *${assunto}*.\nPode me atender por aqui?`;
+      const url = `https://wa.me/${AMPLIX_WHATSAPP_OFICIAL}?text=${encodeURIComponent(msg)}`;
       alternarMenuWhatsApp(false);
       window.open(url, '_blank', 'noopener');
     }
@@ -2934,7 +2934,7 @@
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `KLIMATEK_Auditoria_${obterHojeISO()}.csv`;
+      a.download = `AMPLIX_Auditoria_${obterHojeISO()}.csv`;
       a.click();
     }
 
@@ -2945,7 +2945,7 @@
         if (!tecnicoLogado) return;
         registrarAuditoria('AUTO_BLOQUEIO_INATIVIDADE', 'Sessão encerrada automaticamente após 30 minutos sem atividade.');
         if (typeof fazerLogout === 'function') fazerLogout();
-        alert('🔒 Sessão encerrada automaticamente por inatividade (30 minutos) para proteger os dados da KLIMATEK. Faça login novamente para continuar.');
+        alert('🔒 Sessão encerrada automaticamente por inatividade (30 minutos) para proteger os dados da AMPLIX. Faça login novamente para continuar.');
       }, INATIVIDADE_LIMITE_MS);
     }
 

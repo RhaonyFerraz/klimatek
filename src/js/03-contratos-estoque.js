@@ -383,7 +383,7 @@
     function imprimirContratoPMOCPDF(contratoId) {
       const c = obterListaContratosPMOC().find(x => x.id === contratoId);
       if (!c) return;
-      const logoUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png';
+      const logoUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'imgamplix/logo-amplix.png';
       const htmlDoc = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -409,7 +409,7 @@
 <body>
   <div class="hdr">
     <div style="display:flex;align-items:center;gap:12px;">
-      <img src="${logoUrl}" alt="KLIMATEK" class="logo" />
+      <img src="${logoUrl}" alt="AMPLIX" class="logo" />
       <div>
         <div class="ttl">CONTRATO DE MANUTENÇÃO PREVENTIVA — PMOC</div>
         <div class="sub">Lei Federal nº 13.589/2018 • Portaria MS nº 3.523/1998 • ABNT NBR 13971</div>
@@ -436,7 +436,7 @@
     <div class="grid2" style="margin-bottom:6px;">
       <div><strong>Quantidade de Máquinas:</strong> ${c.qtdMaquinas || 1} equipamento(s)</div>
       <div><strong>Periodicidade:</strong> ${escHtml(c.periodicidade || 'Mensal')} (Dia ${c.diaVisita || 10} às ${escHtml(c.horaVisita || '09:00')})</div>
-      <div><strong>Técnico Responsável:</strong> ${escHtml(c.tecnicoNome || 'Equipe KLIMATEK')}</div>
+      <div><strong>Técnico Responsável:</strong> ${escHtml(c.tecnicoNome || 'Equipe AMPLIX')}</div>
       <div><strong>ART / TRT Vinculada:</strong> ${escHtml(c.art || 'Conforme emissão técnica')}</div>
     </div>
     <div><strong>Descrição dos Equipamentos:</strong> ${escHtml(c.equipamentos || '—')}</div>
@@ -450,12 +450,12 @@
     </div>
   </div>
 
-  <div class="clause"><strong>CLÁUSULA DE CONFORMIDADE PMOC:</strong> A CONTRATADA (KLIMATEK Climatização &amp; Sistemas HVAC) compromete-se a executar o Plano de Manutenção, Operação e Controle (PMOC) conforme a Lei 13.589/2018 e normas ANVISA, fornecendo laudo técnico digital com registro fotográfico, medições de campo e etiqueta QR Code para rastreabilidade de cada equipamento atendido.</div>
+  <div class="clause"><strong>CLÁUSULA DE CONFORMIDADE PMOC:</strong> A CONTRATADA (AMPLIX Climatização &amp; Sistemas HVAC) compromete-se a executar o Plano de Manutenção, Operação e Controle (PMOC) conforme a Lei 13.589/2018 e normas ANVISA, fornecendo laudo técnico digital com registro fotográfico, medições de campo e etiqueta QR Code para rastreabilidade de cada equipamento atendido.</div>
   <div class="clause"><strong>CLÁUSULA DE ATENDIMENTO:</strong> As visitas preventivas ocorrerão conforme periodicidade acordada, podendo ser reagendadas mediante aviso prévio. Peças de reposição não inclusas no escopo preventivo serão orçadas separadamente para aprovação do contratante.</div>
 
   <div class="sigs">
     <div><div class="sig-line"></div><strong>${escHtml(c.cliente)}</strong><br/><span style="font-size:9.5px;color:#64748b;">Contratante</span></div>
-    <div><div class="sig-line"></div><strong>KLIMATEK Climatização &amp; HVAC</strong><br/><span style="font-size:9.5px;color:#64748b;">Contratada — Responsável: ${escHtml(tecnicoLogado?.nome || 'Rhaony')}</span></div>
+    <div><div class="sig-line"></div><strong>AMPLIX Climatização &amp; HVAC</strong><br/><span style="font-size:9.5px;color:#64748b;">Contratada — Responsável: ${escHtml(tecnicoLogado?.nome || 'Rhaony')}</span></div>
   </div>
   <script>window.onload = function(){ setTimeout(() => window.print(), 400); };<\/script>
 </body>
@@ -850,13 +850,13 @@
       const custoOS  = movs.reduce((s, m) => s + Number(m.custoTotal || 0), 0);
       const vendaOS  = movs.reduce((s, m) => s + Number(m.vendaTotal || 0), 0);
       const lucroOS  = movs.reduce((s, m) => s + Number(m.lucroReal || 0), 0);
-      const logoUrl  = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png';
+      const logoUrl  = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'imgamplix/logo-amplix.png';
 
       const htmlDoc = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <title>Relatório de Estoque &amp; Materiais por O.S. — KLIMATEK</title>
+  <title>Relatório de Estoque &amp; Materiais por O.S. — AMPLIX</title>
   <style>
     @page { size: A4 portrait; margin: 12mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -883,10 +883,10 @@
 <body>
   <div class="hdr">
     <div style="display:flex;align-items:center;gap:10px;">
-      <img src="${logoUrl}" alt="KLIMATEK" class="logo" />
+      <img src="${logoUrl}" alt="AMPLIX" class="logo" />
       <div>
         <div class="ttl">RELATÓRIO DE ESTOQUE &amp; MATERIAIS POR O.S.</div>
-        <div class="sub">KLIMATEK Climatização &amp; Sistemas HVAC • Controle de Almoxarifado e Lucro Real</div>
+        <div class="sub">AMPLIX Climatização &amp; Sistemas HVAC • Controle de Almoxarifado e Lucro Real</div>
       </div>
     </div>
     <div style="text-align:right;font-size:9.5px;">
@@ -950,7 +950,7 @@
   </table>`}
 
   <div class="foot">
-    <span>Responsável: ${escHtml(tecnicoLogado?.nome || 'Rhaony')} — Gerência KLIMATEK</span>
+    <span>Responsável: ${escHtml(tecnicoLogado?.nome || 'Rhaony')} — Gerência AMPLIX</span>
     <span>Documento interno de controle de almoxarifado</span>
   </div>
   <script>window.onload = function(){ setTimeout(() => window.print(), 400); };<\/script>

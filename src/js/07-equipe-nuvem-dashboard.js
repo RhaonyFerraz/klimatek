@@ -198,7 +198,7 @@
         const papelTxt = data.cargo === 'gerente' ? 'Gerente' : 'Técnico';
         const msgWpp =
           `Olá ${data.nome}! 🔐\n\n` +
-          `Seu acesso como *${papelTxt}* no sistema *KLIMATEK* está pronto!\n` +
+          `Seu acesso como *${papelTxt}* no sistema *AMPLIX* está pronto!\n` +
           `• Usuário de login: *${data.usuario}*\n\n` +
           `Clique no link exclusivo abaixo (válido por 24h, uso único) para criar a sua senha pessoal e entrar:\n` +
           `${data.link}\n\n` +
@@ -322,7 +322,7 @@
         }
         if (data.token && typeof salvarTokenAuthERP === 'function') salvarTokenAuthERP(data.token);
         fecharModal('modal-ativar-convite-equipe');
-        alert(`✅ Senha criada com sucesso, ${data.usuario.nome}! Entrando no seu Portal KLIMATEK...`);
+        alert(`✅ Senha criada com sucesso, ${data.usuario.nome}! Entrando no seu Portal AMPLIX...`);
         completarSessaoAutenticada(data.usuario);
         if (typeof sincronizarDaNuvem === 'function') sincronizarDaNuvem(false);
       } catch (errA) {
@@ -386,7 +386,7 @@
         c.origem, formatarDataBR(c.dataCadastro),
         (c.osHistorico || []).join(', '), c.obs
       ]);
-      baixarArquivoCSV(`KLIMATEK_CRM_Clientes_${obterHojeISO()}.csv`, headers, rows);
+      baixarArquivoCSV(`AMPLIX_CRM_Clientes_${obterHojeISO()}.csv`, headers, rows);
     }
 
     function exportarExcelOS() {
@@ -397,7 +397,7 @@
         o.marca, o.modelo, o.btu, o.tipoServ, o.tecnicoNome, o.prioridade,
         formatarDataBR(o.dataAgendada), o.status, o.desc
       ]);
-      baixarArquivoCSV(`KLIMATEK_Ordens_Servico_${obterHojeISO()}.csv`, headers, rows);
+      baixarArquivoCSV(`AMPLIX_Ordens_Servico_${obterHojeISO()}.csv`, headers, rows);
     }
 
     function exportarExcelFinanceiro() {
@@ -409,7 +409,7 @@
         f.desc, f.cliente, Number(f.valor || 0).toFixed(2).replace('.', ','),
         f.forma, formatarDataBR(f.data)
       ]);
-      baixarArquivoCSV(`KLIMATEK_Financeiro_${obterHojeISO()}.csv`, headers, rows);
+      baixarArquivoCSV(`AMPLIX_Financeiro_${obterHojeISO()}.csv`, headers, rows);
     }
 
     function exportarExcelLaudos() {
@@ -424,7 +424,7 @@
         l.numLaudo, l.os, l.cliente, l.telefone, l.marca, l.modelo, l.btu,
         l.tipoServ, l.dataServFmt || formatarDataBR(l.dataServ), l.dataFimFmt, l.tecnico, l.status || 'finalizado'
       ]);
-      baixarArquivoCSV(`KLIMATEK_Laudos_Garantia_${obterHojeISO()}.csv`, headers, rows);
+      baixarArquivoCSV(`AMPLIX_Laudos_Garantia_${obterHojeISO()}.csv`, headers, rows);
     }
 
     /* ================= BACKUP & RESTAURAÇÃO COMPLETA (.JSON) ================= */
@@ -443,7 +443,7 @@
 
     function baixarBackupCompletoJSON() {
       const backup = {
-        sistema: 'KLIMATEK Climatização',
+        sistema: 'AMPLIX Climatização',
         versao: '2.0',
         dataBackup: new Date().toISOString(),
         dados: {
@@ -459,7 +459,7 @@
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement('a');
       a.href     = url;
-      a.download = `KLIMATEK_Backup_Completo_${obterHojeISO()}.json`;
+      a.download = `AMPLIX_Backup_Completo_${obterHojeISO()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -475,7 +475,7 @@
           const parsed = JSON.parse(ev.target.result);
           const dados = parsed.dados || parsed;
           if (!dados || (!dados.klimatek_os_db && !dados.klimatek_crm_db)) {
-            alert('❌ Arquivo inválido. Selecione um arquivo de backup (.json) gerado pela KLIMATEK.');
+            alert('❌ Arquivo inválido. Selecione um arquivo de backup (.json) gerado pela AMPLIX.');
             return;
           }
           if (!confirm('⚠️ Restaurar este backup substituirá os dados atuais do navegador pelos dados do arquivo. Deseja continuar?')) {
@@ -641,7 +641,7 @@
       if (tecnicoLogado.cargo !== 'gerente') {
         const cfg = obterConfigNuvem();
         alert(cfg
-          ? `☁️ Nuvem KLIMATEK Online!\nSincronizando automaticamente com: ${cfg.url}`
+          ? `☁️ Nuvem AMPLIX Online!\nSincronizando automaticamente com: ${cfg.url}`
           : '💾 Sistema rodando em Modo Local. Peça ao Gerente Rhaony o link de pareamento da nuvem.');
         return;
       }
@@ -671,7 +671,7 @@
       const cfg = obterConfigNuvem();
       if (!cfg) return;
       const link = gerarLinkPareamentoNuvem(cfg);
-      const msg = `👷 *KLIMATEK — Acesso ao Sistema na Nuvem*\n\nAbra este link no celular para conectar automaticamente ao nosso banco de dados em tempo real (O.S., CRM e Laudos):\n\n🔗 ${link}\n\nDepois é só entrar no *Portal Técnico* com seu login e senha!`;
+      const msg = `👷 *AMPLIX — Acesso ao Sistema na Nuvem*\n\nAbra este link no celular para conectar automaticamente ao nosso banco de dados em tempo real (O.S., CRM e Laudos):\n\n🔗 ${link}\n\nDepois é só entrar no *Portal Técnico* com seu login e senha!`;
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
@@ -738,7 +738,7 @@
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         await atualizarPainelVPSHostinger();
-        alert('✅ Todos os dados da KLIMATEK foram sincronizados com sucesso para os 100 GB NVMe da sua VPS Hostinger!');
+        alert('✅ Todos os dados da AMPLIX foram sincronizados com sucesso para os 100 GB NVMe da sua VPS Hostinger!');
       } catch (err) {
         alert('❌ Falha ao sincronizar com a Hostinger: ' + err.message);
       } finally {
@@ -1060,7 +1060,7 @@
         return;
       }
       if (estaEmModoStandalonePWA()) {
-        alert('✅ O aplicativo KlimaTek Pro já está instalado neste aparelho!');
+        alert('✅ O aplicativo Amplix Pro já está instalado neste aparelho!');
         return;
       }
       if (deferredInstallPrompt) {
@@ -1234,7 +1234,7 @@
 
       const msg =
         `Olá ${nome}! Tudo bem?\n\n` +
-        `Aqui é da *KLIMATEK Climatização*.\n` +
+        `Aqui é da *AMPLIX Climatização*.\n` +
         `Nosso sistema registrou que já faz *${tempoTxt}* desde o último atendimento do seu equipamento (*${eq || 'Ar-Condicionado'}* — ${serv || 'Manutenção'}).\n\n` +
         `Para manter o ar puro, evitar proliferação de fungos/bactérias e economizar até 30% na conta de energia, recomendamos a *higienização preventiva a cada 6 meses*!\n\n` +
         `Gostaria de agendar uma revisão ou receber um orçamento especial de retorno?`;
@@ -1515,7 +1515,7 @@
       const despesas = finList.filter(f => f.tipo === 'despesa').reduce((s, f) => s + Number(f.valor || 0), 0);
       const lucro    = recPaga - despesas;
 
-      const logoAbsUrl = new URL('img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png', window.location.href).href;
+      const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
       const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
 
       const linhasTec = tecList.map(t => {
@@ -1527,7 +1527,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Relatório Gerencial KLIMATEK — ${formatarDataBR(obterHojeISO())}</title>
+<title>Relatório Gerencial AMPLIX — ${formatarDataBR(obterHojeISO())}</title>
 <link rel="icon" type="image/svg+xml" href="${faviconAbsUrl}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -1549,7 +1549,7 @@
 <body>
 <div class="page">
   <div class="hdr">
-    <img src="${logoAbsUrl}" alt="KlimaTek" style="height:44px;width:auto;" />
+    <img src="${logoAbsUrl}" alt="AMPLIX" style="height:44px;width:auto;" />
     <div style="text-align:right;">
       <div style="font-family:'Orbitron',sans-serif;font-size:14px;font-weight:900;color:#0284c7;">RELATÓRIO GERENCIAL</div>
       <div style="font-size:11px;color:#64748b;">Emitido em ${formatarDataBR(obterHojeISO())} • Gerência: Rhaony</div>

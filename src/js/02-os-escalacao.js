@@ -154,11 +154,11 @@
           ? `<div style="margin-top:5px;padding:5px 9px;border-radius:6px;background:#fef3c7;border:1px solid #fcd34d;font-size:0.76rem;color:#92400e;line-height:1.35;"><strong>📝 Obs. do Orçamento:</strong> ${escHtml(obsOrcTexto)}</div>`
           : '';
         const telLimpo = os.telefone ? os.telefone.replace(/\D/g, '') : '';
-        const msgWaGerente = `Olá *${os.cliente}*! ❄️ Aqui é a *KLIMATEK Climatização* sobre o seu atendimento de *${os.tipoServ}* (${os.id}).`;
-        const msgWaCentralTec = `Olá Central KLIMATEK (${KLIMATEK_WA_FORMATADO})! ❄️ Sou o técnico *${tecnicoLogado?.nome || os.tecnicoNome}* falando sobre a O.S. *${os.id}* — Cliente: *${os.cliente}* (${os.tipoServ}).`;
+        const msgWaGerente = `Olá *${os.cliente}*! ❄️ Aqui é a *AMPLIX Climatização* sobre o seu atendimento de *${os.tipoServ}* (${os.id}).`;
+        const msgWaCentralTec = `Olá Central AMPLIX (${AMPLIX_WA_FORMATADO})! ❄️ Sou o técnico *${tecnicoLogado?.nome || os.tecnicoNome}* falando sobre a O.S. *${os.id}* — Cliente: *${os.cliente}* (${os.tipoServ}).`;
         const linkWa = isGerente
           ? montarUrlWhatsAppPadrao(telLimpo, msgWaGerente)
-          : montarUrlWhatsAppPadrao(KLIMATEK_WA_NUM_OFICIAL, msgWaCentralTec, { somenteCentral: true, mensagemCentral: msgWaCentralTec });
+          : montarUrlWhatsAppPadrao(AMPLIX_WA_NUM_OFICIAL, msgWaCentralTec, { somenteCentral: true, mensagemCentral: msgWaCentralTec });
         const linkTel = telLimpo.length >= 8 ? `tel:+55${telLimpo}` : '';
         const linkMap = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(os.endereco || '')}`;
 
@@ -372,8 +372,8 @@
                 <button class="btn-os-mini" style="background:rgba(14,165,233,0.15);border:1.5px solid var(--cyan);color:var(--cyan);" onclick="imprimirEtiquetaOS('${os.id}')" title="Imprimir etiqueta adesiva com QR Code para o técnico levar e colar na máquina">
                   🏷️ Imprimir Etiqueta
                 </button>
-                <a href="${linkWa}" target="_blank" rel="noopener" class="btn-os-mini btn-os-wa" title="${isGerente ? 'Chamar cliente pelo WhatsApp Oficial KLIMATEK (+55 11 99869-5746)' : 'Falar com a Central KLIMATEK (+55 11 99869-5746) sobre esta O.S.'}">
-                  ${isGerente ? '💬 WhatsApp' : '🏢 Central KLIMATEK'}
+                <a href="${linkWa}" target="_blank" rel="noopener" class="btn-os-mini btn-os-wa" title="${isGerente ? 'Chamar cliente pelo WhatsApp Oficial AMPLIX (+55 11 99869-5746)' : 'Falar com a Central AMPLIX (+55 11 99869-5746) sobre esta O.S.'}">
+                  ${isGerente ? '💬 WhatsApp' : '🏢 Central AMPLIX'}
                 </a>
                 <a href="${linkMap}" target="_blank" rel="noopener" class="btn-os-mini btn-os-map" title="Abrir rota no Google Maps">
                   📍 Maps
@@ -621,7 +621,7 @@
       const telTec = (tecObj && tecObj.telefone) ? tecObj.telefone.replace(/\D/g, '') : '';
       const dataFmt = os.dataAgendada ? formatarDataBR(os.dataAgendada) : 'Hoje';
       const horaFmt = os.horaAgendada || '09:00';
-      const texto = `👷 *NOVA ORDEM DE SERVIÇO — KLIMATEK*\n\n` +
+      const texto = `👷 *NOVA ORDEM DE SERVIÇO — AMPLIX*\n\n` +
         `📋 *O.S.:* ${os.id}\n` +
         `👨‍🔧 *Técnico:* ${os.tecnicoNome}\n` +
         `👤 *Cliente:* ${os.cliente}\n` +
@@ -629,7 +629,7 @@
         `📅 *Agendamento:* ${dataFmt} às ${horaFmt}\n` +
         `❄️ *Serviço:* ${os.tipoServ}\n` +
         `📝 *Detalhes:* ${os.desc || '—'}\n\n` +
-        `Acesse seu *App KlimaTek Pro* para iniciar o atendimento e emitir o laudo.`;
+        `Acesse seu *App Amplix Pro* para iniciar o atendimento e emitir o laudo.`;
       const url = telTec.length >= 10
         ? `https://wa.me/55${telTec}?text=${encodeURIComponent(texto)}`
         : `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`;
@@ -686,7 +686,7 @@
       tocarSomNovaOS();
       if ('Notification' in window && Notification.permission === 'granted') {
         try {
-          new Notification(`📋 Nova O.S. KLIMATEK — ${os.id}`, {
+          new Notification(`📋 Nova O.S. AMPLIX — ${os.id}`, {
             body: `${os.cliente} • ${os.tipoServ} (${os.dataAgendada ? formatarDataBR(os.dataAgendada) : 'Hoje'} às ${os.horaAgendada || '09:00'})`,
             icon: 'img/favicon-klimatek-192.png'
           });
@@ -778,7 +778,7 @@
 
       const tecId = document.getElementById('folha-tec-select')?.value || 'todos';
       const tecObj = obterListaTecnicos().find(t => t.usuario === tecId);
-      const tecNome = tecId === 'todos' ? 'Todos os Técnicos (Equipe KLIMATEK)' : (tecObj ? tecObj.nome : tecId);
+      const tecNome = tecId === 'todos' ? 'Todos os Técnicos (Equipe AMPLIX)' : (tecObj ? tecObj.nome : tecId);
       const modo = document.getElementById('folha-tec-status')?.value || 'pendentes';
       const dataF = document.getElementById('folha-tec-data')?.value || '';
       const vias = document.getElementById('folha-tec-vias')?.value || '2';
@@ -791,7 +791,7 @@
       };
       const filtroTexto = mapaModo[modo] + (dataF ? ' • Data: ' + formatarDataBR(dataF) : '');
       const emitidoEm = new Date().toLocaleString('pt-BR');
-      const logoUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png';
+      const logoUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'imgamplix/logo-amplix.png';
 
       const totalAb = itens.filter(o => o.status === 'aberto').length;
       const totalAn = itens.filter(o => o.status === 'andamento').length;
@@ -801,10 +801,10 @@
         <div class="folha-page" style="${quebraPagina ? 'page-break-after:always;' : ''}">
           <div class="header">
             <div class="brand">
-              <img src="${logoUrl}" alt="KLIMATEK" class="logo" />
+              <img src="${logoUrl}" alt="AMPLIX" class="logo" />
               <div>
                 <div class="doc-title">FOLHA DE SERVIÇOS — ROTEIRO DO TÉCNICO</div>
-                <div class="doc-sub">KLIMATEK Climatização &amp; Sistemas HVAC • Controle Operacional de Campo</div>
+                <div class="doc-sub">AMPLIX Climatização &amp; Sistemas HVAC • Controle Operacional de Campo</div>
               </div>
             </div>
             <div class="via-badge" style="background:${corVia};">${tituloVia}</div>
@@ -853,7 +853,7 @@
                   </div>
                   <div class="os-row-grid">
                     <div>
-                      <div><strong>Cliente:</strong> ${escHtml(os.cliente)} &nbsp;|&nbsp; <strong>Central KLIMATEK:</strong> (11) 99869-5746</div>
+                      <div><strong>Cliente:</strong> ${escHtml(os.cliente)} &nbsp;|&nbsp; <strong>Central AMPLIX:</strong> (11) 99869-5746</div>
                       <div><strong>Endereço:</strong> ${escHtml(os.endereco || '—')}</div>
                     </div>
                     <div>
@@ -887,7 +887,7 @@
             </div>
             <div class="sig-col">
               <div class="sig-line"></div>
-              <div class="sig-name">${escHtml(tecnicoLogado.nome || 'Rhaony')} — Gerência KLIMATEK</div>
+              <div class="sig-name">${escHtml(tecnicoLogado.nome || 'Rhaony')} — Gerência AMPLIX</div>
               <div class="sig-role">Controle &amp; Liberação de Ordem de Serviço</div>
             </div>
           </div>
@@ -898,7 +898,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <title>Folha de Serviços — ${escHtml(tecNome)} — KLIMATEK</title>
+  <title>Folha de Serviços — ${escHtml(tecNome)} — AMPLIX</title>
   <style>
     @page { size: A4 portrait; margin: 12mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
