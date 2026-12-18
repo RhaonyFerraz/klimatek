@@ -1533,3 +1533,597 @@
         });
       }
     });
+
+    /* ============================================================
+       MÓDULO: LAUDO TÉCNICO DE VISITA (PRÉ-ORÇAMENTO)
+    ============================================================ */
+    let lvFiltroStatusAtual = 'todos';
+    let lvFotosTemp = [];
+
+    function obterListaLaudosVisita() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('klimatek_laudos_visita_db') || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function salvarListaLaudosVisita(lista) {
+      localStorage.setItem('klimatek_laudos_visita_db', JSON.stringify(lista));
+      if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_laudos_visita_db', lista);
+      atualizarBadgeLaudosVisita();
+    }
+
+    function atualizarBadgeLaudosVisita() {
+      const lista = obterListaLaudosVisita();
+      const aguardando = lista.filter(v => (v.status || 'aguardando') === 'aguardando').length;
+      const badge = document.getElementById('badge-laudos-visita');
+      if (badge) badge.textContent = aguardando > 0 ? aguardando : lista.length;
+    }
+
+    function popularSelectCRMLaudoVisita() {
+      const wrap = document.getElementById('lv-crm-picker-wrap');
+      const sel = document.getElementById('lv-crm-select');
+      if (!wrap || !sel) return;
+      const isGerente = tecnicoLogado && tecnicoLogado.cargo === 'gerente';
+      if (!isGerente || typeof obterListaCRM !== 'function') {
+        wrap.style.display = 'none';
+        return;
+      }
+      wrap.style.display = 'block';
+      const clientes = obterListaCRM();
+      sel.innerHTML = '<option value="">— Selecionar cliente já cadastrado ou preencher manualmente abaixo —</option>';
+      clientes.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `${c.nome}${c.telefone ? ' • ' + c.telefone : ''}${c.cidade ? ' (' + c.cidade + ')' : ''}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function preencherLaudoVisitaDoCRM(crmId) {
+      if (!crmId || typeof obterListaCRM !== 'function') return;
+      const c = obterListaCRM().find(x => x.id === crmId);
+      if (!c) return;
+      const setV = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+      setV('lv-cliente', c.nome);
+      setV('lv-telefone', c.telefone);
+      setV('lv-doc', c.cpfCnpj || c.cpf || '');
+      setV('lv-email', c.email);
+      setV('lv-endereco', [c.endereco, c.bairro, c.cidade].filter(Boolean).join(' - '));
+    }
+
+    function atualizarDeltaTLaudoVisita() {
+      const ret = parseFloat(document.getElementById('lv-m-ret')?.value);
+      const ins = parseFloat(document.getElementById('lv-m-ins')?.value);
+      const pill = document.getElementById('lv-delta-t-pill');
+      if (!pill) return;
+      if (!isNaN(ret) && !isNaN(ins)) {
+        const dt = (ret - ins).toFixed(1);
+        const statusTxt = dt >= 8 && dt <= 16 ? '✅ Rendimento térmico dentro da faixa ideal (8°C a 16°C)' : '⚠️ Delta T fora da faixa ideal — avaliar troca térmica / fluido / limpeza';
+        pill.style.display = 'block';
+        pill.textContent = `🌡️ Delta T (ΔT) calculado: ${dt}°C — ${statusTxt}`;
+      } else {
+        pill.style.display = 'none';
+      }
+    }
+
+    function renderizarPreviewFotosLaudoVisita() {
+      const grid = document.getElementById('lv-fotos-preview');
+      const st = document.getElementById('lv-fotos-status');
+      if (!grid) return;
+      if (st) st.textContent = lvFotosTemp.length ? `${lvFotosTemp.length}/4 foto(s) anexada(s).` : 'Nenhuma foto anexada.';
+      grid.innerHTML = lvFotosTemp.map((src, i) => `
+        <div class="lv-foto-thumb">
+          <img src="${src}" alt="Foto visita ${i + 1}" />
+          <button type="button" class="lv-foto-del" title="Remover foto" onclick="removerFotoLaudoVisita(${i})">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removerFotoLaudoVisita(idx) {
+      lvFotosTemp.splice(idx, 1);
+      renderizarPreviewFotosLaudoVisita();
+    }
+
+    function adicionarFotosLaudoVisita(event) {
+      const files = Array.from(event.target?.files || []);
+      if (!files.length) return;
+      const vagas = Math.max(0, 4 - lvFotosTemp.length);
+      if (vagas === 0) {
+        alert('Limite máximo de 4 fotos por Laudo de Visita atingido.');
+        event.target.value = '';
+        return;
+      }
+      files.slice(0, vagas).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const maxDim = 960;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+              else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+            }
+            const cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            lvFotosTemp.push(cv.toDataURL('image/jpeg', 0.72));
+            renderizarPreviewFotosLaudoVisita();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      event.target.value = '';
+    }
+
+    function abrirFormularioNovoLaudoVisita(lvId) {
+      const wrap = document.getElementById('lv-form-wrap');
+      const form = document.getElementById('form-laudo-visita');
+      if (!wrap || !form) return;
+      form.reset();
+      lvFotosTemp = [];
+      popularSelectCRMLaudoVisita();
+      const hoje = typeof obterHojeISO === 'function' ? obterHojeISO() : new Date().toISOString().slice(0, 10);
+      const setV = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+      const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = Boolean(val); };
+
+      if (lvId) {
+        const item = obterListaLaudosVisita().find(x => x.id === lvId);
+        if (item) {
+          document.getElementById('lv-form-titulo').textContent = `✏️ Editar Laudo de Visita ${item.id}`;
+          setV('lv-id', item.id);
+          setV('lv-cliente', item.cliente);
+          setV('lv-telefone', item.telefone);
+          setV('lv-doc', item.doc);
+          setV('lv-email', item.email);
+          setV('lv-data', item.dataVisita || hoje);
+          setV('lv-motivo', item.motivo || 'Avaliação para Instalação');
+          setV('lv-endereco', item.endereco);
+          setV('lv-urgencia', item.urgencia || 'normal');
+          setV('lv-tipo-eq', item.tipoEq || 'Split Hi-Wall Inverter');
+          setV('lv-marca-modelo', item.marcaModelo);
+          setV('lv-btu', item.btu);
+          setV('lv-ambiente', item.ambiente);
+          setV('lv-rede', item.rede || '220V Monofásico/Bifásico');
+          setV('lv-tecnico', item.tecnico || (tecnicoLogado ? tecnicoLogado.nome : ''));
+          setV('lv-m-tensao', item.medicoes?.tensao);
+          setV('lv-m-corrente', item.medicoes?.corrente);
+          setV('lv-m-pressao', item.medicoes?.pressao);
+          setV('lv-m-ret', item.medicoes?.retorno);
+          setV('lv-m-ins', item.medicoes?.insuflamento);
+          setChk('lv-chk-eletrica', item.checklist?.eletrica);
+          setChk('lv-chk-dreno', item.checklist?.dreno);
+          setChk('lv-chk-tubulacao', item.checklist?.tubulacao);
+          setChk('lv-chk-acesso', item.checklist?.acesso);
+          setChk('lv-chk-limpeza', item.checklist?.limpeza);
+          setChk('lv-chk-vazamento', item.checklist?.vazamento);
+          setV('lv-diagnostico', item.diagnostico);
+          setV('lv-recomendacao', item.recomendacao);
+          setV('lv-obs', item.obs);
+          lvFotosTemp = Array.isArray(item.fotos) ? [...item.fotos] : [];
+        }
+      } else {
+        document.getElementById('lv-form-titulo').textContent = '📋 Novo Laudo Técnico de Visita (Pré-Orçamento)';
+        setV('lv-id', '');
+        setV('lv-data', hoje);
+        setV('lv-tecnico', tecnicoLogado ? tecnicoLogado.nome : '');
+      }
+
+      atualizarDeltaTLaudoVisita();
+      renderizarPreviewFotosLaudoVisita();
+      wrap.style.display = 'block';
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function fecharFormularioLaudoVisita() {
+      const wrap = document.getElementById('lv-form-wrap');
+      if (wrap) wrap.style.display = 'none';
+    }
+
+    function salvarLaudoVisita(e, imprimirAgora = false) {
+      if (e) e.preventDefault();
+      const getV = id => (document.getElementById(id)?.value || '').trim();
+      const getChk = id => Boolean(document.getElementById(id)?.checked);
+
+      const cliente = getV('lv-cliente');
+      const telefone = getV('lv-telefone');
+      const endereco = getV('lv-endereco');
+      const diagnostico = getV('lv-diagnostico');
+      if (!cliente || !telefone || !endereco || !diagnostico) {
+        alert('Preencha Cliente, WhatsApp, Endereço e Diagnóstico Técnico para salvar o Laudo de Visita.');
+        return;
+      }
+
+      const ret = parseFloat(getV('lv-m-ret'));
+      const ins = parseFloat(getV('lv-m-ins'));
+      const deltaT = (!isNaN(ret) && !isNaN(ins)) ? (ret - ins).toFixed(1) : '';
+
+      const lista = obterListaLaudosVisita();
+      const idExistente = getV('lv-id');
+      const ano = new Date().getFullYear();
+      let itemFinal = null;
+
+      const dados = {
+        cliente,
+        telefone,
+        doc: getV('lv-doc'),
+        email: getV('lv-email'),
+        dataVisita: getV('lv-data') || new Date().toISOString().slice(0, 10),
+        motivo: getV('lv-motivo'),
+        endereco,
+        urgencia: getV('lv-urgencia') || 'normal',
+        tipoEq: getV('lv-tipo-eq'),
+        marcaModelo: getV('lv-marca-modelo'),
+        btu: getV('lv-btu'),
+        ambiente: getV('lv-ambiente'),
+        rede: getV('lv-rede'),
+        tecnico: getV('lv-tecnico') || (tecnicoLogado ? tecnicoLogado.nome : 'Equipe KLIMATEK'),
+        tecnicoUsuario: tecnicoLogado ? tecnicoLogado.usuario : '',
+        medicoes: {
+          tensao: getV('lv-m-tensao'),
+          corrente: getV('lv-m-corrente'),
+          pressao: getV('lv-m-pressao'),
+          retorno: getV('lv-m-ret'),
+          insuflamento: getV('lv-m-ins'),
+          deltaT
+        },
+        checklist: {
+          eletrica: getChk('lv-chk-eletrica'),
+          dreno: getChk('lv-chk-dreno'),
+          tubulacao: getChk('lv-chk-tubulacao'),
+          acesso: getChk('lv-chk-acesso'),
+          limpeza: getChk('lv-chk-limpeza'),
+          vazamento: getChk('lv-chk-vazamento')
+        },
+        diagnostico,
+        recomendacao: getV('lv-recomendacao'),
+        obs: getV('lv-obs'),
+        fotos: lvFotosTemp.slice(0, 4),
+        atualizadoEm: new Date().toISOString()
+      };
+
+      if (idExistente) {
+        const idx = lista.findIndex(x => x.id === idExistente);
+        if (idx !== -1) {
+          lista[idx] = { ...lista[idx], ...dados };
+          itemFinal = lista[idx];
+        }
+      }
+      if (!itemFinal) {
+        const seq = String(lista.length + 1).padStart(3, '0') + String(Math.floor(Math.random() * 90 + 10));
+        itemFinal = {
+          id: `LV-${ano}-${seq}`,
+          status: 'aguardando',
+          criadoEm: new Date().toISOString(),
+          ...dados
+        };
+        lista.unshift(itemFinal);
+      }
+
+      salvarListaLaudosVisita(lista);
+      fecharFormularioLaudoVisita();
+      renderizarModuloLaudoVisita();
+      if (imprimirAgora) {
+        imprimirLaudoVisita(itemFinal.id);
+      } else {
+        alert(`✅ Laudo Técnico de Visita ${itemFinal.id} salvo com sucesso!`);
+      }
+    }
+
+    function filtrarLaudosVisita(status, btn) {
+      lvFiltroStatusAtual = status;
+      document.querySelectorAll('#lv-filter-pills .lv-pill').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderizarListaLaudosVisita();
+    }
+
+    function renderizarModuloLaudoVisita() {
+      atualizarBadgeLaudosVisita();
+      const lista = obterListaLaudosVisita();
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setT('lv-kpi-total', lista.length);
+      setT('lv-kpi-aguardando', lista.filter(x => (x.status || 'aguardando') === 'aguardando').length);
+      setT('lv-kpi-orcados', lista.filter(x => x.status === 'orcado').length);
+      setT('lv-kpi-criticos', lista.filter(x => x.urgencia === 'critico').length);
+      renderizarListaLaudosVisita();
+    }
+
+    function renderizarListaLaudosVisita() {
+      const box = document.getElementById('lv-lista-container');
+      if (!box) return;
+      const termo = (document.getElementById('lv-busca')?.value || '').trim().toLowerCase();
+      const isGerente = tecnicoLogado && tecnicoLogado.cargo === 'gerente';
+      let lista = obterListaLaudosVisita();
+
+      if (lvFiltroStatusAtual !== 'todos') {
+        lista = lista.filter(x => (x.status || 'aguardando') === lvFiltroStatusAtual);
+      }
+      if (termo) {
+        lista = lista.filter(x =>
+          `${x.id} ${x.cliente} ${x.telefone} ${x.marcaModelo} ${x.tipoEq} ${x.tecnico} ${x.diagnostico}`
+            .toLowerCase().includes(termo)
+        );
+      }
+
+      if (!lista.length) {
+        box.innerHTML = `
+          <div style="grid-column:1/-1;background:#fff;border:1px dashed #cbd5e1;border-radius:16px;padding:34px 20px;text-align:center;color:#64748b;">
+            <div style="font-size:1.6rem;margin-bottom:6px;">📋</div>
+            <strong style="color:#0f172a;display:block;margin-bottom:4px;">Nenhum Laudo de Visita encontrado</strong>
+            <span style="font-size:0.82rem;">Clique em <strong>＋ Novo Laudo de Visita</strong> para emitir um parecer técnico antes do orçamento.</span>
+          </div>`;
+        return;
+      }
+
+      const urgLabel = { normal: '🟢 Normal', atencao: '🟡 Atenção', critico: '🔴 Crítico' };
+      const stLabel = { aguardando: '⏳ Aguardando Orçamento', orcado: '💰 Orçamento Gerado' };
+
+      box.innerHTML = lista.map(lv => {
+        const st = lv.status || 'aguardando';
+        const urg = lv.urgencia || 'normal';
+        const dataBR = lv.dataVisita ? lv.dataVisita.split('-').reverse().join('/') : '—';
+        const dtTxt = lv.medicoes?.deltaT ? `ΔT ${lv.medicoes.deltaT}°C` : '';
+        const fotosCount = Array.isArray(lv.fotos) ? lv.fotos.length : 0;
+        return `
+          <div class="lv-card">
+            <div class="lv-card-top">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="lv-badge-id">${escHtml(lv.id)}</span>
+                <span class="lv-badge-st ${st}">${stLabel[st] || st}</span>
+                <span class="lv-badge-urg ${urg}">${urgLabel[urg] || urg}</span>
+              </div>
+              <span style="font-size:0.74rem;color:#64748b;font-weight:700;">📅 ${dataBR}</span>
+            </div>
+
+            <div>
+              <div style="font-size:0.98rem;font-weight:800;color:#0b1324;">${escHtml(lv.cliente)}</div>
+              <div style="font-size:0.76rem;color:#64748b;">📱 ${escHtml(lv.telefone)} • 📍 ${escHtml(lv.endereco)}</div>
+            </div>
+
+            <div class="lv-card-meta">
+              <span class="lv-meta-chip">🎯 ${escHtml(lv.motivo || 'Vistoria Técnica')}</span>
+              <span class="lv-meta-chip">❄️ ${escHtml(lv.tipoEq || 'Equipamento')}${lv.btu ? ' • ' + escHtml(lv.btu) : ''}</span>
+              ${dtTxt ? `<span class="lv-meta-chip">🌡️ ${escHtml(dtTxt)}</span>` : ''}
+              <span class="lv-meta-chip">👷 ${escHtml(lv.tecnico || 'Técnico')}</span>
+              ${fotosCount ? `<span class="lv-meta-chip">📷 ${fotosCount} foto(s)</span>` : ''}
+            </div>
+
+            <div class="lv-card-body">
+              <strong>Diagnóstico:</strong> ${escHtml(lv.diagnostico).slice(0, 190)}${(lv.diagnostico || '').length > 190 ? '...' : ''}
+            </div>
+
+            <div class="lv-card-actions">
+              <button type="button" class="lv-act-btn" onclick="imprimirLaudoVisita('${escHtml(lv.id)}')">🖨️ PDF / Imprimir</button>
+              <button type="button" class="lv-act-btn wa" onclick="enviarWhatsAppLaudoVisita('${escHtml(lv.id)}')">💬 WhatsApp</button>
+              ${isGerente ? `<button type="button" class="lv-act-btn orc" onclick="gerarOrcamentoDeLaudoVisita('${escHtml(lv.id)}')">💰 Gerar Orçamento</button>` : ''}
+              <button type="button" class="lv-act-btn" onclick="abrirFormularioNovoLaudoVisita('${escHtml(lv.id)}')">✏️ Editar</button>
+              ${isGerente ? `<button type="button" class="lv-act-btn del" onclick="excluirLaudoVisita('${escHtml(lv.id)}')">🗑️</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function gerarOrcamentoDeLaudoVisita(lvId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
+        alert('🔒 Apenas a Gerência pode converter o Laudo de Visita em Orçamento em PDF.');
+        return;
+      }
+      const lista = obterListaLaudosVisita();
+      const idx = lista.findIndex(x => x.id === lvId);
+      if (idx === -1) return;
+      const lv = lista[idx];
+
+      if (typeof abrirModalFormOrcamento !== 'function') {
+        alert('Módulo de Orçamentos indisponível.');
+        return;
+      }
+
+      abrirModalFormOrcamento();
+      const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+      setV('orc-cliente', lv.cliente);
+      setV('orc-telefone', lv.telefone);
+      setV('orc-email', lv.email);
+      setV('orc-endereco', lv.endereco);
+      setV('orc-obs', `Referente ao Laudo Técnico de Visita ${lv.id} (${lv.motivo || 'Vistoria'}). Diagnóstico: ${lv.diagnostico}${lv.obs ? ' | Obs: ' + lv.obs : ''}`);
+
+      const editor = document.getElementById('orc-items-editor');
+      if (editor) {
+        editor.innerHTML = '';
+        const linhas = String(lv.recomendacao || '')
+          .split(/\r?\n/)
+          .map(s => s.replace(/^[-•*\d.)\s]+/, '').trim())
+          .filter(Boolean);
+        if (linhas.length > 0) {
+          linhas.forEach(desc => adicionarItemOrcamento(desc, 1, 0));
+        } else {
+          adicionarItemOrcamento(`${lv.motivo || 'Serviço Técnico'} — ${lv.tipoEq || 'Equipamento'}${lv.btu ? ' ' + lv.btu : ''}`, 1, 0);
+        }
+        if (typeof recalcularTotalOrcamento === 'function') recalcularTotalOrcamento();
+      }
+
+      lista[idx].status = 'orcado';
+      lista[idx].orcamentoGeradoEm = new Date().toISOString();
+      salvarListaLaudosVisita(lista);
+      renderizarModuloLaudoVisita();
+    }
+
+    function enviarWhatsAppLaudoVisita(lvId) {
+      const lv = obterListaLaudosVisita().find(x => x.id === lvId);
+      if (!lv) return;
+      const fone = String(lv.telefone || '').replace(/\D/g, '');
+      const foneFull = fone.length >= 10 && !fone.startsWith('55') ? '55' + fone : fone;
+      const dataBR = lv.dataVisita ? lv.dataVisita.split('-').reverse().join('/') : '';
+      const linhas = [
+        `❄️ *KLIMATEK Climatização & Sistemas HVAC*`,
+        `📋 *LAUDO TÉCNICO DE VISITA (PRÉ-ORÇAMENTO)*`,
+        `━━━━━━━━━━━━━━━━━━━━━━`,
+        `*Nº do Laudo:* ${lv.id}`,
+        `*Data da Visita:* ${dataBR}`,
+        `*Cliente:* ${lv.cliente}`,
+        `*Equipamento:* ${lv.tipoEq || '-'}${lv.marcaModelo ? ' — ' + lv.marcaModelo : ''}${lv.btu ? ' (' + lv.btu + ')' : ''}`,
+        ``,
+        `🔍 *Diagnóstico Constatado:*`,
+        lv.diagnostico || '-',
+        lv.recomendacao ? `\n✅ *Serviços / Peças Recomendadas:*\n${lv.recomendacao}` : '',
+        ``,
+        `📌 _Este laudo técnico precede o envio da proposta comercial (orçamento). Em breve enviaremos os valores detalhados._`,
+        `Qualquer dúvida, estamos à disposição!`
+      ].filter(Boolean).join('\n');
+      window.open(`https://wa.me/${foneFull}?text=${encodeURIComponent(linhas)}`, '_blank', 'noopener');
+    }
+
+    function imprimirLaudoVisita(lvId) {
+      const lv = obterListaLaudosVisita().find(x => x.id === lvId);
+      if (!lv) return;
+      const dataBR = lv.dataVisita ? lv.dataVisita.split('-').reverse().join('/') : '—';
+      const urgMap = { normal: 'Normal (Preventivo / Planejamento)', atencao: 'Atenção (Intervenção Breve)', critico: 'CRÍTICO (Parada Iminente / Risco)' };
+      const chk = lv.checklist || {};
+      const med = lv.medicoes || {};
+      const chkRows = [
+        ['Ponto elétrico / disjuntor adequado', chk.eletrica],
+        ['Ponto de dreno disponível / desobstruído', chk.dreno],
+        ['Tubulação de cobre / isolamento OK', chk.tubulacao],
+        ['Acesso seguro / suporte verificado', chk.acesso],
+        ['Necessita higienização / limpeza química', chk.limpeza],
+        ['Suspeita de vazamento / baixa carga de gás', chk.vazamento]
+      ].map(([lbl, ok]) => `<li><span class="chk-box">${ok ? '✓' : '—'}</span> ${escHtml(lbl)}</li>`).join('');
+
+      const fotosHtml = (Array.isArray(lv.fotos) && lv.fotos.length) ? `
+        <div class="sec">
+          <h3>Registro Fotográfico da Vistoria</h3>
+          <div class="fotos">${lv.fotos.map((src, i) => `<div class="foto"><img src="${src}" alt="Foto ${i + 1}" /></div>`).join('')}</div>
+        </div>` : '';
+
+      const recLinhas = String(lv.recomendacao || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const recHtml = recLinhas.length
+        ? `<ul class="rec-list">${recLinhas.map(l => `<li>${escHtml(l)}</li>`).join('')}</ul>`
+        : `<p>A definir conforme análise complementar de engenharia.</p>`;
+
+      const w = window.open('', '_blank', 'width=920,height=1080');
+      if (!w) { alert('Libere pop-ups no navegador para abrir o PDF do Laudo de Visita.'); return; }
+      w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8" />
+        <title>Laudo Técnico de Visita ${escHtml(lv.id)} — KLIMATEK</title>
+        <style>
+          * { box-sizing: border-box; }
+          body { font-family: 'Inter', Arial, sans-serif; color: #0f172a; margin: 0; padding: 24px; background: #fff; }
+          .sheet { max-width: 820px; margin: 0 auto; }
+          .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0284c7; padding-bottom: 14px; margin-bottom: 16px; gap: 16px; }
+          .hdr img { height: 48px; }
+          .hdr-info { font-size: 11px; color: #475569; line-height: 1.45; }
+          .doc-badge { text-align: right; }
+          .doc-badge .tag { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.08em; }
+          .doc-badge h1 { font-size: 17px; margin: 6px 0 2px; color: #0b1324; }
+          .doc-badge .num { font-size: 13px; font-weight: 800; color: #0284c7; }
+          .sec { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; page-break-inside: avoid; }
+          .sec h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #0369a1; margin: 0 0 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
+          .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 12px; }
+          .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; font-size: 12px; }
+          .med-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; text-align: center; }
+          .med-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px; }
+          .med-box small { display: block; font-size: 10px; color: #64748b; }
+          .med-box strong { font-size: 13px; color: #0b1324; }
+          .chk-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; font-size: 11.5px; }
+          .chk-box { display: inline-block; width: 16px; text-align: center; font-weight: 800; color: #0284c7; }
+          .txt { font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; margin: 0; }
+          .rec-list { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.55; }
+          .fotos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+          .foto img { width: 100%; height: 180px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
+          .nota { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 9px 12px; font-size: 11px; color: #0c4a6e; margin-bottom: 16px; }
+          .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 28px; page-break-inside: avoid; }
+          .sig-line { border-top: 1px solid #475569; padding-top: 6px; text-align: center; font-size: 11px; color: #334155; }
+          .no-print { text-align: center; margin-bottom: 16px; }
+          .no-print button { padding: 10px 20px; border-radius: 8px; border: none; background: #0284c7; color: #fff; font-weight: 700; cursor: pointer; }
+          @media print { .no-print { display: none; } body { padding: 0; } }
+        </style></head><body>
+        <div class="no-print"><button onclick="window.print()">🖨️ Imprimir / Salvar em PDF</button></div>
+        <div class="sheet">
+          <div class="hdr">
+            <div>
+              <img src="${window.location.origin}/img/Logo%20KlimaTek%20em%20azul%20met%C3%A1lico%20e%20swooshes%20brilhantes.png" alt="KLIMATEK" />
+              <div class="hdr-info">
+                <strong>KLIMATEK Climatização &amp; Sistemas HVAC</strong> • CNPJ: 26.265.129/0001-15<br/>
+                Rua Antonio Luiz Pires, 1359 — Itobi/SP • WhatsApp: (11) 99869-5746 • contato@klimatek.com.br
+              </div>
+            </div>
+            <div class="doc-badge">
+              <span class="tag">PRÉ-ORÇAMENTO • VISTORIA TÉCNICA</span>
+              <h1>Laudo Técnico de Visita</h1>
+              <div class="num">${escHtml(lv.id)} • ${dataBR}</div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <h3>1. Identificação do Cliente e da Visita</h3>
+            <div class="grid2">
+              <div><strong>Cliente:</strong> ${escHtml(lv.cliente)}</div>
+              <div><strong>WhatsApp:</strong> ${escHtml(lv.telefone)}</div>
+              <div><strong>CPF/CNPJ:</strong> ${escHtml(lv.doc || '—')}</div>
+              <div><strong>Finalidade:</strong> ${escHtml(lv.motivo || 'Vistoria Técnica')}</div>
+              <div style="grid-column:1/-1;"><strong>Endereço:</strong> ${escHtml(lv.endereco)}</div>
+              <div><strong>Técnico Responsável:</strong> ${escHtml(lv.tecnico || '—')}</div>
+              <div><strong>Classificação:</strong> ${escHtml(urgMap[lv.urgencia] || 'Normal')}</div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <h3>2. Equipamento e Infraestrutura Avaliada</h3>
+            <div class="grid3">
+              <div><strong>Tipo:</strong> ${escHtml(lv.tipoEq || '—')}</div>
+              <div><strong>Marca / Modelo:</strong> ${escHtml(lv.marcaModelo || '—')}</div>
+              <div><strong>Capacidade:</strong> ${escHtml(lv.btu || '—')}</div>
+              <div><strong>Ambiente / Setor:</strong> ${escHtml(lv.ambiente || '—')}</div>
+              <div style="grid-column:span 2;"><strong>Rede Elétrica:</strong> ${escHtml(lv.rede || '—')}</div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <h3>3. Medições em Campo &amp; Checklist</h3>
+            <div class="med-grid">
+              <div class="med-box"><small>Tensão</small><strong>${escHtml(med.tensao || '—')}</strong></div>
+              <div class="med-box"><small>Corrente</small><strong>${escHtml(med.corrente || '—')}</strong></div>
+              <div class="med-box"><small>Pressão</small><strong>${escHtml(med.pressao || '—')}</strong></div>
+              <div class="med-box"><small>Retorno</small><strong>${med.retorno ? escHtml(med.retorno) + '°C' : '—'}</strong></div>
+              <div class="med-box"><small>Insufl.</small><strong>${med.insuflamento ? escHtml(med.insuflamento) + '°C' : '—'}</strong></div>
+              <div class="med-box"><small>Delta T (ΔT)</small><strong>${med.deltaT ? escHtml(med.deltaT) + '°C' : '—'}</strong></div>
+            </div>
+            <ul class="chk-list">${chkRows}</ul>
+          </div>
+
+          <div class="sec">
+            <h3>4. Diagnóstico Técnico Constatado</h3>
+            <p class="txt">${escHtml(lv.diagnostico)}</p>
+          </div>
+
+          <div class="sec">
+            <h3>5. Solução e Itens Recomendados para Orçamento</h3>
+            ${recHtml}
+            ${lv.obs ? `<p class="txt" style="margin-top:8px;"><strong>Observações:</strong> ${escHtml(lv.obs)}</p>` : ''}
+          </div>
+
+          ${fotosHtml}
+
+          <div class="nota">
+            <strong>Nota Técnica:</strong> Este Laudo Técnico de Visita registra as condições constatadas no local na data da vistoria e serve de base técnica para a elaboração da proposta comercial (Orçamento). Não substitui o Laudo PMOC pós-serviço.
+          </div>
+
+          <div class="sigs">
+            <div class="sig-line"><strong>${escHtml(lv.tecnico || 'Técnico KLIMATEK')}</strong><br/>Responsável Técnico — KLIMATEK</div>
+            <div class="sig-line"><strong>${escHtml(lv.cliente)}</strong><br/>Ciência do Cliente / Responsável no Local</div>
+          </div>
+        </div>
+        <script>setTimeout(function(){ window.print(); }, 350);</script>
+      </body></html>`);
+      w.document.close();
+    }
+
+    function excluirLaudoVisita(lvId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      if (!confirm(`Deseja realmente excluir o Laudo de Visita ${lvId}?`)) return;
+      const nova = obterListaLaudosVisita().filter(x => x.id !== lvId);
+      salvarListaLaudosVisita(nova);
+      renderizarModuloLaudoVisita();
+    }

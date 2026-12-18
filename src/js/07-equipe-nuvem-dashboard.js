@@ -539,6 +539,7 @@
       'klimatek_os_db',
       'klimatek_crm_db',
       'klimatek_laudos_db',
+      'klimatek_laudos_visita_db',
       'klimatek_orcamentos_db',
       'klimatek_fin_db',
       'klimatek_tecnicos_db',
@@ -884,6 +885,8 @@
             if (document.getElementById('tab-content-crm')?.classList.contains('active')) renderizarCRM();
             if (document.getElementById('tab-content-financeiro')?.classList.contains('active')) renderizarModuloFinanceiro();
             if (document.getElementById('tab-content-dashboard')?.classList.contains('active')) renderizarDashboardGerencial();
+            if (typeof atualizarBadgeLaudosVisita === 'function') atualizarBadgeLaudosVisita();
+            if (document.getElementById('tab-content-laudo-visita')?.classList.contains('active') && typeof renderizarModuloLaudoVisita === 'function') renderizarModuloLaudoVisita();
             if (document.getElementById('tab-content-equipe')?.classList.contains('active')) renderizarEquipeEBackup();
             if (typeof verificarEmergenciasGerente === 'function') verificarEmergenciasGerente();
             if (typeof verificarEventosTempoRealGerente === 'function') verificarEventosTempoRealGerente(false);

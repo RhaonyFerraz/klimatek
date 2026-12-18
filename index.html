@@ -95,7 +95,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=122" />
+  <link rel="stylesheet" href="css/style.css?v=123" />
 </head>
 
 <body>
@@ -1689,6 +1689,15 @@
             <path d="m9 15 2 2 4-4" />
           </svg> <span>Laudo PMOC</span>
         </button>
+        <button class="portal-tab-btn" id="tab-btn-laudo-visita" onclick="trocarAbaPortal('laudo-visita')">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <line x1="9" y1="12" x2="15" y2="12" />
+            <line x1="9" y1="16" x2="13" y2="16" />
+          </svg> <span>Laudo de Visita</span> <span class="tab-badge-count" id="badge-laudos-visita">0</span>
+        </button>
         <button class="portal-tab-btn" id="tab-btn-bot-tecnico" onclick="trocarAbaPortal('bot-tecnico')"
           style="display:none;">
           <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -1842,6 +1851,258 @@
 
       <!-- ÁREA PRINCIPAL DO SISTEMA (FULL-SCREEN WORKSPACE) -->
       <div class="portal-workspace">
+        <!-- ================= ABA: LAUDO TÉCNICO DE VISITA (PRÉ-ORÇAMENTO) ================= -->
+        <div class="portal-tab-content" id="tab-content-laudo-visita">
+          <div class="esc-header-bar" style="margin-bottom:14px;">
+            <div>
+              <div class="modal-tag" style="margin-bottom:6px;background:rgba(14,165,233,0.12);border-color:rgba(14,165,233,0.35);color:#0369a1;">📋 Vistoria &amp; Diagnóstico Pré-Orçamento</div>
+              <h3 style="font-family:var(--font-heading);font-size:1.14rem;color:#0b1324;margin:0;">Laudo Técnico de Visita</h3>
+              <p style="font-size:0.8rem;color:var(--text-muted);margin:3px 0 0;">Emita o parecer técnico da visita antes do orçamento, envie em PDF/WhatsApp para o cliente e converta em Orçamento em 1 clique.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" id="btn-lv-toggle-form" class="crm-action-btn primary" style="font-size:0.8rem;padding:9px 15px;" onclick="abrirFormularioNovoLaudoVisita()">
+                ＋ Novo Laudo de Visita
+              </button>
+            </div>
+          </div>
+
+          <!-- KPIs rápidos -->
+          <div class="lv-kpi-grid">
+            <div class="lv-kpi-card">
+              <span class="lv-kpi-lbl">Total de Laudos</span>
+              <strong class="lv-kpi-val" id="lv-kpi-total">0</strong>
+            </div>
+            <div class="lv-kpi-card amber">
+              <span class="lv-kpi-lbl">Aguardando Orçamento</span>
+              <strong class="lv-kpi-val" id="lv-kpi-aguardando">0</strong>
+            </div>
+            <div class="lv-kpi-card green">
+              <span class="lv-kpi-lbl">Orçamento Gerado</span>
+              <strong class="lv-kpi-val" id="lv-kpi-orcados">0</strong>
+            </div>
+            <div class="lv-kpi-card red">
+              <span class="lv-kpi-lbl">Urgência Crítica</span>
+              <strong class="lv-kpi-val" id="lv-kpi-criticos">0</strong>
+            </div>
+          </div>
+
+          <!-- FORMULÁRIO DE EMISSÃO / EDIÇÃO DE LAUDO DE VISITA -->
+          <div id="lv-form-wrap" class="lv-form-card" style="display:none;">
+            <div class="lv-form-head">
+              <div>
+                <h4 id="lv-form-titulo" style="font-family:var(--font-heading);font-size:0.98rem;color:#0b1324;margin:0;">📋 Novo Laudo Técnico de Visita</h4>
+                <small style="color:#64748b;">Preencha os dados constatados na vistoria. Este documento pode ser impresso/enviado antes da proposta comercial.</small>
+              </div>
+              <button type="button" class="crm-action-btn" onclick="fecharFormularioLaudoVisita()" style="font-size:0.76rem;padding:6px 12px;">✕ Fechar Formulário</button>
+            </div>
+
+            <form id="form-laudo-visita" onsubmit="salvarLaudoVisita(event, false)">
+              <input type="hidden" id="lv-id" value="" />
+
+              <!-- Seleção rápida de cliente do CRM (visível para Gerente) -->
+              <div id="lv-crm-picker-wrap" class="lv-section-box" style="display:none;">
+                <div class="lv-sec-title">👤 Puxar Cliente do CRM (Opcional)</div>
+                <select id="lv-crm-select" class="lv-input" onchange="preencherLaudoVisitaDoCRM(this.value)">
+                  <option value="">— Selecionar cliente já cadastrado ou preencher manualmente abaixo —</option>
+                </select>
+              </div>
+
+              <!-- 1. Identificação do Cliente & Visita -->
+              <div class="lv-section-box">
+                <div class="lv-sec-title">1. Dados do Cliente e da Visita</div>
+                <div class="lv-grid-3">
+                  <div class="lv-field">
+                    <label for="lv-cliente">Nome do Cliente / Empresa *</label>
+                    <input type="text" id="lv-cliente" class="lv-input" placeholder="Ex: Clínica Vida Plena / João Silva" required />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-telefone">WhatsApp / Telefone *</label>
+                    <input type="tel" id="lv-telefone" class="lv-input" placeholder="(11) 99999-9999" required />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-doc">CPF / CNPJ</label>
+                    <input type="text" id="lv-doc" class="lv-input" placeholder="Opcional" />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-email">E-mail</label>
+                    <input type="email" id="lv-email" class="lv-input" placeholder="cliente@empresa.com.br" />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-data">Data da Visita *</label>
+                    <input type="date" id="lv-data" class="lv-input" required />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-motivo">Finalidade da Visita</label>
+                    <select id="lv-motivo" class="lv-input">
+                      <option value="Avaliação para Instalação">Avaliação para Instalação</option>
+                      <option value="Diagnóstico de Defeito / Reparo">Diagnóstico de Defeito / Reparo</option>
+                      <option value="Vistoria Técnica para Contrato PMOC">Vistoria Técnica para Contrato PMOC</option>
+                      <option value="Levantamento para Troca de Equipamento">Levantamento para Troca de Equipamento</option>
+                      <option value="Avaliação de Infraestrutura / Projeto HVAC">Avaliação de Infraestrutura / Projeto HVAC</option>
+                      <option value="Outro">Outro</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="lv-grid-2" style="margin-top:10px;">
+                  <div class="lv-field">
+                    <label for="lv-endereco">Endereço Completo do Local *</label>
+                    <input type="text" id="lv-endereco" class="lv-input" placeholder="Rua, nº, bairro, cidade - UF" required />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-urgencia">Classificação / Urgência Técnica</label>
+                    <select id="lv-urgencia" class="lv-input">
+                      <option value="normal">🟢 Normal — Planejamento / Preventivo</option>
+                      <option value="atencao">🟡 Atenção — Requer Intervenção Breve</option>
+                      <option value="critico">🔴 Crítico — Parada Iminente / Risco ao Equipamento</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. Equipamento & Ambiente -->
+              <div class="lv-section-box">
+                <div class="lv-sec-title">2. Equipamento / Ambiente Avaliado</div>
+                <div class="lv-grid-3">
+                  <div class="lv-field">
+                    <label for="lv-tipo-eq">Tipo de Equipamento</label>
+                    <select id="lv-tipo-eq" class="lv-input">
+                      <option value="Split Hi-Wall Inverter">Split Hi-Wall Inverter</option>
+                      <option value="Split Hi-Wall Convencional">Split Hi-Wall Convencional</option>
+                      <option value="Piso-Teto">Piso-Teto</option>
+                      <option value="Cassete">Cassete</option>
+                      <option value="Multi-Split">Multi-Split</option>
+                      <option value="VRF / VRV">VRF / VRV</option>
+                      <option value="Central / Chiller / Self">Central / Chiller / Self</option>
+                      <option value="Ambiente Novo (Sem Equipamento)">Ambiente Novo (Sem Equipamento)</option>
+                    </select>
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-marca-modelo">Marca / Modelo</label>
+                    <input type="text" id="lv-marca-modelo" class="lv-input" placeholder="Ex: Daikin / LG Dual Inverter / A definir" />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-btu">Capacidade (BTUs / TR)</label>
+                    <input type="text" id="lv-btu" class="lv-input" placeholder="Ex: 18.000 BTU/h ou 5 TR" />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-ambiente">Ambiente / Setor</label>
+                    <input type="text" id="lv-ambiente" class="lv-input" placeholder="Ex: Recepção, Sala Servidores, Quarto" />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-rede">Rede Elétrica Local</label>
+                    <select id="lv-rede" class="lv-input">
+                      <option value="220V Monofásico/Bifásico">220V Monofásico / Bifásico</option>
+                      <option value="127V Monofásico">127V Monofásico</option>
+                      <option value="220V Trifásico">220V Trifásico</option>
+                      <option value="380V Trifásico">380V Trifásico</option>
+                      <option value="Ponto Elétrico Inexistente">Ponto Elétrico Inexistente (Necessita Adequação)</option>
+                    </select>
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-tecnico">Técnico Responsável pela Visita</label>
+                    <input type="text" id="lv-tecnico" class="lv-input" placeholder="Nome do técnico" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. Medições Técnicas & Checklist da Vistoria -->
+              <div class="lv-section-box">
+                <div class="lv-sec-title">3. Medições em Campo &amp; Checklist de Infraestrutura (Preencher o que se aplicar)</div>
+                <div class="lv-grid-5">
+                  <div class="lv-field">
+                    <label for="lv-m-tensao">Tensão (V)</label>
+                    <input type="text" id="lv-m-tensao" class="lv-input" placeholder="Ex: 221 V" />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-m-corrente">Corrente (A)</label>
+                    <input type="text" id="lv-m-corrente" class="lv-input" placeholder="Ex: 6.4 A" />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-m-pressao">Pressão (PSI)</label>
+                    <input type="text" id="lv-m-pressao" class="lv-input" placeholder="Ex: 125 PSI" />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-m-ret">Temp. Retorno (°C)</label>
+                    <input type="number" step="0.1" id="lv-m-ret" class="lv-input" placeholder="24.0" oninput="atualizarDeltaTLaudoVisita()" />
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-m-ins">Temp. Insufl. (°C)</label>
+                    <input type="number" step="0.1" id="lv-m-ins" class="lv-input" placeholder="12.5" oninput="atualizarDeltaTLaudoVisita()" />
+                  </div>
+                </div>
+                <div id="lv-delta-t-pill" style="margin-top:8px;font-size:0.78rem;font-weight:700;color:#0369a1;display:none;"></div>
+
+                <div class="lv-check-grid" style="margin-top:12px;">
+                  <label class="lv-check-item"><input type="checkbox" id="lv-chk-eletrica" /> <span>⚡ Ponto elétrico / disjuntor adequado</span></label>
+                  <label class="lv-check-item"><input type="checkbox" id="lv-chk-dreno" /> <span>💧 Ponto de dreno disponível / desobstruído</span></label>
+                  <label class="lv-check-item"><input type="checkbox" id="lv-chk-tubulacao" /> <span>🔧 Tubulação de cobre / isolamento OK</span></label>
+                  <label class="lv-check-item"><input type="checkbox" id="lv-chk-acesso" /> <span>🪜 Acesso seguro (ou requer andaime/NR-35)</span></label>
+                  <label class="lv-check-item"><input type="checkbox" id="lv-chk-limpeza" /> <span>🧼 Necessita higienização / limpeza química</span></label>
+                  <label class="lv-check-item"><input type="checkbox" id="lv-chk-vazamento" /> <span>❄️ Suspeita de vazamento / baixa carga de gás</span></label>
+                </div>
+              </div>
+
+              <!-- 4. Parecer Técnico & Recomendações para o Orçamento -->
+              <div class="lv-section-box">
+                <div class="lv-sec-title">4. Parecer Técnico e Recomendações para Orçamento</div>
+                <div class="lv-grid-2">
+                  <div class="lv-field">
+                    <label for="lv-diagnostico">Diagnóstico Técnico Constatado *</label>
+                    <textarea id="lv-diagnostico" class="lv-textarea" rows="4" required
+                      placeholder="Descreva objetivamente o estado atual do equipamento/ambiente, falhas encontradas, condições de infraestrutura e riscos identificados..."></textarea>
+                  </div>
+                  <div class="lv-field">
+                    <label for="lv-recomendacao">Serviços / Peças Recomendadas (1 item por linha — vai direto p/ o Orçamento!)</label>
+                    <textarea id="lv-recomendacao" class="lv-textarea" rows="4"
+                      placeholder="Ex:&#10;Recarga de fluido refrigerante R-410A com teste de estanqueidade&#10;Substituição de capacitor do compressor&#10;Higienização completa bactericida da evaporadora"></textarea>
+                  </div>
+                </div>
+                <div class="lv-field" style="margin-top:10px;">
+                  <label for="lv-obs">Observações Adicionais / Condições de Execução</label>
+                  <input type="text" id="lv-obs" class="lv-input" placeholder="Ex: Necessário agendar fora do horário comercial, uso de escada 6m, etc." />
+                </div>
+              </div>
+
+              <!-- 5. Fotos da Vistoria -->
+              <div class="lv-section-box">
+                <div class="lv-sec-title">5. Registro Fotográfico da Visita (até 4 fotos — aparecem no PDF)</div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <label class="crm-action-btn" style="cursor:pointer;font-size:0.78rem;padding:8px 13px;">
+                    📷 Anexar Fotos da Visita
+                    <input type="file" id="lv-fotos-input" accept="image/*" multiple style="display:none;" onchange="adicionarFotosLaudoVisita(event)" />
+                  </label>
+                  <span style="font-size:0.75rem;color:#64748b;" id="lv-fotos-status">Nenhuma foto anexada.</span>
+                </div>
+                <div id="lv-fotos-preview" class="lv-fotos-grid"></div>
+              </div>
+
+              <div class="lv-form-actions">
+                <button type="submit" class="crm-action-btn primary" style="padding:10px 18px;font-size:0.84rem;">
+                  💾 Salvar Laudo de Visita
+                </button>
+                <button type="button" class="crm-action-btn" style="padding:10px 18px;font-size:0.84rem;background:#0f172a;color:#fff;border-color:#0f172a;" onclick="salvarLaudoVisita(null, true)">
+                  🖨️ Salvar e Gerar PDF / Imprimir
+                </button>
+                <button type="button" class="crm-action-btn" style="padding:10px 14px;font-size:0.82rem;" onclick="fecharFormularioLaudoVisita()">
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- FILTROS E LISTAGEM DOS LAUDOS DE VISITA -->
+          <div class="lv-toolbar">
+            <input type="text" id="lv-busca" class="lv-input" placeholder="🔎 Buscar por cliente, nº LV, equipamento ou técnico..." oninput="renderizarListaLaudosVisita()" style="flex:1;min-width:220px;" />
+            <div class="lv-filter-pills" id="lv-filter-pills">
+              <button type="button" class="lv-pill active" data-st="todos" onclick="filtrarLaudosVisita('todos', this)">Todos</button>
+              <button type="button" class="lv-pill" data-st="aguardando" onclick="filtrarLaudosVisita('aguardando', this)">⏳ Aguardando Orçamento</button>
+              <button type="button" class="lv-pill" data-st="orcado" onclick="filtrarLaudosVisita('orcado', this)">💰 Orçamento Gerado</button>
+            </div>
+          </div>
+
+          <div id="lv-lista-container" class="lv-cards-grid"></div>
+        </div>
+
         <!-- ================= ABA EXCLUSIVA DA GERÊNCIA: ARQUIVO OS ================= -->
         <div class="portal-tab-content" id="tab-content-arquivo-os">
           <div class="esc-header-bar" style="margin-bottom:14px;">
@@ -5489,7 +5750,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=122"></script>
+  <script src="js/app.js?v=123"></script>
 </body>
 
 </html>

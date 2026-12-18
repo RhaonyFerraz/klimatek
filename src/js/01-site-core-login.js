@@ -849,6 +849,7 @@
         'escalacao': 'Escalação',
         'agenda': 'Agenda',
         'laudo': 'Laudo PMOC',
+        'laudo-visita': 'Laudo de Visita',
         'bot-tecnico': 'Assistente IA',
         'crm': 'CRM & Clientes',
         'contratos': 'Contratos PMOC',
@@ -890,6 +891,8 @@
       } else if (aba === 'laudo') {
         if (typeof atualizarProxDataPMOC === 'function' && !document.getElementById('l-pmoc-prox')?.value) atualizarProxDataPMOC();
         setTimeout(inicializarCanvasAssinatura, 80);
+      } else if (aba === 'laudo-visita') {
+        if (typeof renderizarModuloLaudoVisita === 'function') renderizarModuloLaudoVisita();
       } else if (aba === 'bot-tecnico') {
         if (typeof inicializarBotTecnico === 'function') inicializarBotTecnico();
       } else if (aba === 'bot-gerencia') {
@@ -1131,6 +1134,7 @@
       if (typeof iniciarMonitorInatividade === 'function') iniciarMonitorInatividade();
       trocarAbaPortal('os');
       renderizarQuadroOS();
+      if (typeof atualizarBadgeLaudosVisita === 'function') atualizarBadgeLaudosVisita();
       setTimeout(() => abrirModal('modal-portal'), 100);
     }
 

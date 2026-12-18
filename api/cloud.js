@@ -494,9 +494,16 @@ export async function handleCloud(request, env, url) {
           ? d.klimatek_tecnicos_db.map(sanitizeTecnicoPublic).filter(Boolean)
           : [];
 
+        const lvTodos = Array.isArray(d.klimatek_laudos_visita_db) ? d.klimatek_laudos_visita_db : [];
+        const lvDoTec = lvTodos.filter(v => v && (
+          String(v.tecnicoUsuario || '').toLowerCase() === tecUser ||
+          String(v.tecnico || '').toLowerCase() === String(sess.nome || '').toLowerCase()
+        ));
+
         return Response.json({
           klimatek_os_db: osDoTec,
           klimatek_laudos_db: laudosTec,
+          klimatek_laudos_visita_db: lvDoTec,
           klimatek_push_avisos_db: pushTec,
           klimatek_tecnicos_db: tecsSanitizados,
           klimatek_estoque_db: Array.isArray(d.klimatek_estoque_db) ? d.klimatek_estoque_db : [],
@@ -538,6 +545,25 @@ export async function handleCloud(request, env, url) {
             return orig;
           });
           const r = await fbFetch(env, 'klimatek_os_db', 'PUT', mesclada);
+          return Response.json(r.data, { status: r.status });
+        }
+
+        if (relPath === 'klimatek_laudos_visita_db' && Array.isArray(body)) {
+          const atual = await fbFetch(env, 'klimatek_laudos_visita_db', 'GET');
+          const listaAtual = Array.isArray(atual.data) ? atual.data : [];
+          const mapa = new Map(listaAtual.filter(Boolean).map(item => [item.id, item]));
+          body.forEach(item => {
+            if (item && item.id) {
+              const dono = String(item.tecnicoUsuario || '').toLowerCase();
+              const orig = mapa.get(item.id);
+              const donoOrig = orig ? String(orig.tecnicoUsuario || '').toLowerCase() : '';
+              if (!orig || donoOrig === tecUser || dono === tecUser) {
+                mapa.set(item.id, { ...item, tecnicoUsuario: donoOrig || tecUser });
+              }
+            }
+          });
+          const mesclada = Array.from(mapa.values()).sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
+          const r = await fbFetch(env, 'klimatek_laudos_visita_db', 'PUT', mesclada);
           return Response.json(r.data, { status: r.status });
         }
 
