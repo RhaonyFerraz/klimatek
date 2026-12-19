@@ -1121,6 +1121,26 @@
     });
 
     /* ================= LOGIN & ACESSO ================= */
+    function configurarModalLoginVisual(modoFilial = false) {
+      const box = document.getElementById('modal-login');
+      if (!box) return;
+      const tag = box.querySelector('.modal-tag');
+      const title = document.getElementById('login-title');
+      const sub = box.querySelector('.modal-subtitle');
+      const inpUser = document.getElementById('login-user');
+      if (modoFilial) {
+        if (tag) tag.textContent = '🏢 Acesso Exclusivo • Rede de Filiais';
+        if (title) title.textContent = 'Portal da Filial AMPLIX';
+        if (sub) sub.textContent = 'Digite o login e senha da sua filial para acessar o sistema 100% isolado da sua unidade.';
+        if (inpUser) inpUser.placeholder = 'login.filial';
+      } else {
+        if (tag) tag.textContent = '🔧 Acesso Restrito';
+        if (title) title.textContent = 'Portal do Técnico';
+        if (sub) sub.textContent = 'Faça login com suas credenciais da equipe AMPLIX.';
+        if (inpUser) inpUser.placeholder = 'seu.usuario';
+      }
+    }
+
     function abrirPortalTecnico(e) {
       if (e) e.preventDefault();
       document.getElementById('hamburger').classList.remove('open');
@@ -1130,6 +1150,22 @@
         abrirModal('modal-portal');
         renderizarQuadroOS();
       } else {
+        configurarModalLoginVisual(false);
+        abrirModal('modal-login');
+        setTimeout(() => document.getElementById('login-user').focus(), 300);
+      }
+    }
+
+    function abrirPortalFilial(e) {
+      if (e) e.preventDefault();
+      document.getElementById('hamburger').classList.remove('open');
+      document.getElementById('nav-mobile').classList.remove('open');
+
+      if (tecnicoLogado && tecnicoLogado.isMatriz === false) {
+        abrirModal('modal-portal');
+        renderizarQuadroOS();
+      } else {
+        configurarModalLoginVisual(true);
         abrirModal('modal-login');
         setTimeout(() => document.getElementById('login-user').focus(), 300);
       }
