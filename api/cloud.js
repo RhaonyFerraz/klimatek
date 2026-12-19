@@ -672,6 +672,110 @@ export async function handleCloud(request, env, url) {
     }
   }
 
+  // 3E) Busca isolada de dados do CLIENTE por e-mail (Matriz ou Filial — retorna APENAS dados do próprio cliente na sua unidade!)
+  if (path === '/api/cloud/cliente/buscar-dados' && request.method === 'POST') {
+    try {
+      const body = await request.json().catch(() => ({}));
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!email) return Response.json({ ok: false, error: 'Informe o e-mail.' }, { status: 400 });
+
+      const verificarUnidade = async (uid, uNome) => {
+        const prefix = isUnidadeMatriz(uid) ? '' : `unidades/${uid}/`;
+        const [crmR, osR, lauR, orcR] = await Promise.all([
+          fbFetch(env, `${prefix}klimatek_crm_db`, 'GET'),
+          fbFetch(env, `${prefix}klimatek_os_db`, 'GET'),
+          fbFetch(env, `${prefix}klimatek_laudos_db`, 'GET'),
+          fbFetch(env, `${prefix}klimatek_orcamentos_db`, 'GET')
+        ]);
+        const crmArr = Array.isArray(crmR.data) ? crmR.data : [];
+        const osArr = Array.isArray(osR.data) ? osR.data : [];
+        const lauObj = (lauR.data && typeof lauR.data === 'object') ? lauR.data : {};
+        const orcArr = Array.isArray(orcR.data) ? orcR.data : [];
+
+        const crmMatch = crmArr.find(c => c && String(c.email || '').trim().toLowerCase() === email);
+        const osCli = osArr.filter(o => o && (
+          String(o.email || '').trim().toLowerCase() === email ||
+          (crmMatch && crmMatch.id && String(o.clienteId || '') === String(crmMatch.id))
+        ));
+        const lauCli = {};
+        Object.entries(lauObj).forEach(([k, l]) => {
+          if (l && (String(l.email || '').trim().toLowerCase() === email || osCli.some(o => o.id === l.os))) {
+            lauCli[k] = l;
+          }
+        });
+        const orcCli = orcArr.filter(o => o && String(o.email || '').trim().toLowerCase() === email);
+
+        if (!crmMatch && !osCli.length && !Object.keys(lauCli).length && !orcCli.length) return null;
+
+        const baseCli = crmMatch || osCli[0] || Object.values(lauCli)[0] || orcCli[0];
+        const clienteInfo = {
+          id: baseCli.id || baseCli.os || baseCli.numLaudo || 'AMPLIX',
+          nome: baseCli.nome || baseCli.cliente || email,
+          email,
+          telefone: baseCli.telefone || '',
+          endereco: baseCli.endereco || '',
+          unidadeId: uid,
+          unidadeNome: uNome
+        };
+
+        const [pmocR, pushR] = await Promise.all([
+          fbFetch(env, `${prefix}klimatek_contratos_pmoc_db`, 'GET'),
+          fbFetch(env, `${prefix}klimatek_push_avisos_db`, 'GET')
+        ]);
+        const pmocCli = (Array.isArray(pmocR.data) ? pmocR.data : []).filter(p => p && (
+          String(p.email || '').trim().toLowerCase() === email ||
+          (crmMatch && crmMatch.id && String(p.clienteId || '') === String(crmMatch.id))
+        ));
+        const pushCli = (Array.isArray(pushR.data) ? pushR.data : []).filter(a => {
+          if (!a) return false;
+          const dest = String(a.destino || '').toLowerCase();
+          return a.publico === 'clientes' && (dest === 'todos_clientes' || dest === `cli:${email}`);
+        });
+
+        return {
+          ok: true,
+          unidadeId: uid,
+          unidadeNome: uNome,
+          cliente: clienteInfo,
+          dados: {
+            klimatek_crm_db: crmMatch ? [crmMatch] : [clienteInfo],
+            klimatek_os_db: osCli,
+            klimatek_laudos_db: lauCli,
+            klimatek_orcamentos_db: orcCli,
+            klimatek_contratos_pmoc_db: pmocCli,
+            klimatek_push_avisos_db: pushCli
+          }
+        };
+      };
+
+      // 1) Verifica primeiro nas Filiais ativas (se informado unidadeId ou varrendo todas)
+      const unidades = await listarUnidadesRegistry(env);
+      const uidPref = body.unidadeId ? sanitizeUnidadeId(body.unidadeId) : '';
+      if (uidPref && !isUnidadeMatriz(uidPref)) {
+        const u = unidades.find(x => x.id === uidPref && x.ativa !== false);
+        if (u) {
+          const found = await verificarUnidade(u.id, u.nome || u.id);
+          if (found) return Response.json(found, { headers: { 'Cache-Control': 'no-store' } });
+        }
+      }
+
+      // 2) Verifica na Matriz
+      const foundMatriz = await verificarUnidade('matriz', 'AMPLIX Matriz');
+      if (foundMatriz) return Response.json(foundMatriz, { headers: { 'Cache-Control': 'no-store' } });
+
+      // 3) Verifica nas demais Filiais ativas
+      for (const u of unidades) {
+        if (!u || !u.id || u.ativa === false || u.id === uidPref) continue;
+        const foundFil = await verificarUnidade(u.id, u.nome || u.id);
+        if (foundFil) return Response.json(foundFil, { headers: { 'Cache-Control': 'no-store' } });
+      }
+
+      return Response.json({ ok: false, notFound: true, error: 'E-mail não encontrado nos registros da AMPLIX.' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    } catch (err) {
+      return Response.json({ ok: false, error: 'Erro ao consultar dados do cliente.' }, { status: 500 });
+    }
+  }
+
   // 4) Gateway RBAC para leitura/escrita no Firebase: /api/cloud/db/...
   if (path.startsWith('/api/cloud/db')) {
     const relPath = path.replace(/^\/api\/cloud\/db\/?/, '').replace(/\.json$/i, '');

@@ -62,8 +62,8 @@
 
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Validando...'; }
       try {
-        if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
-        const cli = localizarClientePorEmail(email);
+        const cliSrv = await carregarDadosIsoladosClienteServidor(email);
+        const cli = cliSrv || localizarClientePorEmail(email);
         if (!cli) {
           if (errEl) { errEl.textContent = 'E-mail não encontrado nos registros da AMPLIX.'; errEl.style.display = 'block'; }
           return;
@@ -158,6 +158,30 @@
       }
     }
 
+    async function carregarDadosIsoladosClienteServidor(email, unidadeIdOpcional = '') {
+      const em = String(email || '').trim().toLowerCase();
+      if (!em) return null;
+      try {
+        const res = await fetch('/api/cloud/cliente/buscar-dados', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: em, unidadeId: unidadeIdOpcional || '' })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok || !data.dados) return null;
+        // Se não estiver logado como equipe ERP, isola o localStorage APENAS com os dados deste cliente na unidade dele!
+        if (!tecnicoLogado) {
+          Object.entries(data.dados).forEach(([k, v]) => {
+            try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+          });
+          localStorage.setItem('amplix_ultima_unidade_local', 'cli:' + (data.unidadeId || 'matriz'));
+        }
+        return data.cliente || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
     function chaveAuthEmailCliente(email) {
       const norm = String(email || '').trim().toLowerCase();
       return 'cli_' + sha256Sync('klimatek_cli_' + norm).slice(0, 24);
@@ -222,7 +246,7 @@
 
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Entrando...'; }
       try {
-        if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
+        const cliSrv = await carregarDadosIsoladosClienteServidor(email);
         const chave = chaveAuthEmailCliente(email);
 
         let reg = null;
@@ -272,7 +296,7 @@
           } catch (eUp) {}
         }
 
-        const cli = localizarClientePorEmail(email) || { id: reg.id || 'AMPLIX', nome: reg.nome || email, email, telefone: reg.telefone || '', endereco: reg.endereco || '' };
+        const cli = cliSrv || localizarClientePorEmail(email) || { id: reg.id || 'AMPLIX', nome: reg.nome || email, email, telefone: reg.telefone || '', endereco: reg.endereco || '' };
         localStorage.setItem('klimatek_cliente_sessao', JSON.stringify({ email, nome: cli.nome, id: cli.id, telefone: cli.telefone || '', endereco: cli.endereco || '' }));
         fecharModal('modal-consulta');
         abrirPortalDoCliente(cli);
@@ -307,8 +331,8 @@
 
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Verificando cadastro...'; }
       try {
-        if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
-        const cli = localizarClientePorEmail(email);
+        const cliSrv = await carregarDadosIsoladosClienteServidor(email);
+        const cli = cliSrv || localizarClientePorEmail(email);
         if (!cli) {
           if (errEl) {
             errEl.textContent = 'E-mail não encontrado nos registros da AMPLIX. Use o mesmo e-mail informado no seu orçamento/serviço ou fale conosco no WhatsApp (11) 99869-5746.';
