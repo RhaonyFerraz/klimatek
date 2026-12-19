@@ -119,6 +119,39 @@ function fbUrl(env, path) {
   return `${base}/klimatek_cloud${cleanPath ? '/' + cleanPath : ''}.json${authQ}`;
 }
 
+function sanitizeUnidadeId(raw) {
+  const s = String(raw || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+  return s || 'matriz';
+}
+
+function isUnidadeMatriz(uid) {
+  return !uid || uid === 'matriz';
+}
+
+function isSharedPublicPath(relPath) {
+  const p = String(relPath || '').replace(/^\/+/, '');
+  return (
+    p.startsWith('laudos_publicos/') ||
+    p.startsWith('laudos_visita_publicos/') ||
+    p.startsWith('orcamentos_publicos/') ||
+    p.startsWith('nf_arquivos/') ||
+    p.startsWith('clientes_auth/')
+  );
+}
+
+function scopedPath(unidadeId, relPath) {
+  const clean = String(relPath || '').replace(/^\/+|\/+$/g, '');
+  if (isUnidadeMatriz(unidadeId) || isSharedPublicPath(clean)) return clean;
+  return clean ? `unidades/${unidadeId}/${clean}` : `unidades/${unidadeId}`;
+}
+
+async function listarUnidadesRegistry(env) {
+  const r = await fbFetch(env, 'amplix_unidades_registry', 'GET');
+  return (r.ok && Array.isArray(r.data)) ? r.data.filter(Boolean) : [];
+}
+
 async function fbFetch(env, path, method = 'GET', bodyObj = undefined) {
   const init = { method, headers: {} };
   if (bodyObj !== undefined) {
@@ -173,7 +206,7 @@ export async function handleCloud(request, env, url) {
     }, { headers: { 'Cache-Control': 'no-store' } });
   }
 
-  // 2) Login autenticado da Equipe (Gerente / Técnico) no servidor — ZERO credenciais fixas no front-end
+  // 2) Login autenticado da Equipe (Matriz + Filiais isoladas) no servidor — ZERO credenciais fixas no front-end
   if (path === '/api/cloud/auth/login' && request.method === 'POST') {
     let body;
     try { body = await request.json(); } catch { return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 }); }
@@ -181,28 +214,58 @@ export async function handleCloud(request, env, url) {
     const senha = String(body.senha || '').trim();
     if (!usuario || !senha) return Response.json({ ok: false, error: 'Informe usuário e senha.' }, { status: 400 });
 
-    const fb = await fbFetch(env, 'klimatek_tecnicos_db', 'GET');
-    if (!fb.ok || !Array.isArray(fb.data)) {
-      return Response.json({ ok: false, error: 'Falha ao consultar banco de usuários.' }, { status: 502 });
-    }
-
-    const candidatos = fb.data.filter(t => t && String(t.usuario || '').toLowerCase() === usuario && t.ativo !== false);
     let encontrado = null;
-    for (const c of candidatos) {
-      if (await verifyPasswordHash(senha, c.senhaHash)) {
-        encontrado = c;
-        break;
+    let unidadeId = 'matriz';
+    let unidadeNome = 'AMPLIX Matriz';
+
+    // 2A) Busca primeiro na Matriz
+    const fbMatriz = await fbFetch(env, 'klimatek_tecnicos_db', 'GET');
+    if (fbMatriz.ok && Array.isArray(fbMatriz.data)) {
+      const cands = fbMatriz.data.filter(t => t && String(t.usuario || '').toLowerCase() === usuario && t.ativo !== false);
+      for (const c of cands) {
+        if (await verifyPasswordHash(senha, c.senhaHash)) {
+          encontrado = c;
+          break;
+        }
       }
     }
+
+    // 2B) Se não encontrou na Matriz, busca nas Filiais cadastradas (isoladas)
+    if (!encontrado) {
+      const unidades = await listarUnidadesRegistry(env);
+      for (const u of unidades) {
+        if (!u || !u.id) continue;
+        const fbFil = await fbFetch(env, `unidades/${u.id}/klimatek_tecnicos_db`, 'GET');
+        if (!fbFil.ok || !Array.isArray(fbFil.data)) continue;
+        const candsFil = fbFil.data.filter(t => t && String(t.usuario || '').toLowerCase() === usuario && t.ativo !== false);
+        for (const c of candsFil) {
+          if (await verifyPasswordHash(senha, c.senhaHash)) {
+            if (u.ativa === false) {
+              return Response.json({ ok: false, error: '⛔ Esta unidade está temporariamente suspensa pela Matriz AMPLIX.' }, { status: 403 });
+            }
+            encontrado = c;
+            unidadeId = u.id;
+            unidadeNome = u.nome || u.id;
+            break;
+          }
+        }
+        if (encontrado) break;
+      }
+    }
+
     if (!encontrado) {
       return Response.json({ ok: false, error: 'Usuário ou senha incorretos.' }, { status: 401 });
     }
 
+    const isMatriz = isUnidadeMatriz(unidadeId);
     const precisaTrocar = Boolean(encontrado.precisaTrocarSenha) || !isStrongHash(encontrado.senhaHash);
     const token = await signToken({
       sub: encontrado.usuario,
       role: encontrado.cargo === 'gerente' ? 'gerente' : 'tecnico',
       nome: encontrado.nome || encontrado.usuario,
+      unidadeId,
+      unidadeNome,
+      isMatriz,
       precisaTrocar
     }, env);
 
@@ -210,8 +273,161 @@ export async function handleCloud(request, env, url) {
       ok: true,
       token,
       precisaTrocarSenha: precisaTrocar,
-      usuario: sanitizeTecnicoPublic(encontrado)
+      usuario: {
+        ...sanitizeTecnicoPublic(encontrado),
+        unidadeId,
+        unidadeNome,
+        isMatriz
+      }
     }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  // 2C) Gestão de Filiais / Franquias AMPLIX (EXCLUSIVO GERENTE DA MATRIZ)
+  if (path === '/api/cloud/unidades') {
+    const sess = await verifyToken(request, env);
+    if (!sess || sess.role !== 'gerente' || !sess.isMatriz) {
+      return Response.json({ ok: false, error: 'Acesso exclusivo da Diretoria da Matriz AMPLIX.' }, { status: 403 });
+    }
+
+    if (request.method === 'GET') {
+      const unidades = await listarUnidadesRegistry(env);
+      return Response.json({ ok: true, unidades }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+
+    if (request.method === 'POST') {
+      try {
+        const body = await request.json();
+        const nome = String(body.nome || '').trim();
+        const cidade = String(body.cidade || '').trim();
+        const responsavel = String(body.responsavel || '').trim();
+        const telefone = String(body.telefone || '').trim();
+        const usuarioGerente = String(body.usuarioGerente || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+        if (!nome || !cidade || !responsavel || !usuarioGerente) {
+          return Response.json({ ok: false, error: 'Preencha Nome da Filial, Cidade/UF, Responsável e Login do Gerente.' }, { status: 400 });
+        }
+
+        const unidades = await listarUnidadesRegistry(env);
+        let baseSlug = sanitizeUnidadeId('filial-' + cidade);
+        if (baseSlug === 'matriz') baseSlug = 'filial-' + Date.now();
+        let uid = baseSlug;
+        let n = 2;
+        while (unidades.some(u => u.id === uid)) { uid = `${baseSlug}-${n++}`; }
+
+        // Impede colisão de login com a Matriz ou outra filial
+        const fbMatriz = await fbFetch(env, 'klimatek_tecnicos_db', 'GET');
+        const jaExisteMatriz = Array.isArray(fbMatriz.data) && fbMatriz.data.some(t => t && String(t.usuario || '').toLowerCase() === usuarioGerente);
+        if (jaExisteMatriz) {
+          return Response.json({ ok: false, error: `O login "${usuarioGerente}" já existe na Matriz. Escolha outro login (ex: ${usuarioGerente}.${uid.replace('filial-', '').slice(0, 6)}).` }, { status: 409 });
+        }
+        for (const u of unidades) {
+          const fbt = await fbFetch(env, `unidades/${u.id}/klimatek_tecnicos_db`, 'GET');
+          if (Array.isArray(fbt.data) && fbt.data.some(t => t && String(t.usuario || '').toLowerCase() === usuarioGerente)) {
+            return Response.json({ ok: false, error: `O login "${usuarioGerente}" já está em uso na filial ${u.nome}. Escolha outro login.` }, { status: 409 });
+          }
+        }
+
+        // Cria senha temporária aleatória (o franqueado criará a própria senha pelo link único de 24h)
+        const randPwd = new Uint8Array(16);
+        crypto.getRandomValues(randPwd);
+        const tempHash = await hashPasswordPBKDF2('Tmp' + bytesToHex(randPwd) + '9');
+
+        const gerenteFilial = {
+          id: 'ger-' + Date.now(),
+          nome: responsavel,
+          usuario: usuarioGerente,
+          cargo: 'gerente',
+          telefone,
+          especialidade: `Gerente — ${nome}`,
+          ativo: true,
+          precisaTrocarSenha: true,
+          senhaHash: tempHash,
+          unidadeId: uid,
+          unidadeNome: nome,
+          criadoEm: new Date().toISOString()
+        };
+
+        // Inicializa banco 100% ISOLADO e ZERADO para a nova filial
+        const bancoInicial = {
+          klimatek_tecnicos_db: [gerenteFilial],
+          klimatek_os_db: [],
+          klimatek_crm_db: [],
+          klimatek_laudos_db: {},
+          klimatek_laudos_visita_db: [],
+          klimatek_orcamentos_db: [],
+          klimatek_fin_db: [],
+          klimatek_emergencias_db: [],
+          klimatek_contratos_pmoc_db: [],
+          klimatek_estoque_db: [],
+          klimatek_estoque_mov_db: [],
+          klimatek_avaliacoes_db: [],
+          klimatek_auditoria_db: [],
+          klimatek_push_avisos_db: [],
+          _atualizadoEm: new Date().toISOString()
+        };
+        const initRes = await fbFetch(env, `unidades/${uid}`, 'PUT', bancoInicial);
+        if (!initRes.ok) {
+          return Response.json({ ok: false, error: 'Falha ao criar banco isolado da filial na nuvem.' }, { status: 502 });
+        }
+
+        const novaUnidade = {
+          id: uid,
+          nome,
+          cidade,
+          responsavel,
+          telefone,
+          usuarioGerente,
+          ativa: true,
+          criadaPor: sess.nome || sess.sub,
+          criadaEm: new Date().toISOString()
+        };
+        unidades.unshift(novaUnidade);
+        await fbFetch(env, 'amplix_unidades_registry', 'PUT', unidades);
+
+        // Gera link único de 24h para o Gerente da Filial criar a própria senha
+        const randInv = new Uint8Array(24);
+        crypto.getRandomValues(randInv);
+        const tokenRaw = 'inv_' + bytesToHex(randInv);
+        const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tokenRaw));
+        const tokenHash = bytesToHex(new Uint8Array(hashBuf)).slice(0, 40);
+        const expiraEm = Date.now() + (24 * 60 * 60 * 1000);
+        await fbFetch(env, `convites_equipe/${tokenHash}`, 'PUT', {
+          usuario: usuarioGerente,
+          nome: responsavel,
+          cargo: 'gerente',
+          unidadeId: uid,
+          unidadeNome: nome,
+          criadoPor: sess.nome || sess.sub,
+          criadoEm: new Date().toISOString(),
+          expiraEm,
+          usado: false
+        });
+
+        const linkConvite = `https://klimatek.com.br/?convite_equipe=${encodeURIComponent(tokenRaw)}`;
+        return Response.json({ ok: true, unidade: novaUnidade, linkConvite, expiraEm }, { headers: { 'Cache-Control': 'no-store' } });
+      } catch (err) {
+        return Response.json({ ok: false, error: 'Erro ao criar filial: ' + (err && err.message ? err.message : 'tente novamente') }, { status: 500 });
+      }
+    }
+
+    if (request.method === 'PATCH') {
+      try {
+        const body = await request.json();
+        const uid = sanitizeUnidadeId(body.id);
+        const unidades = await listarUnidadesRegistry(env);
+        const idx = unidades.findIndex(u => u.id === uid);
+        if (idx === -1) return Response.json({ ok: false, error: 'Filial não encontrada.' }, { status: 404 });
+        if (typeof body.ativa === 'boolean') unidades[idx].ativa = body.ativa;
+        if (body.nome) unidades[idx].nome = String(body.nome).trim();
+        if (body.cidade) unidades[idx].cidade = String(body.cidade).trim();
+        if (body.responsavel) unidades[idx].responsavel = String(body.responsavel).trim();
+        if (body.telefone !== undefined) unidades[idx].telefone = String(body.telefone).trim();
+        unidades[idx].atualizadaEm = new Date().toISOString();
+        await fbFetch(env, 'amplix_unidades_registry', 'PUT', unidades);
+        return Response.json({ ok: true, unidade: unidades[idx] }, { headers: { 'Cache-Control': 'no-store' } });
+      } catch {
+        return Response.json({ ok: false, error: 'Erro ao atualizar filial.' }, { status: 500 });
+      }
+    }
   }
 
   // 3) Redefinição obrigatória de senha no servidor (gera PBKDF2-SHA256 com salt único e salva no Firebase)
@@ -228,7 +444,9 @@ export async function handleCloud(request, env, url) {
         return Response.json({ ok: false, error: 'A nova senha deve ter no mínimo 8 caracteres com letras e números.' }, { status: 400 });
       }
 
-      const fb = await fbFetch(env, 'klimatek_tecnicos_db', 'GET');
+      const sessUnidade = sanitizeUnidadeId(sess.unidadeId);
+      const tecPath = scopedPath(sessUnidade, 'klimatek_tecnicos_db');
+      const fb = await fbFetch(env, tecPath, 'GET');
       if (!fb.ok || !Array.isArray(fb.data)) {
         return Response.json({ ok: false, error: 'Erro ao ler base de usuários.' }, { status: 502 });
       }
@@ -250,20 +468,28 @@ export async function handleCloud(request, env, url) {
       delete atualizado.senha;
       fb.data[idx] = atualizado;
 
-      const save = await fbFetch(env, 'klimatek_tecnicos_db', 'PUT', fb.data);
+      const save = await fbFetch(env, tecPath, 'PUT', fb.data);
       if (!save.ok) return Response.json({ ok: false, error: 'Falha ao salvar nova senha no banco.' }, { status: 502 });
 
       const novoToken = await signToken({
         sub: atualizado.usuario,
         role: atualizado.cargo === 'gerente' ? 'gerente' : 'tecnico',
         nome: atualizado.nome || atualizado.usuario,
+        unidadeId: sessUnidade,
+        unidadeNome: sess.unidadeNome || (isUnidadeMatriz(sessUnidade) ? 'AMPLIX Matriz' : sessUnidade),
+        isMatriz: Boolean(sess.isMatriz || isUnidadeMatriz(sessUnidade)),
         precisaTrocar: false
       }, env);
 
       return Response.json({
         ok: true,
         token: novoToken,
-        usuario: sanitizeTecnicoPublic(atualizado)
+        usuario: {
+          ...sanitizeTecnicoPublic(atualizado),
+          unidadeId: sessUnidade,
+          unidadeNome: sess.unidadeNome || (isUnidadeMatriz(sessUnidade) ? 'AMPLIX Matriz' : sessUnidade),
+          isMatriz: Boolean(sess.isMatriz || isUnidadeMatriz(sessUnidade))
+        }
       }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (err) {
       return Response.json({ ok: false, error: 'Erro interno ao redefinir senha: ' + (err && err.message ? err.message : 'tente novamente') }, { status: 500 });
@@ -282,12 +508,25 @@ export async function handleCloud(request, env, url) {
       const usuarioAlvo = String(body.usuario || '').trim().toLowerCase();
       if (!usuarioAlvo) return Response.json({ ok: false, error: 'Informe o usuário.' }, { status: 400 });
 
-      const fb = await fbFetch(env, 'klimatek_tecnicos_db', 'GET');
+      const hdrUid = request.headers.get('X-Amplix-Unidade') || '';
+      const alvoUnidadeId = (sess.isMatriz && (body.unidadeId || hdrUid))
+        ? sanitizeUnidadeId(body.unidadeId || hdrUid)
+        : sanitizeUnidadeId(sess.unidadeId);
+      const tecPathInv = scopedPath(alvoUnidadeId, 'klimatek_tecnicos_db');
+
+      const fb = await fbFetch(env, tecPathInv, 'GET');
       if (!fb.ok || !Array.isArray(fb.data)) {
         return Response.json({ ok: false, error: 'Falha ao consultar equipe.' }, { status: 502 });
       }
       const alvo = fb.data.find(t => t && String(t.usuario || '').toLowerCase() === usuarioAlvo);
-      if (!alvo) return Response.json({ ok: false, error: 'Usuário não encontrado na equipe.' }, { status: 404 });
+      if (!alvo) return Response.json({ ok: false, error: 'Usuário não encontrado na equipe desta unidade.' }, { status: 404 });
+
+      let alvoUnidadeNome = isUnidadeMatriz(alvoUnidadeId) ? 'AMPLIX Matriz' : (alvo.unidadeNome || sess.unidadeNome || alvoUnidadeId);
+      if (!isUnidadeMatriz(alvoUnidadeId)) {
+        const uns = await listarUnidadesRegistry(env);
+        const uMatch = uns.find(u => u.id === alvoUnidadeId);
+        if (uMatch && uMatch.nome) alvoUnidadeNome = uMatch.nome;
+      }
 
       const rand = new Uint8Array(24);
       crypto.getRandomValues(rand);
@@ -300,6 +539,8 @@ export async function handleCloud(request, env, url) {
         usuario: alvo.usuario,
         nome: alvo.nome || alvo.usuario,
         cargo: alvo.cargo || 'tecnico',
+        unidadeId: alvoUnidadeId,
+        unidadeNome: alvoUnidadeNome,
         criadoPor: sess.nome || sess.sub,
         criadoEm: new Date().toISOString(),
         expiraEm,
@@ -375,7 +616,12 @@ export async function handleCloud(request, env, url) {
         return Response.json({ ok: false, error: 'Este link expirou. Solicite um novo link à Gerência.' }, { status: 410 });
       }
 
-      const fb = await fbFetch(env, 'klimatek_tecnicos_db', 'GET');
+      const convUnidadeId = sanitizeUnidadeId(reg.data.unidadeId);
+      const convUnidadeNome = reg.data.unidadeNome || (isUnidadeMatriz(convUnidadeId) ? 'AMPLIX Matriz' : convUnidadeId);
+      const convIsMatriz = isUnidadeMatriz(convUnidadeId);
+      const tecPathAtiv = scopedPath(convUnidadeId, 'klimatek_tecnicos_db');
+
+      const fb = await fbFetch(env, tecPathAtiv, 'GET');
       if (!fb.ok || !Array.isArray(fb.data)) {
         return Response.json({ ok: false, error: 'Erro ao acessar cadastro da equipe.' }, { status: 502 });
       }
@@ -388,12 +634,14 @@ export async function handleCloud(request, env, url) {
         senhaHash: novoHash,
         precisaTrocarSenha: false,
         ativo: true,
+        unidadeId: convUnidadeId,
+        unidadeNome: convUnidadeNome,
         senhaAtualizadaEm: new Date().toISOString()
       };
       delete atualizado.senha;
       fb.data[idx] = atualizado;
 
-      const save = await fbFetch(env, 'klimatek_tecnicos_db', 'PUT', fb.data);
+      const save = await fbFetch(env, tecPathAtiv, 'PUT', fb.data);
       if (!save.ok) return Response.json({ ok: false, error: 'Falha ao gravar nova senha.' }, { status: 502 });
 
       // Invalida o link imediatamente (uso único!)
@@ -403,13 +651,21 @@ export async function handleCloud(request, env, url) {
         sub: atualizado.usuario,
         role: atualizado.cargo === 'gerente' ? 'gerente' : 'tecnico',
         nome: atualizado.nome || atualizado.usuario,
+        unidadeId: convUnidadeId,
+        unidadeNome: convUnidadeNome,
+        isMatriz: convIsMatriz,
         precisaTrocar: false
       }, env);
 
       return Response.json({
         ok: true,
         token: novoToken,
-        usuario: sanitizeTecnicoPublic(atualizado)
+        usuario: {
+          ...sanitizeTecnicoPublic(atualizado),
+          unidadeId: convUnidadeId,
+          unidadeNome: convUnidadeNome,
+          isMatriz: convIsMatriz
+        }
       }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (err) {
       return Response.json({ ok: false, error: 'Erro ao ativar acesso: ' + (err && err.message ? err.message : 'tente novamente') }, { status: 500 });
@@ -453,20 +709,40 @@ export async function handleCloud(request, env, url) {
       return Response.json({ ok: false, error: 'Redefinição obrigatória de senha pendente.' }, { status: 403 });
     }
 
-    // GERENTE: acesso total irrestrito
+    // Bloqueia qualquer tentativa de path traversal ou acesso direto a pastas internas de outras unidades
+    if (relPath.includes('..') || relPath.startsWith('unidades') || relPath.startsWith('amplix_unidades_registry') || relPath.startsWith('convites_equipe')) {
+      return Response.json({ ok: false, error: 'Caminho restrito.' }, { status: 403 });
+    }
+
+    // Determina a unidade efetiva (ISOLAMENTO FÍSICO TOTAL NO SERVIDOR!)
+    const hdrUnidade = request.headers.get('X-Amplix-Unidade') || '';
+    const effectiveUnidadeId = (sess.isMatriz && sess.role === 'gerente' && hdrUnidade)
+      ? sanitizeUnidadeId(hdrUnidade)
+      : sanitizeUnidadeId(sess.unidadeId);
+
+    // GERENTE: acesso total irrestrito APENAS dentro da sua unidade (ou filial inspecionada pela Matriz)
     if (sess.role === 'gerente') {
+      const targetPath = scopedPath(effectiveUnidadeId, relPath);
       const body = (method === 'GET' || method === 'DELETE') ? undefined : await request.json().catch(() => null);
-      const r = await fbFetch(env, relPath, method, body);
+      const r = await fbFetch(env, targetPath, method, body);
+      // Ao ler a raiz da Matriz, omite nós internos (unidades/convites/registry) para manter sync leve e isolado
+      if (method === 'GET' && relPath === '' && isUnidadeMatriz(effectiveUnidadeId) && r.data && typeof r.data === 'object') {
+        const cleanRoot = { ...r.data };
+        delete cleanRoot.unidades;
+        delete cleanRoot.amplix_unidades_registry;
+        delete cleanRoot.convites_equipe;
+        return Response.json(cleanRoot, { status: r.status, headers: { 'Cache-Control': 'no-store' } });
+      }
       return Response.json(r.data, { status: r.status, headers: { 'Cache-Control': 'no-store' } });
     }
 
-    // TÉCNICO: acesso estritamente limitado ao seu papel!
+    // TÉCNICO: acesso estritamente limitado ao seu papel E à sua unidade!
     if (sess.role === 'tecnico') {
       const tecUser = String(sess.sub || '').toLowerCase();
 
-      // Leitura completa filtrada pelo papel do técnico
+      // Leitura completa filtrada pelo papel do técnico dentro da sua unidade
       if (method === 'GET' && relPath === '') {
-        const full = await fbFetch(env, '', 'GET');
+        const full = await fbFetch(env, scopedPath(effectiveUnidadeId, ''), 'GET');
         if (!full.ok || !full.data) return Response.json(full.data, { status: full.status });
         const d = full.data;
         const osTodas = Array.isArray(d.klimatek_os_db) ? d.klimatek_os_db : [];
@@ -518,17 +794,17 @@ export async function handleCloud(request, env, url) {
         return Response.json(r.data, { status: r.status });
       }
 
-      // Escritas permitidas ao técnico (com merge seguro para não sobrescrever O.S. de outros técnicos!)
+      // Escritas permitidas ao técnico dentro da SUA unidade (com merge seguro!)
       if (method === 'PUT' || method === 'PATCH') {
         const body = await request.json().catch(() => null);
         if (relPath === 'klimatek_os_db' && Array.isArray(body)) {
-          const atual = await fbFetch(env, 'klimatek_os_db', 'GET');
+          const osPath = scopedPath(effectiveUnidadeId, 'klimatek_os_db');
+          const atual = await fbFetch(env, osPath, 'GET');
           const listaAtual = Array.isArray(atual.data) ? atual.data : [];
           const mapaTec = new Map(body.filter(o => o && String(o.tecnicoId || '').toLowerCase() === tecUser).map(o => [o.id, o]));
           const mesclada = listaAtual.map(orig => {
             if (orig && String(orig.tecnicoId || '').toLowerCase() === tecUser && mapaTec.has(orig.id)) {
               const edit = mapaTec.get(orig.id);
-              // Preserva campos financeiros/gerenciais originais intactos
               return {
                 ...orig,
                 ...edit,
@@ -545,12 +821,13 @@ export async function handleCloud(request, env, url) {
             }
             return orig;
           });
-          const r = await fbFetch(env, 'klimatek_os_db', 'PUT', mesclada);
+          const r = await fbFetch(env, osPath, 'PUT', mesclada);
           return Response.json(r.data, { status: r.status });
         }
 
         if (relPath === 'klimatek_laudos_visita_db' && Array.isArray(body)) {
-          const atual = await fbFetch(env, 'klimatek_laudos_visita_db', 'GET');
+          const lvPath = scopedPath(effectiveUnidadeId, 'klimatek_laudos_visita_db');
+          const atual = await fbFetch(env, lvPath, 'GET');
           const listaAtual = Array.isArray(atual.data) ? atual.data : [];
           const mapa = new Map(listaAtual.filter(Boolean).map(item => [item.id, item]));
           body.forEach(item => {
@@ -564,12 +841,12 @@ export async function handleCloud(request, env, url) {
             }
           });
           const mesclada = Array.from(mapa.values()).sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
-          const r = await fbFetch(env, 'klimatek_laudos_visita_db', 'PUT', mesclada);
+          const r = await fbFetch(env, lvPath, 'PUT', mesclada);
           return Response.json(r.data, { status: r.status });
         }
 
         if (relPath === 'klimatek_laudos_db' || relPath.startsWith('laudos_publicos/') || relPath.startsWith('laudos_visita_publicos/') || relPath === 'klimatek_push_avisos_db' || relPath === 'klimatek_crm_db') {
-          const r = await fbFetch(env, relPath, method, body);
+          const r = await fbFetch(env, scopedPath(effectiveUnidadeId, relPath), method, body);
           return Response.json(r.data, { status: r.status });
         }
 

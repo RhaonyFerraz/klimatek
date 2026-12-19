@@ -963,6 +963,10 @@
         alert('🔒 O Arquivo OS é exclusivo da Gerência.');
         return;
       }
+      if (aba === 'filiais' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente' || tecnicoLogado.isMatriz === false)) {
+        alert('🔒 A Gestão de Filiais é exclusiva da Diretoria da Matriz AMPLIX.');
+        return;
+      }
       fecharMenuPortalMobile();
       const nomesAbas = {
         'os': 'Ordens de Serviço',
@@ -979,6 +983,7 @@
         'dashboard': 'Dashboard',
         'bot-gerencia': 'IA Gerencial 360°',
         'arquivo-os': 'Arquivo OS',
+        'filiais': 'Filiais AMPLIX',
         'equipe': 'Equipe & Nuvem'
       };
       const titMob = document.getElementById('portal-mobile-aba-atual');
@@ -1020,6 +1025,8 @@
         if (typeof inicializarBotGerencia === 'function') inicializarBotGerencia();
       } else if (aba === 'arquivo-os') {
         if (typeof renderizarArquivoOS === 'function') renderizarArquivoOS();
+      } else if (aba === 'filiais') {
+        if (typeof renderizarGestaoFiliais === 'function') renderizarGestaoFiliais();
       }
     }
 
@@ -1133,7 +1140,31 @@
       catch (e) { return { tentativas: 0, bloqueadoAte: 0 }; }
     }
 
+    let unidadeInspecionadaMatriz = null;
+
+    function obterUnidadeAtivaERP() {
+      if (unidadeInspecionadaMatriz && unidadeInspecionadaMatriz.id) return unidadeInspecionadaMatriz.id;
+      return (tecnicoLogado && tecnicoLogado.unidadeId) ? tecnicoLogado.unidadeId : 'matriz';
+    }
+
     function completarSessaoAutenticada(encontrado) {
+      unidadeInspecionadaMatriz = null;
+      const bannerInsp = document.getElementById('banner-inspecao-filial');
+      if (bannerInsp) bannerInsp.style.display = 'none';
+
+      const uidLogin = encontrado.unidadeId || 'matriz';
+      const isMatrizUser = (encontrado.isMatriz !== false) && uidLogin === 'matriz';
+      encontrado.unidadeId = uidLogin;
+      encontrado.unidadeNome = encontrado.unidadeNome || (isMatrizUser ? 'AMPLIX Matriz' : uidLogin);
+      encontrado.isMatriz = isMatrizUser;
+
+      // ISOLAMENTO TOTAL NO NAVEGADOR: se trocou de unidade (ex: Matriz ↔ Filial), limpa cache local antes de sincronizar!
+      const ultimaUnidadeLocal = localStorage.getItem('amplix_ultima_unidade_local') || 'matriz';
+      if (ultimaUnidadeLocal !== uidLogin && typeof limparCacheLocalUnidade === 'function') {
+        limparCacheLocalUnidade();
+      }
+      localStorage.setItem('amplix_ultima_unidade_local', uidLogin);
+
       tecnicoLogado = encontrado;
       const erro = document.getElementById('login-error');
       if (erro) erro.classList.remove('show');
@@ -1144,8 +1175,9 @@
 
       const isGerente = (encontrado.cargo === 'gerente');
       const badge = document.getElementById('tech-badge');
+      const sufixoUnidade = isMatrizUser ? 'Matriz' : encontrado.unidadeNome;
       if (isGerente) {
-        badge.textContent = `👑 ${encontrado.nome} • ${encontrado.titulo}`;
+        badge.textContent = `${isMatrizUser ? '👑' : '🏢'} ${encontrado.nome} • ${sufixoUnidade}`;
         badge.style.background = 'rgba(234, 179, 8, 0.15)';
         badge.style.borderColor = '#eab308';
         badge.style.color = '#a16207';
@@ -1168,6 +1200,8 @@
         if (btnArqOsG) btnArqOsG.style.display = 'inline-flex';
         const btnPCliGerG = document.getElementById('tab-btn-portal-cliente-gerente');
         if (btnPCliGerG) btnPCliGerG.style.display = 'inline-flex';
+        const btnFiliaisG = document.getElementById('tab-btn-filiais');
+        if (btnFiliaisG) btnFiliaisG.style.display = isMatrizUser ? 'inline-flex' : 'none';
         document.getElementById('tab-btn-equipe').style.display = 'inline-flex';
         const lblDir = document.getElementById('sidebar-lbl-diretoria');
         if (lblDir) lblDir.style.display = '';
@@ -1185,7 +1219,7 @@
         if (btnMobBkpG) btnMobBkpG.style.display = '';
         document.getElementById('box-filtro-tecnico-gerente').style.display = 'flex';
       } else {
-        badge.textContent = `👷 ${encontrado.nome} • ${encontrado.titulo}`;
+        badge.textContent = `🔧 ${encontrado.nome} • ${sufixoUnidade}`;
         badge.style.background = 'var(--cyan-dim)';
         badge.style.borderColor = 'var(--glass-border)';
         badge.style.color = 'var(--cyan)';
@@ -1209,6 +1243,8 @@
         if (btnArqOsT) btnArqOsT.style.display = 'none';
         const btnPCliGerT = document.getElementById('tab-btn-portal-cliente-gerente');
         if (btnPCliGerT) btnPCliGerT.style.display = 'none';
+        const btnFiliaisT = document.getElementById('tab-btn-filiais');
+        if (btnFiliaisT) btnFiliaisT.style.display = 'none';
         document.getElementById('tab-btn-equipe').style.display = 'none';
         const lblDir = document.getElementById('sidebar-lbl-diretoria');
         if (lblDir) lblDir.style.display = 'none';
@@ -1256,6 +1292,9 @@
       trocarAbaPortal('os');
       renderizarQuadroOS();
       if (typeof atualizarBadgeLaudosVisita === 'function') atualizarBadgeLaudosVisita();
+      if (typeof puxarTudoDaNuvem === 'function') {
+        setTimeout(() => puxarTudoDaNuvem(true), 120);
+      }
       setTimeout(() => abrirModal('modal-portal'), 100);
     }
 

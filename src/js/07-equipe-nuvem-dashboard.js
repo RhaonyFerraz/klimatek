@@ -571,7 +571,194 @@
       if (comJson) h['Content-Type'] = 'application/json';
       const tok = typeof obterTokenAuthERP === 'function' ? obterTokenAuthERP() : '';
       if (tok) h['Authorization'] = 'Bearer ' + tok;
+      if (typeof unidadeInspecionadaMatriz !== 'undefined' && unidadeInspecionadaMatriz && unidadeInspecionadaMatriz.id) {
+        h['X-Amplix-Unidade'] = unidadeInspecionadaMatriz.id;
+      }
       return h;
+    }
+
+    function limparCacheLocalUnidade() {
+      try {
+        const objKeys = new Set(['klimatek_laudos_db', 'klimatek_pagamentos_cfg']);
+        CLOUD_KEYS.forEach(k => localStorage.setItem(k, objKeys.has(k) ? '{}' : '[]'));
+        localStorage.setItem('klimatek_demo_escalacao_v1', 'true');
+      } catch (e) {}
+    }
+
+    /* ============================================================
+       GESTÃO DE FILIAIS & FRANQUIAS AMPLIX (EXCLUSIVO MATRIZ)
+    ============================================================ */
+    async function renderizarGestaoFiliais() {
+      const box = document.getElementById('lista-filiais-amplix');
+      if (!box) return;
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente' || tecnicoLogado.isMatriz === false) {
+        box.innerHTML = '<div style="grid-column:1/-1;padding:24px;text-align:center;color:#dc2626;font-weight:700;">🔒 Acesso exclusivo da Diretoria da Matriz AMPLIX.</div>';
+        return;
+      }
+      box.innerHTML = '<div style="grid-column:1/-1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px;text-align:center;color:#64748b;">⏳ Carregando filiais na nuvem...</div>';
+      try {
+        const res = await fetch('/api/cloud/unidades', { headers: obterHeadersNuvem(false) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao carregar filiais.');
+        const lista = Array.isArray(data.unidades) ? data.unidades : [];
+        if (!lista.length) {
+          box.innerHTML = `
+            <div style="grid-column:1/-1;background:#fff;border:1px dashed #cbd5e1;border-radius:16px;padding:34px 20px;text-align:center;color:#64748b;">
+              <div style="font-size:1.7rem;margin-bottom:6px;">🏢</div>
+              <strong style="color:#0f172a;display:block;margin-bottom:4px;">Nenhuma filial cadastrada ainda</strong>
+              <span style="font-size:0.82rem;">Preencha o formulário acima para criar a 1ª Filial AMPLIX com banco de dados 100% isolado!</span>
+            </div>`;
+          return;
+        }
+        box.innerHTML = lista.map(u => {
+          const ativa = u.ativa !== false;
+          const criadaBR = u.criadaEm ? new Date(u.criadaEm).toLocaleDateString('pt-BR') : '—';
+          return `
+            <div class="lv-card">
+              <div class="lv-card-top">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="lv-badge-id">🏢 ${escHtml(u.id)}</span>
+                  <span class="lv-badge-st ${ativa ? 'orcado' : 'aguardando'}" style="${ativa ? '' : 'background:#fee2e2;color:#b91c1c;'}">${ativa ? '🟢 Ativa' : '🔴 Suspensa'}</span>
+                </div>
+                <span style="font-size:0.74rem;color:#64748b;font-weight:700;">📅 ${criadaBR}</span>
+              </div>
+              <div>
+                <div style="font-size:1rem;font-weight:800;color:#0b1324;">${escHtml(u.nome)}</div>
+                <div style="font-size:0.78rem;color:#475569;">📍 ${escHtml(u.cidade)} • 👤 ${escHtml(u.responsavel)}${u.telefone ? ' • 📱 ' + escHtml(u.telefone) : ''}</div>
+              </div>
+              <div class="lv-card-meta">
+                <span class="lv-meta-chip">🔑 Login Gerente: <strong>${escHtml(u.usuarioGerente)}</strong></span>
+                <span class="lv-meta-chip">🔒 Banco Isolado: <strong>unidades/${escHtml(u.id)}</strong></span>
+              </div>
+              <div class="lv-card-actions">
+                <button type="button" class="lv-act-btn orc" onclick="entrarNaFilialModoMatriz('${escHtml(u.id)}', '${escHtml(u.nome).replace(/'/g, "\\'")}')">👁️ Entrar na Filial</button>
+                <button type="button" class="lv-act-btn wa" onclick="gerarLinkSenhaFilialAmplix('${escHtml(u.id)}', '${escHtml(u.usuarioGerente)}', '${escHtml(u.responsavel).replace(/'/g, "\\'")}', '${escHtml(u.telefone || '')}', '${escHtml(u.nome).replace(/'/g, "\\'")}')">🔗 Link de Senha</button>
+                <button type="button" class="lv-act-btn ${ativa ? 'del' : ''}" onclick="alternarStatusFilialAmplix('${escHtml(u.id)}', ${!ativa})">${ativa ? '⏸️ Suspender' : '▶️ Reativar'}</button>
+              </div>
+            </div>`;
+        }).join('');
+      } catch (err) {
+        box.innerHTML = `<div style="grid-column:1/-1;background:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:18px;color:#b91c1c;font-weight:700;">⚠️ ${escHtml(err.message)}</div>`;
+      }
+    }
+
+    function abrirModalLinkConviteFilial(link, nome, usuario, telefone, nomeFilial) {
+      const msg = [
+        `🏢 *BEM-VINDO À REDE AMPLIX — ${nomeFilial}*`,
+        ``,
+        `Olá *${nome}*! O sistema exclusivo e isolado da sua unidade *${nomeFilial}* já está no ar! 🚀`,
+        ``,
+        `🔑 *Seu Login de Gerente:* ${usuario}`,
+        `🔗 *Clique abaixo para criar sua senha pessoal (link único válido por 24h):*`,
+        link,
+        ``,
+        `Após criar sua senha, você já entra direto no seu ERP AMPLIX (100% isolado para a sua filial) e pode cadastrar seus técnicos, clientes, O.S., laudos e orçamentos!`
+      ].join('\n');
+      const fone = String(telefone || '').replace(/\D/g, '');
+      const foneFull = fone.length >= 10 && !fone.startsWith('55') ? '55' + fone : fone;
+      const inp = document.getElementById('conv-pronto-link-inp');
+      const raw = document.getElementById('conv-pronto-msg-raw');
+      const tit = document.getElementById('conv-pronto-titulo');
+      const sub = document.getElementById('conv-pronto-sub');
+      const btnWpp = document.getElementById('conv-pronto-btn-wpp');
+      if (inp) inp.value = link;
+      if (raw) raw.value = msg;
+      if (tit) tit.textContent = `Acesso Prontinho — ${nomeFilial}`;
+      if (sub) sub.textContent = `Envie este link pelo WhatsApp para ${nome} (login: ${usuario}) criar a própria senha e acessar o sistema isolado da filial.`;
+      if (btnWpp) btnWpp.href = foneFull ? `https://wa.me/${foneFull}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      abrirModal('modal-link-convite-pronto');
+    }
+
+    async function criarNovaFilialAmplix(e) {
+      if (e) e.preventDefault();
+      const nome = (document.getElementById('fil-nome')?.value || '').trim();
+      const cidade = (document.getElementById('fil-cidade')?.value || '').trim();
+      const responsavel = (document.getElementById('fil-resp')?.value || '').trim();
+      const usuarioGerente = (document.getElementById('fil-usuario')?.value || '').trim().toLowerCase();
+      const telefone = (document.getElementById('fil-tel')?.value || '').trim();
+      const btn = document.getElementById('btn-criar-filial-submit');
+      if (!nome || !cidade || !responsavel || !usuarioGerente) {
+        alert('Preencha Nome da Filial, Cidade/UF, Responsável e Login do Gerente.');
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Criando banco isolado...'; }
+      try {
+        const res = await fetch('/api/cloud/unidades', {
+          method: 'POST',
+          headers: obterHeadersNuvem(true),
+          body: JSON.stringify({ nome, cidade, responsavel, usuarioGerente, telefone })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao criar filial.');
+        document.getElementById('form-nova-filial-amplix')?.reset();
+        await renderizarGestaoFiliais();
+        if (data.linkConvite) {
+          abrirModalLinkConviteFilial(data.linkConvite, responsavel, usuarioGerente, telefone, nome);
+        } else {
+          alert(`✅ Filial ${nome} criada com banco 100% isolado!`);
+        }
+      } catch (err) {
+        alert('⚠️ ' + (err.message || 'Erro ao criar filial.'));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🏢 Criar Filial + Link de Senha'; }
+      }
+    }
+
+    async function gerarLinkSenhaFilialAmplix(uid, usuario, nome, telefone, nomeFilial) {
+      try {
+        const res = await fetch('/api/cloud/auth/gerar-convite', {
+          method: 'POST',
+          headers: obterHeadersNuvem(true),
+          body: JSON.stringify({ usuario, unidadeId: uid })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao gerar link.');
+        abrirModalLinkConviteFilial(data.link, nome, usuario, telefone, nomeFilial);
+      } catch (err) {
+        alert('⚠️ ' + (err.message || 'Erro ao gerar link de senha.'));
+      }
+    }
+
+    async function alternarStatusFilialAmplix(uid, ativar) {
+      const acao = ativar ? 'REATIVAR' : 'SUSPENDER';
+      if (!confirm(`Deseja realmente ${acao} o acesso da filial "${uid}"?`)) return;
+      try {
+        const res = await fetch('/api/cloud/unidades', {
+          method: 'PATCH',
+          headers: obterHeadersNuvem(true),
+          body: JSON.stringify({ id: uid, ativa: ativar })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao alterar status.');
+        await renderizarGestaoFiliais();
+      } catch (err) {
+        alert('⚠️ ' + (err.message || 'Erro ao alterar status da filial.'));
+      }
+    }
+
+    async function entrarNaFilialModoMatriz(uid, nome) {
+      if (!tecnicoLogado || tecnicoLogado.isMatriz === false) return;
+      unidadeInspecionadaMatriz = { id: uid, nome };
+      limparCacheLocalUnidade();
+      localStorage.setItem('amplix_ultima_unidade_local', uid);
+      const banner = document.getElementById('banner-inspecao-filial');
+      const bNome = document.getElementById('banner-inspecao-nome');
+      if (banner) banner.style.display = 'flex';
+      if (bNome) bNome.textContent = nome;
+      await puxarTudoDaNuvem(true);
+      trocarAbaPortal('os');
+      renderizarQuadroOS();
+      if (typeof atualizarBadgeLaudosVisita === 'function') atualizarBadgeLaudosVisita();
+    }
+
+    async function voltarParaMatrizModoInspecao() {
+      unidadeInspecionadaMatriz = null;
+      limparCacheLocalUnidade();
+      localStorage.setItem('amplix_ultima_unidade_local', 'matriz');
+      const banner = document.getElementById('banner-inspecao-filial');
+      if (banner) banner.style.display = 'none';
+      await puxarTudoDaNuvem(true);
+      trocarAbaPortal('filiais');
     }
 
     function normalizarUrlFirebase(rawUrl) {
