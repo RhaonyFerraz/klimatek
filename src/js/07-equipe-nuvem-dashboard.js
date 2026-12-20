@@ -588,6 +588,256 @@
     /* ============================================================
        GESTÃO DE FILIAIS & FRANQUIAS AMPLIX (EXCLUSIVO MATRIZ)
     ============================================================ */
+    let holdingResumoCache = null;
+    let holdingMetricaCrescimento = 'faturamento';
+    let holdingPeriodoMeses = 6;
+    let holdingMetricaComparativo = 'faturamento';
+
+    function trocarMetricaCrescimentoHolding(metrica, btn) {
+      holdingMetricaCrescimento = metrica;
+      document.querySelectorAll('#hold-growth-metric-pills .hold-pill').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderizarGraficoCrescimentoHolding();
+    }
+
+    function trocarPeriodoCrescimentoHolding(qtd, btn) {
+      holdingPeriodoMeses = qtd === 12 ? 12 : 6;
+      document.querySelectorAll('#hold-growth-period-pills .hold-pill').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderizarGestaoFiliais();
+    }
+
+    function trocarMetricaComparativoHolding(metrica, btn) {
+      holdingMetricaComparativo = metrica;
+      document.querySelectorAll('#hold-comp-metric-pills .hold-pill').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderizarGraficoComparativoFiliais();
+    }
+
+    function formatarMoedaCompactaHolding(v) {
+      const n = Number(v) || 0;
+      if (Math.abs(n) >= 1000000) return 'R$ ' + (n / 1000000).toFixed(1).replace('.', ',') + 'M';
+      if (Math.abs(n) >= 1000) return 'R$ ' + (n / 1000).toFixed(1).replace('.', ',') + 'k';
+      return 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+    }
+
+    function renderizarGraficoCrescimentoHolding() {
+      const box = document.getElementById('hold-chart-crescimento');
+      const badge = document.getElementById('hold-growth-badge');
+      const sub = document.getElementById('hold-growth-sub');
+      if (!box || !holdingResumoCache) return;
+
+      const serie = Array.isArray(holdingResumoCache.serieMensal) ? holdingResumoCache.serieMensal : [];
+      if (!serie.length) {
+        box.innerHTML = '<div style="padding:36px 12px;text-align:center;color:#94a3b8;font-size:0.8rem;">Sem dados históricos suficientes.</div>';
+        return;
+      }
+
+      const cfgMap = {
+        faturamento: { key: 'faturamento', cor: '#0284c7', grad1: 'rgba(2,132,199,0.26)', grad2: 'rgba(2,132,199,0.01)', isMoney: true, titulo: 'Faturamento mensal da rede' },
+        royalties: { key: 'royalties', cor: '#7c3aed', grad1: 'rgba(124,58,237,0.26)', grad2: 'rgba(124,58,237,0.01)', isMoney: true, titulo: 'Royalties consolidados da rede' },
+        osFinalizadas: { key: 'osFinalizadas', cor: '#16a34a', grad1: 'rgba(22,163,74,0.24)', grad2: 'rgba(22,163,74,0.01)', isMoney: false, titulo: 'O.S. finalizadas por mês na rede' }
+      };
+      const cfg = cfgMap[holdingMetricaCrescimento] || cfgMap.faturamento;
+      const vals = serie.map(s => Number(s[cfg.key]) || 0);
+      const atual = vals[vals.length - 1] || 0;
+      const anterior = vals.length >= 2 ? vals[vals.length - 2] : 0;
+      const deltaPct = anterior > 0 ? +(((atual - anterior) / anterior) * 100).toFixed(1) : (atual > 0 ? 100 : 0);
+
+      if (sub) sub.textContent = `${cfg.titulo} • Últimos ${serie.length} meses`;
+      if (badge) {
+        badge.className = 'hold-delta-badge ' + (deltaPct > 0 ? 'up' : (deltaPct < 0 ? 'down' : ''));
+        badge.textContent = deltaPct > 0 ? `▲ +${deltaPct}% vs mês ant.` : (deltaPct < 0 ? `▼ ${deltaPct}% vs mês ant.` : '• Estável vs mês ant.');
+      }
+
+      const W = 540;
+      const H = 228;
+      const padL = 56;
+      const padR = 20;
+      const padT = 26;
+      const padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxVal = Math.max(...vals, cfg.isMoney ? 100 : 4);
+      const niceMax = maxVal * 1.18;
+
+      const pts = serie.map((s, idx) => {
+        const x = serie.length === 1 ? padL + plotW / 2 : padL + (idx / (serie.length - 1)) * plotW;
+        const v = vals[idx];
+        const y = padT + plotH - (v / niceMax) * plotH;
+        return { x, y, v, label: s.label, mes: s.mes, isLast: idx === serie.length - 1 };
+      });
+
+      const gridLines = [0, 0.33, 0.66, 1].map(frac => {
+        const y = padT + plotH - frac * plotH;
+        const val = niceMax * frac;
+        const lbl = cfg.isMoney ? formatarMoedaCompactaHolding(val) : String(Math.round(val));
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="${frac === 0 ? '' : '3 3'}" />
+          <text x="${padL - 8}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748b" font-weight="600">${lbl}</text>`;
+      }).join('');
+
+      const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+      const barW = Math.min(26, Math.max(12, Math.floor((plotW / Math.max(serie.length, 1)) * 0.42)));
+      const barsSvg = pts.map(p => {
+        const h = Math.max(2, (padT + plotH) - p.y);
+        return `<rect x="${(p.x - barW / 2).toFixed(1)}" y="${p.y.toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="5" fill="${cfg.cor}" opacity="${p.isLast ? '0.24' : '0.10'}" />`;
+      }).join('');
+
+      const pointsSvg = pts.map(p => {
+        const valStr = cfg.isMoney
+          ? (p.v > 0 ? formatarMoedaCompactaHolding(p.v) : 'R$ 0')
+          : `${p.v}`;
+        const fullStr = cfg.isMoney
+          ? p.v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+          : `${p.v} O.S. finalizadas`;
+        return `
+          <g>
+            <title>${p.label}: ${fullStr}</title>
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.isLast ? '6' : '4.2'}" fill="#ffffff" stroke="${cfg.cor}" stroke-width="${p.isLast ? '3' : '2.2'}" />
+            <text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" font-size="${p.isLast ? '10.5' : '9.5'}" font-weight="800" fill="${p.isLast ? '#0b1324' : '#475569'}">${valStr}</text>
+            <text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" font-weight="${p.isLast ? '800' : '600'}" fill="${p.isLast ? '#0284c7' : '#64748b'}">${p.label}</text>
+          </g>`;
+      }).join('');
+
+      const gradId = 'holdGrad_' + cfg.key;
+      box.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cfg.titulo}">
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${cfg.cor}" stop-opacity="0.24" />
+              <stop offset="100%" stop-color="${cfg.cor}" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          ${barsSvg}
+          <path d="${areaPath}" fill="url(#${gradId})" />
+          <path d="${linePath}" fill="none" stroke="${cfg.cor}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          ${pointsSvg}
+        </svg>`;
+    }
+
+    function renderizarGraficoComparativoFiliais() {
+      const box = document.getElementById('hold-chart-comparativo');
+      const sub = document.getElementById('hold-comp-sub');
+      if (!box || !holdingResumoCache) return;
+
+      const unidades = Array.isArray(holdingResumoCache.unidades) ? holdingResumoCache.unidades : [];
+      if (!unidades.length) {
+        box.innerHTML = '<div style="padding:36px 12px;text-align:center;color:#94a3b8;font-size:0.8rem;">Cadastre filiais para comparar o desempenho lado a lado.</div>';
+        return;
+      }
+
+      const paleta = ['#0284c7', '#7c3aed', '#16a34a', '#ea580c', '#0891b2', '#db2777', '#4f46e5', '#0d9488'];
+      const extrair = (u) => {
+        const m = u.metricas || {};
+        if (holdingMetricaComparativo === 'royalties') return { val: Number(m.royaltyTotal) || 0, isMoney: true, subLbl: `${u.royaltyPercent ?? 5}% roy.` };
+        if (holdingMetricaComparativo === 'os') return { val: Number(m.osTotal) || 0, isMoney: false, subLbl: `${m.osFinalizadas || 0} OK / ${m.osAtivas || 0} atv.` };
+        if (holdingMetricaComparativo === 'clientes') return { val: Number(m.clientes) || 0, isMoney: false, subLbl: `${m.equipe || 0} eq. • ${m.contratosPMOC || 0} PMOC` };
+        return { val: Number(m.faturamentoMes) || 0, isMoney: true, subLbl: `${m.osFinalizadasMes || 0} O.S. mês` };
+      };
+
+      const itens = unidades.map((u, idx) => {
+        const ex = extrair(u);
+        return { u, ...ex, cor: paleta[idx % paleta.length] };
+      }).sort((a, b) => b.val - a.val);
+
+      const somaTotal = itens.reduce((s, x) => s + x.val, 0);
+      const maxVal = Math.max(...itens.map(x => x.val), 1);
+
+      const tituloMap = {
+        faturamento: 'Faturamento mensal por filial',
+        royalties: 'Royalties gerados por filial',
+        os: 'Volume total de O.S. por filial',
+        clientes: 'Base de clientes cadastrados por filial'
+      };
+      if (sub) sub.textContent = `${tituloMap[holdingMetricaComparativo] || ''} • ${itens.length} unidade(s)`;
+
+      box.innerHTML = `
+        <div class="hold-col-chart">
+          ${itens.map((item, i) => {
+            const pctAltura = item.val > 0 ? Math.max(8, Math.round((item.val / maxVal) * 100)) : 4;
+            const sharePct = somaTotal > 0 ? ((item.val / somaTotal) * 100).toFixed(0) : '0';
+            const valFmt = item.isMoney
+              ? formatarMoedaCompactaHolding(item.val)
+              : `${item.val}`;
+            const nomeCurto = String(item.u.nome || '').replace(/^AMPLIX\s+/i, '') || item.u.nome;
+            return `
+              <div class="hold-col-item" title="${escHtml(item.u.nome)} (${escHtml(item.u.cidade)}): ${item.isMoney ? item.val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : item.val}">
+                <div class="hold-col-val">${valFmt}</div>
+                <div class="hold-col-track">
+                  <div class="hold-col-fill" style="height:${pctAltura}%;background:linear-gradient(180deg,${item.cor},${item.cor}cc);"></div>
+                </div>
+                <div class="hold-col-name">#${i + 1} ${escHtml(nomeCurto)}</div>
+                <div class="hold-col-meta">${sharePct}% rede • ${item.subLbl}</div>
+              </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function renderizarTabelaComparativaFiliais() {
+      const card = document.getElementById('hold-ranking-card');
+      const wrap = document.getElementById('hold-ranking-table-wrap');
+      if (!card || !wrap || !holdingResumoCache) return;
+
+      const unidades = Array.isArray(holdingResumoCache.unidades) ? holdingResumoCache.unidades : [];
+      if (!unidades.length) {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+      const fmtR = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const fatRede = Number(holdingResumoCache.totais?.faturamentoMes) || 0;
+
+      const ordenadas = [...unidades].sort((a, b) => (Number(b.metricas?.faturamentoMes) || 0) - (Number(a.metricas?.faturamentoMes) || 0));
+
+      wrap.innerHTML = `
+        <table class="hold-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Filial</th>
+              <th>Cidade</th>
+              <th>O.S. Ativas</th>
+              <th>O.S. Final.</th>
+              <th>Clientes</th>
+              <th>PMOC</th>
+              <th>Faturamento Mês</th>
+              <th>Cresc. Mês</th>
+              <th>% Rede</th>
+              <th>Royalties</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ordenadas.map((u, idx) => {
+              const m = u.metricas || {};
+              const fat = Number(m.faturamentoMes) || 0;
+              const share = fatRede > 0 ? ((fat / fatRede) * 100).toFixed(1) : '0.0';
+              const delta = Number(m.variacaoMesPct) || 0;
+              const deltaCls = delta > 0 ? 'up' : (delta < 0 ? 'down' : '');
+              const deltaTxt = delta > 0 ? `▲ +${delta}%` : (delta < 0 ? `▼ ${delta}%` : '• 0%');
+              const rkCls = idx === 0 ? 'top1' : (idx === 1 ? 'top2' : (idx === 2 ? 'top3' : ''));
+              return `
+                <tr>
+                  <td><span class="hold-rank-pill ${rkCls}">${idx + 1}</span></td>
+                  <td><strong>${escHtml(u.nome)}</strong></td>
+                  <td style="color:#475569;">${escHtml(u.cidade)}</td>
+                  <td><strong style="color:#d97706;">${m.osAtivas || 0}</strong></td>
+                  <td><strong style="color:#15803d;">${m.osFinalizadas || 0}</strong></td>
+                  <td>${m.clientes || 0}</td>
+                  <td>${m.contratosPMOC || 0}</td>
+                  <td><strong style="color:#166534;">${fmtR(fat)}</strong></td>
+                  <td><span class="hold-delta-badge ${deltaCls}">${deltaTxt}</span></td>
+                  <td><strong>${share}%</strong></td>
+                  <td><strong style="color:#6d28d9;">${fmtR(m.royaltyTotal || 0)}</strong> <span style="font-size:0.7rem;color:#64748b;">(${u.royaltyPercent ?? 5}%)</span></td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+    }
+
     async function renderizarGestaoFiliais() {
       const box = document.getElementById('lista-filiais-amplix');
       if (!box) return;
@@ -599,11 +849,13 @@
       if (mesInp && !mesInp.value) mesInp.value = new Date().toISOString().slice(0, 7);
       const mesSel = mesInp?.value || new Date().toISOString().slice(0, 7);
 
-      box.innerHTML = '<div style="grid-column:1/-1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px;text-align:center;color:#64748b;">⏳ Consolidando indicadores e royalties da rede AMPLIX...</div>';
+      box.innerHTML = '<div style="grid-column:1/-1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px;text-align:center;color:#64748b;">⏳ Consolidando indicadores, gráficos e royalties da rede AMPLIX...</div>';
       try {
-        const res = await fetch(`/api/cloud/unidades/resumo?mes=${encodeURIComponent(mesSel)}`, { headers: obterHeadersNuvem(false) });
+        const res = await fetch(`/api/cloud/unidades/resumo?mes=${encodeURIComponent(mesSel)}&meses=${holdingPeriodoMeses}`, { headers: obterHeadersNuvem(false) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao carregar painel consolidado.');
+
+        holdingResumoCache = data;
 
         const fmtR = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         const tot = data.totais || {};
@@ -615,6 +867,10 @@
         setT('hold-kpi-fat', fmtR(tot.faturamentoMes || 0));
         setT('hold-kpi-mes-lbl', `Competência: ${mesSel.split('-').reverse().join('/')}`);
         setT('hold-kpi-royalties', fmtR(tot.royaltiesMes || 0));
+
+        renderizarGraficoCrescimentoHolding();
+        renderizarGraficoComparativoFiliais();
+        renderizarTabelaComparativaFiliais();
 
         const lista = Array.isArray(data.unidades) ? data.unidades : [];
         if (!lista.length) {

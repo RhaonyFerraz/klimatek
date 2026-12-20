@@ -434,7 +434,7 @@ export async function handleCloud(request, env, url) {
     }
   }
 
-  // 2D) Painel Consolidado da Rede (Visão Holding + Royalties em Tempo Real — EXCLUSIVO MATRIZ)
+  // 2D) Painel Consolidado da Rede (Visão Holding + Royalties + Série Histórica — EXCLUSIVO MATRIZ)
   if (path === '/api/cloud/unidades/resumo' && request.method === 'GET') {
     const sess = await verifyToken(request, env);
     if (!sess || sess.role !== 'gerente' || !sess.isMatriz) {
@@ -443,7 +443,21 @@ export async function handleCloud(request, env, url) {
     try {
       const mesParam = String(url.searchParams.get('mes') || '').trim();
       const mesRef = /^\d{4}-\d{2}$/.test(mesParam) ? mesParam : new Date().toISOString().slice(0, 7);
+      const mesesQtd = Math.min(12, Math.max(3, parseInt(url.searchParams.get('meses') || '6', 10) || 6));
       const unidades = await listarUnidadesRegistry(env);
+
+      // Gera lista ordenada dos últimos N meses terminando em mesRef (YYYY-MM)
+      const [refAno, refMesNum] = mesRef.split('-').map(Number);
+      const nomesMesCurto = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      const mesesLista = [];
+      for (let i = mesesQtd - 1; i >= 0; i--) {
+        const dt = new Date(Date.UTC(refAno, (refMesNum - 1) - i, 1));
+        const y = dt.getUTCFullYear();
+        const m = dt.getUTCMonth() + 1;
+        const ym = `${y}-${String(m).padStart(2, '0')}`;
+        mesesLista.push({ mes: ym, label: `${nomesMesCurto[m - 1]}/${String(y).slice(2)}` });
+      }
+      const mesAnteriorRef = mesesLista.length >= 2 ? mesesLista[mesesLista.length - 2].mes : '';
 
       const parseNum = (v) => {
         if (typeof v === 'number') return isFinite(v) ? v : 0;
@@ -451,14 +465,21 @@ export async function handleCloud(request, env, url) {
         const n = parseFloat(s);
         return isFinite(n) ? n : 0;
       };
-      const dataNoMes = (dStr) => {
+      const extrairMes = (dStr) => {
         const s = String(dStr || '').trim();
-        if (!s) return false;
-        if (s.startsWith(mesRef)) return true;
-        const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-        if (m) return `${m[3]}-${m[2]}` === mesRef;
-        return false;
+        if (!s) return '';
+        const iso = s.match(/^(\d{4})-(\d{2})/);
+        if (iso) return `${iso[1]}-${iso[2]}`;
+        const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (br) return `${br[3]}-${br[2]}`;
+        return '';
       };
+
+      const mesesSet = new Set(mesesLista.map(x => x.mes));
+      const serieMap = {};
+      mesesLista.forEach(x => {
+        serieMap[x.mes] = { mes: x.mes, label: x.label, faturamento: 0, royalties: 0, osFinalizadas: 0 };
+      });
 
       const detalhes = await Promise.all(unidades.map(async (u) => {
         const r = await fbFetch(env, `unidades/${u.id}`, 'GET');
@@ -472,40 +493,71 @@ export async function handleCloud(request, env, url) {
         const osFinalizadas = osArr.filter(o => o.status === 'finalizado' || o.status === 'concluido').length;
         const osAtivas = osArr.length - osFinalizadas;
 
-        let fatMesFin = 0;
+        const finPorMes = {};
+        const osFatPorMes = {};
+        const osFinQtdPorMes = {};
+
         finArr.forEach(f => {
           const tipo = String(f.tipo || '').toLowerCase();
           const ehReceita = tipo === 'receita' || tipo === 'entrada';
-          const refData = f.dataPagamento || f.data || f.vencimento || f.criadoEm || '';
-          if (ehReceita && dataNoMes(refData)) fatMesFin += parseNum(f.valor);
-        });
-
-        let fatMesOS = 0;
-        osArr.forEach(o => {
-          if (o.status === 'finalizado' || o.status === 'concluido') {
-            const refData = o.dataFinalizacao || o.dataAgendada || o.dataCriacao || '';
-            if (dataNoMes(refData)) fatMesOS += parseNum(o.valorFinal !== undefined ? o.valorFinal : o.valor);
+          if (!ehReceita) return;
+          const ym = extrairMes(f.dataPagamento || f.data || f.vencimento || f.criadoEm || '');
+          if (ym && mesesSet.has(ym)) {
+            finPorMes[ym] = (finPorMes[ym] || 0) + parseNum(f.valor);
           }
         });
 
-        const faturamentoMes = fatMesFin > 0 ? fatMesFin : fatMesOS;
+        osArr.forEach(o => {
+          if (o.status === 'finalizado' || o.status === 'concluido') {
+            const ym = extrairMes(o.dataFinalizacao || o.dataAgendada || o.dataCriacao || '');
+            if (ym && mesesSet.has(ym)) {
+              osFatPorMes[ym] = (osFatPorMes[ym] || 0) + parseNum(o.valorFinal !== undefined ? o.valorFinal : o.valor);
+              osFinQtdPorMes[ym] = (osFinQtdPorMes[ym] || 0) + 1;
+            }
+          }
+        });
+
         const royaltyPercent = u.royaltyPercent !== undefined ? Number(u.royaltyPercent) : 5;
         const taxaSistema = u.taxaSistema !== undefined ? Number(u.taxaSistema) : 0;
+
+        const historico = mesesLista.map(x => {
+          const fatFin = finPorMes[x.mes] || 0;
+          const fatOS = osFatPorMes[x.mes] || 0;
+          const fat = +(fatFin > 0 ? fatFin : fatOS).toFixed(2);
+          const royVar = +(fat * (royaltyPercent / 100)).toFixed(2);
+          const royTot = +(royVar + (u.ativa !== false ? taxaSistema : 0)).toFixed(2);
+          const osQtd = osFinQtdPorMes[x.mes] || 0;
+          serieMap[x.mes].faturamento = +(serieMap[x.mes].faturamento + fat).toFixed(2);
+          serieMap[x.mes].royalties = +(serieMap[x.mes].royalties + royTot).toFixed(2);
+          serieMap[x.mes].osFinalizadas += osQtd;
+          return { mes: x.mes, label: x.label, faturamento: fat, royalties: royTot, osFinalizadas: osQtd };
+        });
+
+        const atualH = historico[historico.length - 1] || { faturamento: 0, royalties: 0, osFinalizadas: 0 };
+        const antH = historico.length >= 2 ? historico[historico.length - 2] : { faturamento: 0 };
+        const faturamentoMes = atualH.faturamento;
         const royaltyVariavel = +(faturamentoMes * (royaltyPercent / 100)).toFixed(2);
-        const royaltyTotal = +(royaltyVariavel + taxaSistema).toFixed(2);
+        const royaltyTotal = +(royaltyVariavel + (u.ativa !== false ? taxaSistema : 0)).toFixed(2);
+        const variacaoMesPct = antH.faturamento > 0
+          ? +(((faturamentoMes - antH.faturamento) / antH.faturamento) * 100).toFixed(1)
+          : (faturamentoMes > 0 ? 100 : 0);
 
         return {
           ...u,
           royaltyPercent,
           taxaSistema,
+          historico,
           metricas: {
             osTotal: osArr.length,
             osAtivas,
             osFinalizadas,
+            osFinalizadasMes: atualH.osFinalizadas,
             clientes: crmArr.length,
             equipe: tecArr.length,
             contratosPMOC: pmocArr.length,
-            faturamentoMes: +faturamentoMes.toFixed(2),
+            faturamentoMes,
+            faturamentoMesAnterior: antH.faturamento || 0,
+            variacaoMesPct,
             royaltyVariavel,
             royaltyTotal
           }
@@ -524,7 +576,21 @@ export async function handleCloud(request, env, url) {
         return acc;
       }, { filiaisTotal: 0, filiaisAtivas: 0, osAtivas: 0, osFinalizadas: 0, clientes: 0, equipe: 0, faturamentoMes: 0, royaltiesMes: 0 });
 
-      return Response.json({ ok: true, mes: mesRef, totais, unidades: detalhes }, { headers: { 'Cache-Control': 'no-store' } });
+      const serieMensal = mesesLista.map(x => serieMap[x.mes]);
+      const fatAtualRede = serieMensal.length ? serieMensal[serieMensal.length - 1].faturamento : 0;
+      const fatAntRede = mesAnteriorRef && serieMap[mesAnteriorRef] ? serieMap[mesAnteriorRef].faturamento : 0;
+      totais.crescimentoMesPct = fatAntRede > 0
+        ? +(((fatAtualRede - fatAntRede) / fatAntRede) * 100).toFixed(1)
+        : (fatAtualRede > 0 ? 100 : 0);
+
+      return Response.json({
+        ok: true,
+        mes: mesRef,
+        mesesQtd,
+        totais,
+        serieMensal,
+        unidades: detalhes
+      }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (err) {
       return Response.json({ ok: false, error: 'Erro ao consolidar métricas da rede.' }, { status: 500 });
     }

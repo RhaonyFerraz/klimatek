@@ -461,6 +461,68 @@
             </div>
           </div>
 
+          <!-- GRÁFICOS EXECUTIVOS DA REDE (CRESCIMENTO MENSAL + COMPARATIVO LADO A LADO) -->
+          <div class="hold-charts-grid">
+            <!-- Gráfico 1: Evolução Mensal da Rede -->
+            <div class="hold-chart-card">
+              <div class="hold-chart-head">
+                <div>
+                  <div class="hold-chart-title">
+                    <span>📈 Crescimento da Rede</span>
+                    <span class="hold-delta-badge" id="hold-growth-badge">—</span>
+                  </div>
+                  <div class="hold-chart-sub" id="hold-growth-sub">Evolução consolidada dos últimos 6 meses</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <div class="hold-pill-group" id="hold-growth-metric-pills">
+                    <button type="button" class="hold-pill active" onclick="trocarMetricaCrescimentoHolding('faturamento', this)">Faturamento</button>
+                    <button type="button" class="hold-pill" onclick="trocarMetricaCrescimentoHolding('royalties', this)">Royalties</button>
+                    <button type="button" class="hold-pill" onclick="trocarMetricaCrescimentoHolding('osFinalizadas', this)">O.S.</button>
+                  </div>
+                  <div class="hold-pill-group" id="hold-growth-period-pills">
+                    <button type="button" class="hold-pill active" onclick="trocarPeriodoCrescimentoHolding(6, this)">6m</button>
+                    <button type="button" class="hold-pill" onclick="trocarPeriodoCrescimentoHolding(12, this)">12m</button>
+                  </div>
+                </div>
+              </div>
+              <div class="hold-svg-wrap" id="hold-chart-crescimento">
+                <div style="padding:36px 12px;text-align:center;color:#94a3b8;font-size:0.8rem;">Carregando evolução mensal...</div>
+              </div>
+            </div>
+
+            <!-- Gráfico 2: Comparativo Lado a Lado das Filiais -->
+            <div class="hold-chart-card">
+              <div class="hold-chart-head">
+                <div>
+                  <div class="hold-chart-title">
+                    <span>🏆 Comparativo Lado a Lado</span>
+                  </div>
+                  <div class="hold-chart-sub" id="hold-comp-sub">Desempenho de todas as filiais na competência</div>
+                </div>
+                <div class="hold-pill-group" id="hold-comp-metric-pills">
+                  <button type="button" class="hold-pill active" onclick="trocarMetricaComparativoHolding('faturamento', this)">Faturamento</button>
+                  <button type="button" class="hold-pill" onclick="trocarMetricaComparativoHolding('royalties', this)">Royalties</button>
+                  <button type="button" class="hold-pill" onclick="trocarMetricaComparativoHolding('os', this)">O.S.</button>
+                  <button type="button" class="hold-pill" onclick="trocarMetricaComparativoHolding('clientes', this)">Clientes</button>
+                </div>
+              </div>
+              <div id="hold-chart-comparativo">
+                <div style="padding:36px 12px;text-align:center;color:#94a3b8;font-size:0.8rem;">Carregando comparativo das filiais...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MATRIZ COMPARATIVA LADO A LADO (RANKING DE TODAS AS FILIAIS) -->
+          <div class="hold-table-card" id="hold-ranking-card" style="display:none;">
+            <div class="hold-chart-head">
+              <div>
+                <div class="hold-chart-title">📊 Ranking Comparativo das Filiais (Lado a Lado)</div>
+                <div class="hold-chart-sub">Compare faturamento, variação mensal, participação na rede, O.S., clientes e royalties de cada unidade.</div>
+              </div>
+            </div>
+            <div class="hold-table-wrap" id="hold-ranking-table-wrap"></div>
+          </div>
+
           <div class="lv-form-card" style="margin-bottom:16px;">
             <div class="lv-sec-title" style="margin-bottom:10px;">➕ Cadastrar Nova Filial (Cria Banco Isolado + Link de Senha 24h)</div>
             <form id="form-nova-filial-amplix" onsubmit="criarNovaFilialAmplix(event)">
