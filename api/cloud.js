@@ -436,6 +436,215 @@ export async function handleCloud(request, env, url) {
     }
   }
 
+  // 2C-ORC1) Publica orçamento público com cabeçalho fiscal/atendimento oficial da unidade (Matriz ou Filial)
+  if (path === '/api/cloud/orcamento-publico/publicar' && request.method === 'POST') {
+    const sess = await verifyToken(request, env);
+    if (!sess || (sess.role !== 'gerente' && sess.role !== 'tecnico')) {
+      return Response.json({ ok: false, error: 'Sessão inválida.' }, { status: 401 });
+    }
+    try {
+      const body = await request.json();
+      const orc = (body && body.orcamento && typeof body.orcamento === 'object') ? body.orcamento : body;
+      if (!orc || !orc.id) return Response.json({ ok: false, error: 'Orçamento sem ID.' }, { status: 400 });
+
+      const hdrUid = request.headers.get('X-Amplix-Unidade') || '';
+      const alvoUid = (sess.isMatriz && hdrUid) ? sanitizeUnidadeId(hdrUid) : sanitizeUnidadeId(sess.unidadeId);
+      let unidadePerfil = {
+        id: 'matriz',
+        isMatriz: true,
+        nome: 'AMPLIX MATRIZ',
+        razaoSocial: 'Rhaony Moura Ferraz',
+        cnpj: '26.265.129/0001-15',
+        endereco: 'Rua Antonio Luiz Pires, 1359 — Itobi/SP',
+        cidade: 'Itobi - SP',
+        responsavel: 'Rhaony Moura Ferraz',
+        whatsappAtendimento: '(11) 99869-5746',
+        emailAtendimento: 'contato@klimatek.com.br'
+      };
+      if (isUnidadeMatriz(alvoUid)) {
+        const rMat = await fbFetch(env, 'amplix_matriz_config', 'GET');
+        const m = (rMat.ok && rMat.data && typeof rMat.data === 'object') ? rMat.data : {};
+        unidadePerfil = {
+          ...unidadePerfil,
+          nome: m.nome || unidadePerfil.nome,
+          razaoSocial: m.razaoSocial || unidadePerfil.razaoSocial,
+          cnpj: m.cnpj || unidadePerfil.cnpj,
+          endereco: m.endereco || unidadePerfil.endereco,
+          cidade: m.cidade || unidadePerfil.cidade,
+          responsavel: m.responsavel || unidadePerfil.responsavel,
+          whatsappAtendimento: m.whatsappAtendimento || m.telefone || unidadePerfil.whatsappAtendimento,
+          emailAtendimento: m.emailAtendimento || unidadePerfil.emailAtendimento
+        };
+      } else {
+        const unidades = await listarUnidadesRegistry(env);
+        const u = unidades.find(x => x && x.id === alvoUid);
+        if (u) {
+          unidadePerfil = {
+            id: u.id,
+            isMatriz: false,
+            nome: u.nome || u.id,
+            razaoSocial: u.razaoSocial || u.nome || u.id,
+            cnpj: u.cnpj || '',
+            endereco: u.endereco || u.cidade || '',
+            cidade: u.cidade || '',
+            responsavel: u.responsavel || '',
+            whatsappAtendimento: u.whatsappAtendimento || u.telefone || '(11) 99869-5746',
+            emailAtendimento: u.emailAtendimento || ''
+          };
+        }
+      }
+
+      const chaveId = String(orc.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+      const payload = {
+        ...orc,
+        unidadeId: unidadePerfil.id,
+        unidadePerfil,
+        publicadoEm: new Date().toISOString()
+      };
+      await fbFetch(env, `orcamentos_publicos/${chaveId}`, 'PUT', payload);
+      return Response.json({ ok: true, id: orc.id, unidadePerfil }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch {
+      return Response.json({ ok: false, error: 'Erro ao publicar orçamento público.' }, { status: 500 });
+    }
+  }
+
+  // 2C-ORC2) Leitura pública de orçamento por ID (para cliente aprovar e baixar PDF no celular com dados da filial)
+  if (path === '/api/cloud/orcamento-publico' && request.method === 'GET') {
+    try {
+      const idParam = String(url.searchParams.get('id') || '').trim();
+      if (!idParam) return Response.json({ ok: false, error: 'Informe o ID do orçamento.' }, { status: 400 });
+      const chaveId = idParam.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fb = await fbFetch(env, `orcamentos_publicos/${chaveId}`, 'GET');
+      if (fb.ok && fb.data && fb.data.id) {
+        return Response.json({ ok: true, orcamento: fb.data }, { headers: { 'Cache-Control': 'no-store' } });
+      }
+      return Response.json({ ok: false, error: 'Orçamento não encontrado.' }, { status: 404 });
+    } catch {
+      return Response.json({ ok: false, error: 'Erro ao buscar orçamento.' }, { status: 500 });
+    }
+  }
+
+  // 2C-ORC3) Aprovação digital + assinatura do cliente gravando direto no banco da filial responsável + gerando O.S.
+  if (path === '/api/cloud/orcamento-publico/aprovar' && request.method === 'POST') {
+    try {
+      let body;
+      try { body = await request.json(); } catch { return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 }); }
+      const idParam = String(body.id || '').trim();
+      const assinaturaCliente = String(body.assinaturaCliente || '');
+      const preferenciaData = String(body.preferenciaData || '').trim() || new Date().toISOString().split('T')[0];
+      const preferenciaObs = String(body.preferenciaObs || '').trim().slice(0, 400);
+      if (!idParam || !assinaturaCliente) {
+        return Response.json({ ok: false, error: 'ID do orçamento e assinatura são obrigatórios.' }, { status: 400 });
+      }
+
+      const chaveId = idParam.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fbPub = await fbFetch(env, `orcamentos_publicos/${chaveId}`, 'GET');
+      if (!fbPub.ok || !fbPub.data || !fbPub.data.id) {
+        return Response.json({ ok: false, error: 'Orçamento público não encontrado.' }, { status: 404 });
+      }
+      const orcPub = fbPub.data;
+      const unidadeId = sanitizeUnidadeId(orcPub.unidadeId || orcPub.unidadePerfil?.id || 'matriz');
+      const uPerf = orcPub.unidadePerfil || {
+        id: unidadeId,
+        nome: 'AMPLIX Climatização',
+        whatsappAtendimento: '(11) 99869-5746'
+      };
+      const wppDigits = String(uPerf.whatsappAtendimento || '5511998695746').replace(/\D/g, '');
+      const whatsappDestino = wppDigits.length >= 10 && !wppDigits.startsWith('55') ? '55' + wppDigits : (wppDigits || '5511998695746');
+
+      if (orcPub.status === 'aprovado' && orcPub.osIdGerada) {
+        return Response.json({
+          ok: true,
+          jaAprovado: true,
+          osId: orcPub.osIdGerada,
+          unidadePerfil: uPerf,
+          whatsappDestino
+        }, { headers: { 'Cache-Control': 'no-store' } });
+      }
+
+      const agoraStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+      const ano = new Date().getFullYear();
+      const osId = `OS-${ano}-${Math.floor(Math.random() * 899) + 100}`;
+
+      // 1) Atualiza registro público do orçamento
+      const orcAtualizado = {
+        ...orcPub,
+        status: 'aprovado',
+        assinaturaCliente,
+        aprovadoDigitalEm: agoraStr,
+        preferenciaData,
+        preferenciaObs,
+        osIdGerada: osId
+      };
+      await fbFetch(env, `orcamentos_publicos/${chaveId}`, 'PUT', orcAtualizado);
+
+      // 2) Atualiza klimatek_orcamentos_db dentro do banco isolado da unidade (Matriz ou Filial)
+      const orcPath = scopedPath(unidadeId, 'klimatek_orcamentos_db');
+      const fbOrcs = await fbFetch(env, orcPath, 'GET');
+      const listaOrcs = (fbOrcs.ok && Array.isArray(fbOrcs.data)) ? fbOrcs.data.filter(Boolean) : [];
+      const idxOrc = listaOrcs.findIndex(o => o && o.id === orcPub.id);
+      if (idxOrc !== -1) {
+        listaOrcs[idxOrc] = {
+          ...listaOrcs[idxOrc],
+          status: 'aprovado',
+          assinaturaCliente,
+          aprovadoDigitalEm: agoraStr,
+          preferenciaData,
+          preferenciaObs,
+          osIdGerada: osId
+        };
+      } else {
+        listaOrcs.unshift(orcAtualizado);
+      }
+      await fbFetch(env, orcPath, 'PUT', listaOrcs);
+
+      // 3) Cria automaticamente a O.S. dentro do banco isolado da unidade (Matriz ou Filial)
+      const osPath = scopedPath(unidadeId, 'klimatek_os_db');
+      const fbOs = await fbFetch(env, osPath, 'GET');
+      const listaOs = (fbOs.ok && Array.isArray(fbOs.data)) ? fbOs.data.filter(Boolean) : [];
+      const itensTxt = (Array.isArray(orcPub.itens) ? orcPub.itens : []).map(i => `${i.qtd}x ${i.desc}`).join(', ');
+      listaOs.unshift({
+        id: osId,
+        cliente: orcPub.cliente || 'Cliente',
+        cpf: '—',
+        telefone: orcPub.telefone || '',
+        email: orcPub.email || '—',
+        endereco: orcPub.endereco || 'A confirmar',
+        marca: '',
+        modelo: orcPub.id,
+        btu: '',
+        tipoEq: '',
+        tipoServ: 'Serviço Aprovado (' + orcPub.id + ')',
+        desc: `[APROVADO DIGITALMENTE EM ${agoraStr}] ${itensTxt}${preferenciaObs ? ' • Obs Cliente: ' + preferenciaObs : ''}`,
+        obsOrcamento: String(orcPub.obs || '').trim(),
+        tecnicoId: '',
+        tecnicoNome: 'Aguardando seleção do Gerente',
+        tecnicoSelecionadoGerente: false,
+        pagamentoOk: false,
+        avisouKlimatek: false,
+        avisouKlimatekEm: '',
+        origemAprovacaoDigital: true,
+        valorTotalOrcamento: Number(orcPub.total || 0),
+        prioridade: 'alta',
+        dataAgendada: preferenciaData,
+        horaAgendada: '09:00',
+        status: 'aberto',
+        dataCriacao: agoraStr
+      });
+      await fbFetch(env, osPath, 'PUT', listaOs);
+
+      return Response.json({
+        ok: true,
+        osId,
+        unidadeId,
+        unidadePerfil: uPerf,
+        whatsappDestino
+      }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch {
+      return Response.json({ ok: false, error: 'Erro ao registrar aprovação digital.' }, { status: 500 });
+    }
+  }
+
   // 2C-PERFIL) Retorna o perfil fiscal e de atendimento da unidade ativa (para cabeçalho dos PDFs de Orçamentos e Laudos)
   if (path === '/api/cloud/unidade-perfil' && request.method === 'GET') {
     const sess = await verifyToken(request, env);

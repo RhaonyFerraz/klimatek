@@ -357,7 +357,7 @@ export function renderHtmlLaudoVisitaExecutivo(lv, originUrl) {
         <div class="sig-box">
           <div class="sig-line">
             <strong>${esc(lv.tecnico || 'Equipe AMPLIX')}</strong>
-            <span>Responsável Técnico — AMPLIX Climatização</span>
+            <span>Responsável Técnico — ${esc(lv.unidadePerfil?.nome || 'AMPLIX Climatização')}</span>
           </div>
         </div>
         <div class="sig-box">
@@ -377,7 +377,7 @@ export function renderHtmlLaudoVisitaExecutivo(lv, originUrl) {
       </div>
     </main>
     <footer class="inner-footer">
-      <span><strong>AMPLIX Climatização</strong></span>
+      <span><strong>${esc(lv.unidadePerfil?.nome || 'AMPLIX Climatização')}</strong></span>
       <span>Laudo Técnico de Visita nº ${esc(lv.id)} • <strong>Página ${totalPags} de ${totalPags}</strong></span>
     </footer>
   </section>

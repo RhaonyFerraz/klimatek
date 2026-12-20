@@ -8085,7 +8085,7 @@ ${barraAcaoTop}
     <div>
       <img src="${logoAbsUrl}" alt="AMPLIX" style="height:48px;width:auto;display:block;margin-bottom:4px;" />
       ${(() => {
-        const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'Itobi - SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
+        const uPdf = (o && o.unidadePerfil) || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'Itobi - SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' });
         const subLinha = [uPdf.nome, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : '', uPdf.endereco].filter(Boolean).join(' • ');
         return `<div style="font-size:10.5px;color:#64748b;letter-spacing:0.06em;text-transform:uppercase;font-weight:700;">${escHtml(subLinha || 'Especialistas em Climatização & HVAC')}</div>`;
       })()}
@@ -8157,7 +8157,7 @@ ${barraAcaoTop}
   <div class="ftr">
     <img src="${logoAbsUrl}" alt="AMPLIX" style="height:22px;width:auto;" />
     ${(() => {
-      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { emailAtendimento: 'contato@klimatek.com.br', whatsappAtendimento: '(11) 99869-5746', cidade: 'Itobi - SP', cnpj: '26.265.129/0001-15' };
+      const uPdf = (o && o.unidadePerfil) || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { emailAtendimento: 'contato@klimatek.com.br', whatsappAtendimento: '(11) 99869-5746', cidade: 'Itobi - SP', cnpj: '26.265.129/0001-15' });
       const rodape = [uPdf.emailAtendimento, uPdf.whatsappAtendimento, uPdf.cidade || uPdf.endereco, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : ''].filter(Boolean).join(' • ');
       return `<div>${escHtml(rodape)}</div>`;
     })()}
@@ -16658,9 +16658,6 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
     async function publicarOrcamentoNuvem(o) {
       if (!o || !o.id) return false;
-      const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
-      if (!cfg) return false;
-      const chaveId = String(o.id).replace(/[^a-zA-Z0-9_-]/g, '_');
       const payload = {
         id: o.id,
         cliente: o.cliente || '',
@@ -16681,12 +16678,14 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         assinaturaCliente: o.assinaturaCliente || '',
         aprovadoDigitalEm: o.aprovadoDigitalEm || '',
         preferenciaData: o.preferenciaData || '',
-        preferenciaObs: o.preferenciaObs || ''
+        preferenciaObs: o.preferenciaObs || '',
+        unidadePerfil: o.unidadePerfil || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : null)
       };
       try {
-        const res = await fetch(montarUrlEndpointNuvem(cfg, `orcamentos_publicos/${chaveId}`), {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+        const hdrs = typeof obterHeadersNuvem === 'function' ? obterHeadersNuvem(true) : { 'Content-Type': 'application/json' };
+        const res = await fetch('/api/cloud/orcamento-publico/publicar', {
+          method: 'POST',
+          headers: hdrs,
           body: JSON.stringify(payload)
         });
         return res.ok;
@@ -16697,24 +16696,11 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
     async function buscarOrcamentoNuvem(orcId) {
       if (!orcId) return null;
-      const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
-      if (!cfg) return null;
-      const chaveId = String(orcId).replace(/[^a-zA-Z0-9_-]/g, '_');
       try {
-        const res = await fetch(montarUrlEndpointNuvem(cfg, `orcamentos_publicos/${chaveId}`));
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.id) return data;
-        }
-      } catch (e) {}
-      try {
-        const resAll = await fetch(montarUrlEndpointNuvem(cfg, 'orcamentos'));
-        if (resAll.ok) {
-          const lista = await resAll.json();
-          if (Array.isArray(lista)) {
-            const achado = lista.find(item => item && item.id === orcId);
-            if (achado) return achado;
-          }
+        const res = await fetch(`/api/cloud/orcamento-publico?id=${encodeURIComponent(orcId)}`);
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok && data.orcamento && data.orcamento.id) {
+          return data.orcamento;
         }
       } catch (e) {}
       return null;
@@ -16820,12 +16806,15 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           </tr>
         `).join('');
 
+        const uOrc = orc.unidadePerfil || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', cnpj: '26.265.129/0001-15', endereco: 'Itobi - SP', whatsappAtendimento: '(11) 99869-5746' });
+        const empTxt = [uOrc.nome || 'AMPLIX', uOrc.cnpj ? 'CNPJ ' + uOrc.cnpj : ''].filter(Boolean).join(' • ');
+        const endTelTxt = [uOrc.endereco || uOrc.cidade, uOrc.whatsappAtendimento].filter(Boolean).join(' • ');
         det.innerHTML = `
           <div class="orc-cli-meta">
             <div><span>Cliente</span><strong>${escHtml(orc.cliente)}</strong></div>
             <div><span>Validade</span><strong>${escHtml(orc.validade || '15 dias')}</strong></div>
             <div><span>Pagamento</span><strong>${escHtml(orc.condicao || 'A combinar')}</strong></div>
-            <div><span>Empresa</span><strong>${escHtml((() => { const u = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', cnpj: '26.265.129/0001-15' }; return [u.nome, u.cnpj ? 'CNPJ ' + u.cnpj : ''].filter(Boolean).join(' • '); })())}</strong></div>
+            <div><span>Unidade Emissora</span><strong>${escHtml(empTxt)}</strong>${endTelTxt ? `<div style="font-size:0.72rem;color:#64748b;margin-top:2px;">${escHtml(endTelTxt)}</div>` : ''}</div>
           </div>
           <div style="overflow-x:auto;">
             <table class="orc-cli-table">
@@ -16909,71 +16898,56 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const prefObs  = (document.getElementById('orc-cli-pref-obs')?.value || '').trim();
       const agoraStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-      // Sincroniza primeiro da nuvem para não sobrescrever O.S. existentes no servidor
+      const btnConf = document.querySelector('#orc-cli-form-aprovacao button[onclick*="confirmarAprovacaoDigitalCliente"]');
+      const txtOrigBtn = btnConf ? btnConf.textContent : '';
+      if (btnConf) { btnConf.disabled = true; btnConf.textContent = '⏳ Registrando aprovação na nuvem...'; }
+
+      let osId = `OS-${new Date().getFullYear()}-${Math.floor(Math.random() * 899) + 100}`;
+      let uPerf = orcAprovacaoAtual.unidadePerfil || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', whatsappAtendimento: '(11) 99869-5746' });
+      let whatsappDestino = String(uPerf.whatsappAtendimento || '5511998695746').replace(/\D/g, '');
+      if (whatsappDestino.length >= 10 && !whatsappDestino.startsWith('55')) whatsappDestino = '55' + whatsappDestino;
+      if (!whatsappDestino) whatsappDestino = '5511998695746';
+
+      // 1. Grava aprovação + assinatura + O.S. direto no servidor na unidade correta (Matriz ou Filial)
       try {
-        if (typeof sincronizarDaNuvem === 'function') await sincronizarDaNuvem(false);
-      } catch (e) {}
-
-      // 1. Atualiza ou salva o orçamento como APROVADO no banco + Nuvem
-      const listaOrc = obterListaOrcamentos();
-      const idx = listaOrc.findIndex(o => o.id === orcAprovacaoAtual.id);
-      const orcAprovado = {
-        ...orcAprovacaoAtual,
-        status: 'aprovado',
-        assinaturaCliente: sigData,
-        aprovadoDigitalEm: agoraStr,
-        preferenciaData: prefData,
-        preferenciaObs: prefObs
-      };
-      if (idx !== -1) listaOrc[idx] = { ...listaOrc[idx], ...orcAprovado };
-      else listaOrc.unshift(orcAprovado);
-      salvarListaOrcamentos(listaOrc);
-      publicarOrcamentoNuvem(orcAprovado);
-
-      // 2. Cria automaticamente a O.S. no sistema + Nuvem!
-      const ano = new Date().getFullYear();
-      const osId = `OS-${ano}-${Math.floor(Math.random() * 899) + 100}`;
-      const itensTxt = (orcAprovacaoAtual.itens || []).map(i => `${i.qtd}x ${i.desc}`).join(', ');
-      const listaOS = obterListaOS();
-      listaOS.unshift({
-        id: osId,
-        cliente: orcAprovacaoAtual.cliente,
-        cpf: '—',
-        telefone: orcAprovacaoAtual.telefone || '',
-        email: orcAprovacaoAtual.email || '—',
-        endereco: orcAprovacaoAtual.endereco || 'A confirmar',
-        marca: '',
-        modelo: orcAprovacaoAtual.id,
-        btu: '',
-        tipoEq: '',
-        tipoServ: 'Serviço Aprovado (' + orcAprovacaoAtual.id + ')',
-        desc: `[APROVADO DIGITALMENTE EM ${agoraStr}] ${itensTxt}${prefObs ? ' • Obs Cliente: ' + prefObs : ''}`,
-        obsOrcamento: String(orcAprovacaoAtual.obs || '').trim(),
-        tecnicoId: '',
-        tecnicoNome: 'Aguardando seleção do Gerente',
-        tecnicoSelecionadoGerente: false,
-        pagamentoOk: false,
-        avisouKlimatek: false,
-        avisouKlimatekEm: '',
-        origemAprovacaoDigital: true,
-        valorTotalOrcamento: Number(orcAprovacaoAtual.total || 0),
-        prioridade: 'alta',
-        dataAgendada: prefData,
-        horaAgendada: '09:00',
-        status: 'aberto',
-        dataCriacao: agoraStr
-      });
-      salvarListaOS(listaOS);
-
-      if (typeof registrarAuditoria === 'function') {
-        registrarAuditoria('ORCAMENTO_APROVADO_DIGITAL', `${orcAprovacaoAtual.id} (${orcAprovacaoAtual.cliente}) — ${formatarMoedaBR(orcAprovacaoAtual.total)} → ${osId}`, orcAprovacaoAtual.cliente);
+        const res = await fetch('/api/cloud/orcamento-publico/aprovar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: orcAprovacaoAtual.id,
+            assinaturaCliente: sigData,
+            preferenciaData: prefData,
+            preferenciaObs: prefObs
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          if (data.osId) osId = data.osId;
+          if (data.unidadePerfil) uPerf = data.unidadePerfil;
+          if (data.whatsappDestino) whatsappDestino = data.whatsappDestino;
+        }
+      } catch (e) {
+        console.warn('Falha ao aprovar via servidor:', e);
+      } finally {
+        if (btnConf) { btnConf.disabled = false; btnConf.textContent = txtOrigBtn; }
       }
 
+      // 2. Atualiza cache local se o dispositivo estiver logado no ERP
+      try {
+        const listaOrc = obterListaOrcamentos();
+        const idx = listaOrc.findIndex(o => o.id === orcAprovacaoAtual.id);
+        if (idx !== -1) {
+          listaOrc[idx] = { ...listaOrc[idx], status: 'aprovado', assinaturaCliente: sigData, aprovadoDigitalEm: agoraStr, preferenciaData: prefData, preferenciaObs: prefObs, osIdGerada: osId };
+          localStorage.setItem('klimatek_orcamentos_db', JSON.stringify(listaOrc));
+        }
+      } catch (e) {}
+
+      const nomeUnidade = uPerf.nome || 'AMPLIX';
       const frm = document.getElementById('orc-cli-form-aprovacao');
       const cnf = document.getElementById('orc-cli-confirmado');
       if (frm) frm.style.display = 'none';
       if (cnf) {
-        const msgWa = encodeURIComponent(`Olá AMPLIX! Acabei de aprovar e assinar digitalmente o Orçamento *${orcAprovacaoAtual.id}* (${formatarMoedaBR(orcAprovacaoAtual.total)})! O.S.: ${osId} • Melhor data: ${formatarDataBR(prefData)}. ${prefObs}`);
+        const msgWa = encodeURIComponent(`Olá *${nomeUnidade}*! Acabei de aprovar e assinar digitalmente o Orçamento *${orcAprovacaoAtual.id}* (${formatarMoedaBR(orcAprovacaoAtual.total)})! O.S.: ${osId} • Melhor data: ${formatarDataBR(prefData)}. ${prefObs}`);
         const blocoPag = typeof renderizarBlocoPagamentoPixMP === 'function'
           ? renderizarBlocoPagamentoPixMP(orcAprovacaoAtual.id, Number(orcAprovacaoAtual.total || 0), orcAprovacaoAtual.cliente, osId)
           : '';
@@ -16981,11 +16955,11 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         cnf.innerHTML = `
           <div class="orc-cli-approved-box">
             <div style="font-family:var(--font-heading);font-size:1rem;font-weight:900;color:#15803d;">🎉 APROVAÇÃO CONFIRMADA COM SUCESSO!</div>
-            <p style="font-size:0.84rem;color:#334155;margin:8px 0;">Ordem de Serviço <strong>${osId}</strong> gerada automaticamente para a equipe AMPLIX!</p>
+            <p style="font-size:0.84rem;color:#334155;margin:8px 0;">Ordem de Serviço <strong>${osId}</strong> gerada automaticamente no painel da unidade <strong>${escHtml(nomeUnidade)}</strong>!</p>
             ${sigData ? `<img src="${sigData}" alt="Assinatura" style="max-height:70px;margin:8px auto;display:block;border-bottom:1px solid #cbd5e1;" />` : ''}
             ${blocoPag}
-            <a id="btn-avisar-klimatek-wa" href="https://wa.me/5511998695746?text=${msgWa}" target="_blank" rel="noopener" onclick="registrarAvisoClienteOS('${osId}')" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:12px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
-              💬 Avisar AMPLIX no WhatsApp Agora
+            <a id="btn-avisar-klimatek-wa" href="https://wa.me/${whatsappDestino}?text=${msgWa}" target="_blank" rel="noopener" onclick="registrarAvisoClienteOS('${osId}')" class="btn-emitir" style="display:inline-flex;justify-content:center;width:100%;margin-top:12px;background:linear-gradient(135deg,#25d366,#16a34a);text-decoration:none;">
+              💬 Avisar ${escHtml(nomeUnidade)} no WhatsApp Agora
             </a>
           </div>
         `;
