@@ -2336,48 +2336,33 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 50px;
-      padding: 0 22px;
+      height: 58px;
+      min-width: 136px;
+      padding: 10px 22px;
       border-radius: 12px;
-      background: #f8fafc;
+      background: #ffffff;
       border: 1px solid #e2e8f0;
-      color: #475569;
-      transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
       user-select: none;
     }
     .brand-logo-item:hover {
-      color: var(--brand-accent, #0284c7);
-      border-color: var(--brand-accent, #0284c7);
-      background: #ffffff;
+      border-color: #38bdf8;
       transform: translateY(-2px);
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
     }
-    .brand-wordmark {
-      font-family: var(--font-heading);
-      font-size: 0.98rem;
-      letter-spacing: 0.04em;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      white-space: nowrap;
+    .brand-logo-img {
+      display: block;
+      height: 28px;
+      max-width: 118px;
+      width: auto;
+      object-fit: contain;
+      filter: grayscale(18%) opacity(0.92);
+      transition: filter 0.2s ease, transform 0.2s ease;
     }
-    .brand-wordmark.fw-800 { font-weight: 800; }
-    .brand-wordmark.fw-900 { font-weight: 900; }
-    .brand-wordmark.ls-wide { letter-spacing: 0.11em; }
-    .brand-wordmark.italic { font-style: italic; font-family: var(--font-body); font-size: 1.12rem; }
-    .brand-wordmark small { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em; opacity: 0.85; }
-    .brand-dot-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 999px;
-      color: #ffffff;
-      font-size: 0.62rem;
-      font-weight: 900;
-      font-family: var(--font-body);
-      letter-spacing: 0;
+    .brand-logo-item:hover .brand-logo-img {
+      filter: grayscale(0%) opacity(1);
+      transform: scale(1.05);
     }
     @keyframes amplixBrandsScroll {
       0% { transform: translateX(0); }
