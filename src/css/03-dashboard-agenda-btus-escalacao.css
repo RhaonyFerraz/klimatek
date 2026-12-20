@@ -1660,20 +1660,32 @@
       color: #b91c1c;
     }
     .fil-cidades-add-row {
-      display: flex;
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr) auto;
       gap: 6px;
       align-items: center;
     }
+    @media (max-width: 560px) {
+      .fil-cidades-add-row {
+        grid-template-columns: 74px minmax(0, 1fr);
+      }
+      .fil-cidades-add-row .fil-cidades-add-btn {
+        grid-column: 1 / -1;
+      }
+    }
+    .fil-cidades-add-row select,
     .fil-cidades-add-row input {
-      flex: 1;
+      width: 100%;
       min-width: 0;
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 6px 8px;
       font-size: 0.76rem;
       color: #0f172a;
+      font-weight: 600;
     }
+    .fil-cidades-add-row select:focus,
     .fil-cidades-add-row input:focus {
       outline: none;
       border-color: #0284c7;

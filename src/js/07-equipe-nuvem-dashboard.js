@@ -940,7 +940,12 @@
                   }
                 </div>
                 <div class="fil-cidades-add-row">
-                  <input type="text" id="fil-add-cid-${escHtml(u.id)}" placeholder="Adicionar cidade(s)... Ex: Itobi - SP, Mococa - SP" onkeydown="if(event.key==='Enter'){event.preventDefault();adicionarCidadesFilialAmplix('${escHtml(u.id)}');}" />
+                  <select id="fil-add-uf-${escHtml(u.id)}" aria-label="Estado (UF)" onchange="atualizarSelectCidadesFilialIBGE('${escHtml(u.id)}', this.value)">
+                    ${ESTADOS_BR_AMPLIX.map(est => `<option value="${est.uf}" ${detectarUFFilialAmplix(u.cidade) === est.uf ? 'selected' : ''}>${est.uf}</option>`).join('')}
+                  </select>
+                  <select id="fil-add-cid-${escHtml(u.id)}" aria-label="Selecionar Cidade">
+                    <option value="">Carregando cidades...</option>
+                  </select>
                   <button type="button" class="fil-cidades-add-btn" onclick="adicionarCidadesFilialAmplix('${escHtml(u.id)}')">＋ Adicionar</button>
                 </div>
               </div>
@@ -974,6 +979,9 @@
               </div>
             </div>`;
         }).join('');
+        lista.forEach(u => {
+          atualizarSelectCidadesFilialIBGE(u.id, detectarUFFilialAmplix(u.cidade));
+        });
       } catch (err) {
         box.innerHTML = `<div style="grid-column:1/-1;background:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:18px;color:#b91c1c;font-weight:700;">⚠️ ${escHtml(err.message)}</div>`;
       }
@@ -1002,21 +1010,89 @@
       }
     }
 
+    const ESTADOS_BR_AMPLIX = [
+      { uf: 'AC', nome: 'Acre' }, { uf: 'AL', nome: 'Alagoas' }, { uf: 'AP', nome: 'Amapá' },
+      { uf: 'AM', nome: 'Amazonas' }, { uf: 'BA', nome: 'Bahia' }, { uf: 'CE', nome: 'Ceará' },
+      { uf: 'DF', nome: 'Distrito Federal' }, { uf: 'ES', nome: 'Espírito Santo' }, { uf: 'GO', nome: 'Goiás' },
+      { uf: 'MA', nome: 'Maranhão' }, { uf: 'MT', nome: 'Mato Grosso' }, { uf: 'MS', nome: 'Mato Grosso do Sul' },
+      { uf: 'MG', nome: 'Minas Gerais' }, { uf: 'PA', nome: 'Pará' }, { uf: 'PB', nome: 'Paraíba' },
+      { uf: 'PR', nome: 'Paraná' }, { uf: 'PE', nome: 'Pernambuco' }, { uf: 'PI', nome: 'Piauí' },
+      { uf: 'RJ', nome: 'Rio de Janeiro' }, { uf: 'RN', nome: 'Rio Grande do Norte' }, { uf: 'RS', nome: 'Rio Grande do Sul' },
+      { uf: 'RO', nome: 'Rondônia' }, { uf: 'RR', nome: 'Roraima' }, { uf: 'SC', nome: 'Santa Catarina' },
+      { uf: 'SP', nome: 'São Paulo' }, { uf: 'SE', nome: 'Sergipe' }, { uf: 'TO', nome: 'Tocantins' }
+    ];
+    const ibgeCidadesCacheAmplix = {};
+
+    function detectarUFFilialAmplix(cidadeStr) {
+      const s = String(cidadeStr || '').toUpperCase();
+      const m = s.match(/(?:[-/,\s]|^)(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\s*$/);
+      return m ? m[1] : 'SP';
+    }
+
+    async function carregarCidadesIBGEPorUF(uf) {
+      const sigla = String(uf || 'SP').toUpperCase();
+      if (Array.isArray(ibgeCidadesCacheAmplix[sigla]) && ibgeCidadesCacheAmplix[sigla].length) {
+        return ibgeCidadesCacheAmplix[sigla];
+      }
+      const cacheKey = 'amplix_ibge_cidades_v1_' + sigla;
+      try {
+        const salvo = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+        if (Array.isArray(salvo) && salvo.length) {
+          ibgeCidadesCacheAmplix[sigla] = salvo;
+          return salvo;
+        }
+      } catch (e) {}
+      const res = await fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${encodeURIComponent(sigla)}/municipios?orderBy=nome`);
+      if (!res.ok) throw new Error('Falha ao consultar lista de cidades IBGE.');
+      const dados = await res.json();
+      const nomes = (Array.isArray(dados) ? dados : [])
+        .map(m => String(m?.nome || '').trim())
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      ibgeCidadesCacheAmplix[sigla] = nomes;
+      try { localStorage.setItem(cacheKey, JSON.stringify(nomes)); } catch (e) {}
+      return nomes;
+    }
+
+    async function atualizarSelectCidadesFilialIBGE(uid, uf) {
+      const sel = document.getElementById('fil-add-cid-' + uid);
+      if (!sel) return;
+      const sigla = String(uf || 'SP').toUpperCase();
+      sel.disabled = true;
+      sel.innerHTML = `<option value="">⏳ Carregando cidades de ${sigla}...</option>`;
+      try {
+        const cidades = await carregarCidadesIBGEPorUF(sigla);
+        const unidades = Array.isArray(holdingResumoCache?.unidades) ? holdingResumoCache.unidades : [];
+        const alvo = unidades.find(u => u.id === uid);
+        const jaTem = new Set((Array.isArray(alvo?.cidadesCobertura) ? alvo.cidadesCobertura : []).map(c => String(c).trim().toLowerCase()));
+        sel.innerHTML = `<option value="">Selecione a cidade (${cidades.length} em ${sigla})...</option>` +
+          cidades.map(nome => {
+            const label = `${nome} - ${sigla}`;
+            const tem = jaTem.has(label.toLowerCase());
+            return `<option value="${escHtml(label)}" ${tem ? 'disabled' : ''}>${escHtml(nome)}${tem ? ' ✓ (já adicionada)' : ''}</option>`;
+          }).join('');
+      } catch (err) {
+        sel.innerHTML = `<option value="">⚠️ Erro ao carregar cidades (${sigla})</option>`;
+      } finally {
+        sel.disabled = false;
+      }
+    }
+
     async function adicionarCidadesFilialAmplix(uid) {
-      const inp = document.getElementById('fil-add-cid-' + uid);
-      const raw = (inp?.value || '').trim();
-      if (!raw) {
-        if (inp) inp.focus();
+      const selCid = document.getElementById('fil-add-cid-' + uid);
+      const selUf = document.getElementById('fil-add-uf-' + uid);
+      const escolhida = (selCid?.value || '').trim();
+      if (!escolhida) {
+        if (selCid) selCid.focus();
         return;
       }
-      const novas = raw.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
-      if (!novas.length) return;
+      const novas = [escolhida];
 
       const unidades = Array.isArray(holdingResumoCache?.unidades) ? holdingResumoCache.unidades : [];
       const alvo = unidades.find(u => u.id === uid);
       const atuais = Array.isArray(alvo?.cidadesCobertura) ? [...alvo.cidadesCobertura] : [];
 
-      // Alerta gentil se alguma cidade já estiver cadastrada em outra filial ativa
+      // Alerta gentil se a cidade já estiver cadastrada em outra unidade ativa
       const conflitos = [];
       novas.forEach(nc => {
         const nk = nc.toLowerCase();
@@ -1029,7 +1105,7 @@
         });
       });
       if (conflitos.length) {
-        const prosseguir = confirm(`⚠️ Atenção de Território:\n\nAs cidades abaixo já constam em outra filial ativa:\n• ${conflitos.join('\n• ')}\n\nDeseja adicionar mesmo assim?`);
+        const prosseguir = confirm(`⚠️ Atenção de Território:\n\nEsta cidade já consta em outra unidade ativa:\n• ${conflitos.join('\n• ')}\n\nDeseja adicionar mesmo assim?`);
         if (!prosseguir) return;
       }
 
@@ -1039,21 +1115,26 @@
         if (!seen.has(k)) { seen.add(k); atuais.push(nc); }
       });
 
+      const ufAtual = selUf?.value || detectarUFFilialAmplix(alvo?.cidade);
       try {
-        if (inp) inp.disabled = true;
+        if (selCid) selCid.disabled = true;
         const res = await fetch('/api/cloud/unidades', {
           method: 'PATCH',
           headers: obterHeadersNuvem(true),
           body: JSON.stringify({ id: uid, cidadesCobertura: atuais })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao salvar cidades.');
-        if (inp) inp.value = '';
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao salvar cidade.');
         await renderizarGestaoFiliais();
+        const novoUf = document.getElementById('fil-add-uf-' + uid);
+        if (novoUf && ufAtual) {
+          novoUf.value = ufAtual;
+          atualizarSelectCidadesFilialIBGE(uid, ufAtual);
+        }
       } catch (err) {
         alert('⚠️ ' + (err.message || 'Erro ao adicionar cidade.'));
       } finally {
-        if (inp) inp.disabled = false;
+        if (selCid) selCid.disabled = false;
       }
     }
 
