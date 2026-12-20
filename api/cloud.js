@@ -326,6 +326,57 @@ export async function handleCloud(request, env, url) {
     }
   }
 
+  // 2C-PERFIL) Retorna o perfil fiscal e de atendimento da unidade ativa (para cabeçalho dos PDFs de Orçamentos e Laudos)
+  if (path === '/api/cloud/unidade-perfil' && request.method === 'GET') {
+    const sess = await verifyToken(request, env);
+    if (!sess || (sess.role !== 'gerente' && sess.role !== 'tecnico')) {
+      return Response.json({ ok: false, error: 'Sessão inválida.' }, { status: 401 });
+    }
+    try {
+      const hdrUid = request.headers.get('X-Amplix-Unidade') || '';
+      const alvoUid = (sess.isMatriz && hdrUid) ? sanitizeUnidadeId(hdrUid) : sanitizeUnidadeId(sess.unidadeId);
+      if (isUnidadeMatriz(alvoUid)) {
+        const rMat = await fbFetch(env, 'amplix_matriz_config', 'GET');
+        const m = (rMat.ok && rMat.data && typeof rMat.data === 'object') ? rMat.data : {};
+        return Response.json({
+          ok: true,
+          perfil: {
+            id: 'matriz',
+            isMatriz: true,
+            nome: m.nome || 'AMPLIX MATRIZ',
+            razaoSocial: m.razaoSocial || 'Rhaony Moura Ferraz',
+            cnpj: m.cnpj || '26.265.129/0001-15',
+            endereco: m.endereco || 'Rua Antonio Luiz Pires, 1359 — Itobi/SP',
+            cidade: m.cidade || 'Itobi - SP',
+            responsavel: m.responsavel || 'Rhaony Moura Ferraz',
+            whatsappAtendimento: m.whatsappAtendimento || m.telefone || '(11) 99869-5746',
+            emailAtendimento: m.emailAtendimento || 'contato@klimatek.com.br'
+          }
+        }, { headers: { 'Cache-Control': 'no-store' } });
+      }
+      const unidades = await listarUnidadesRegistry(env);
+      const u = unidades.find(x => x && x.id === alvoUid);
+      if (!u) return Response.json({ ok: false, error: 'Unidade não encontrada.' }, { status: 404 });
+      return Response.json({
+        ok: true,
+        perfil: {
+          id: u.id,
+          isMatriz: false,
+          nome: u.nome || u.id,
+          razaoSocial: u.razaoSocial || u.nome || u.id,
+          cnpj: u.cnpj || '',
+          endereco: u.endereco || u.cidade || '',
+          cidade: u.cidade || '',
+          responsavel: u.responsavel || '',
+          whatsappAtendimento: u.whatsappAtendimento || u.telefone || '',
+          emailAtendimento: u.emailAtendimento || ''
+        }
+      }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch {
+      return Response.json({ ok: false, error: 'Erro ao carregar perfil da unidade.' }, { status: 500 });
+    }
+  }
+
   // 2C) Gestão de Filiais / Franquias AMPLIX (EXCLUSIVO GERENTE DA MATRIZ)
   if (path === '/api/cloud/unidades') {
     const sess = await verifyToken(request, env);
@@ -429,6 +480,9 @@ export async function handleCloud(request, env, url) {
         const novaUnidade = {
           id: uid,
           nome,
+          razaoSocial: String(body.razaoSocial || nome).trim(),
+          cnpj: String(body.cnpj || '').trim(),
+          endereco: String(body.endereco || cidade).trim(),
           cidade,
           cidadesCobertura: cidadesIniciais,
           responsavel,
@@ -493,6 +547,9 @@ export async function handleCloud(request, env, url) {
             id: 'matriz',
             isMatriz: true,
             nome: 'AMPLIX MATRIZ',
+            razaoSocial: 'Rhaony Moura Ferraz',
+            cnpj: '26.265.129/0001-15',
+            endereco: 'Rua Antonio Luiz Pires, 1359 — Itobi/SP',
             cidade: 'Itobi - SP',
             responsavel: 'Rhaony Moura Ferraz',
             telefone: '(11) 99869-5746',
@@ -507,6 +564,9 @@ export async function handleCloud(request, env, url) {
             ...atualMat
           };
           if (body.nome) matCfg.nome = String(body.nome).trim();
+          if (body.razaoSocial !== undefined) matCfg.razaoSocial = String(body.razaoSocial).trim();
+          if (body.cnpj !== undefined) matCfg.cnpj = String(body.cnpj).trim();
+          if (body.endereco !== undefined) matCfg.endereco = String(body.endereco).trim();
           if (body.cidade) matCfg.cidade = String(body.cidade).trim();
           if (body.responsavel) matCfg.responsavel = String(body.responsavel).trim();
           if (body.telefone !== undefined) matCfg.telefone = String(body.telefone).trim();
@@ -547,6 +607,9 @@ export async function handleCloud(request, env, url) {
           unidades[idx].reativadaPor = sess.nome || sess.sub;
         }
         if (body.nome) unidades[idx].nome = String(body.nome).trim();
+        if (body.razaoSocial !== undefined) unidades[idx].razaoSocial = String(body.razaoSocial).trim();
+        if (body.cnpj !== undefined) unidades[idx].cnpj = String(body.cnpj).trim();
+        if (body.endereco !== undefined) unidades[idx].endereco = String(body.endereco).trim();
         if (body.cidade) unidades[idx].cidade = String(body.cidade).trim();
         if (body.responsavel) unidades[idx].responsavel = String(body.responsavel).trim();
         if (body.telefone !== undefined) unidades[idx].telefone = String(body.telefone).trim();
@@ -701,6 +764,9 @@ export async function handleCloud(request, env, url) {
       const matrizUnit = {
         id: 'matriz',
         nome: 'AMPLIX MATRIZ',
+        razaoSocial: 'Rhaony Moura Ferraz',
+        cnpj: '26.265.129/0001-15',
+        endereco: 'Rua Antonio Luiz Pires, 1359 — Itobi/SP',
         cidade: 'Itobi - SP',
         responsavel: 'Rhaony Moura Ferraz',
         telefone: '(11) 99869-5746',

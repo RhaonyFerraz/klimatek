@@ -1128,7 +1128,7 @@
     </div>
     <div class="st-footer">
       <div>Laudo: <strong>${L.numLaudo}</strong> • O.S.: ${L.os}</div>
-      <div>WhatsApp: <strong>(11) 99869-5746</strong></div>
+      <div>WhatsApp: <strong>${escHtml((typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF().whatsappAtendimento : '') || '(11) 99869-5746')}</strong></div>
     </div>
   </div>
   <script>window.onload=function(){window.print();};<\/script>
@@ -1369,7 +1369,7 @@
         <li>Intervenção técnica realizada por terceiros não autorizados durante o período de vigência</li>
         <li>Descumprimento das rotinas periódicas de higienização previstas neste PMOC</li>
       </ul>
-      <p style="margin-top:8px;font-size:10px;color:#64748b;">Para acionar a garantia ou consultar o histórico completo PMOC, aponte a câmera para o QR Code ou ligue: <strong>(11) 99869-5746</strong></p>
+      <p style="margin-top:8px;font-size:10px;color:#64748b;">Para acionar a garantia ou consultar o histórico completo PMOC, aponte a câmera para o QR Code ou ligue: <strong>${escHtml((typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF().whatsappAtendimento : '') || '(11) 99869-5746')}</strong></p>
     </div>
   </div>
 
@@ -1404,14 +1404,20 @@
 
   <!-- Footer -->
   <div class="doc-footer">
+    ${(() => {
+      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', endereco: 'Itobi, SP', cnpj: '26.265.129/0001-15', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
+      const linhaInfo = [uPdf.nome, uPdf.endereco || uPdf.cidade, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : ''].filter(Boolean).join(' • ');
+      const linhaContato = [uPdf.whatsappAtendimento, uPdf.emailAtendimento].filter(Boolean).join(' • ');
+      return `
     <div>
       <div class="doc-footer-logo"><img src="${logoAbsUrl}" alt="AMPLIX" style="height:22px;width:auto;display:block;" /></div>
-      <div style="font-size:9.5px;color:#94a3b8;margin-top:2px">Especialistas em Climatização &amp; HVAC — Itobi, SP • CNPJ 26.265.129/0001-15</div>
+      <div style="font-size:9.5px;color:#94a3b8;margin-top:2px">${escHtml(linhaInfo)}</div>
     </div>
     <div class="doc-footer-contact">
-      (11) 99869-5746 • contato@klimatek.com.br<br>
+      ${escHtml(linhaContato)}<br>
       Documento com validação digital via QR Code • Ref.: ${L.numLaudo}
-    </div>
+    </div>`;
+    })()}
   </div>
 
 </div>

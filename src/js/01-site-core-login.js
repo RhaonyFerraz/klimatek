@@ -1240,6 +1240,7 @@
         limparCacheLocalUnidade();
       }
       localStorage.setItem('amplix_ultima_unidade_local', uidLogin);
+      if (typeof carregarPerfilUnidadeAtivaAmplix === 'function') carregarPerfilUnidadeAtivaAmplix();
 
       tecnicoLogado = encontrado;
       const erro = document.getElementById('login-error');
@@ -1588,8 +1589,57 @@
       }
     }
 
+    let perfilUnidadeAtivaAmplix = null;
+
+    function obterCabecalhoUnidadePDF() {
+      const padrao = {
+        id: 'matriz',
+        isMatriz: true,
+        nome: 'AMPLIX Climatização',
+        razaoSocial: 'Rhaony Moura Ferraz',
+        cnpj: '26.265.129/0001-15',
+        endereco: 'Rua Antonio Luiz Pires, 1359 — Itobi/SP',
+        cidade: 'Itobi - SP',
+        responsavel: 'Rhaony Moura Ferraz',
+        whatsappAtendimento: '(11) 99869-5746',
+        emailAtendimento: 'contato@klimatek.com.br'
+      };
+      let p = perfilUnidadeAtivaAmplix;
+      if (!p) {
+        try { p = JSON.parse(localStorage.getItem('amplix_unidade_perfil_ativo') || 'null'); } catch (e) {}
+      }
+      if (!p || typeof p !== 'object') return padrao;
+      const nome = (p.nome || padrao.nome).trim();
+      const razaoSocial = (p.razaoSocial || nome || padrao.razaoSocial).trim();
+      const cnpj = (p.cnpj || (p.isMatriz ? padrao.cnpj : '')).trim();
+      const endereco = (p.endereco || p.cidade || (p.isMatriz ? padrao.endereco : '')).trim();
+      const cidade = (p.cidade || (p.isMatriz ? padrao.cidade : '')).trim();
+      const responsavel = (p.responsavel || (p.isMatriz ? padrao.responsavel : '')).trim();
+      const whatsapp = (p.whatsappAtendimento || (p.isMatriz ? padrao.whatsappAtendimento : '')).trim() || padrao.whatsappAtendimento;
+      const email = (p.emailAtendimento || (p.isMatriz ? padrao.emailAtendimento : '')).trim() || padrao.emailAtendimento;
+      return { ...p, nome, razaoSocial, cnpj, endereco, cidade, responsavel, whatsappAtendimento: whatsapp, emailAtendimento: email };
+    }
+
+    async function carregarPerfilUnidadeAtivaAmplix() {
+      try {
+        if (typeof obterHeadersNuvem !== 'function') return null;
+        const headers = obterHeadersNuvem(false);
+        if (!headers.Authorization) return null;
+        const res = await fetch('/api/cloud/unidade-perfil', { headers });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok && data.perfil) {
+          perfilUnidadeAtivaAmplix = data.perfil;
+          try { localStorage.setItem('amplix_unidade_perfil_ativo', JSON.stringify(data.perfil)); } catch (e) {}
+          return data.perfil;
+        }
+      } catch (e) {}
+      return null;
+    }
+
     function fazerLogout() {
       tecnicoLogado = null;
+      perfilUnidadeAtivaAmplix = null;
+      try { localStorage.removeItem('amplix_unidade_perfil_ativo'); } catch (e) {}
       limparTokenAuthERP();
       if (typeof resetarEstadoBotTecnico === 'function') resetarEstadoBotTecnico();
       if (typeof resetarEstadoBotGerencia === 'function') resetarEstadoBotGerencia();

@@ -1240,6 +1240,7 @@
         limparCacheLocalUnidade();
       }
       localStorage.setItem('amplix_ultima_unidade_local', uidLogin);
+      if (typeof carregarPerfilUnidadeAtivaAmplix === 'function') carregarPerfilUnidadeAtivaAmplix();
 
       tecnicoLogado = encontrado;
       const erro = document.getElementById('login-error');
@@ -1588,8 +1589,57 @@
       }
     }
 
+    let perfilUnidadeAtivaAmplix = null;
+
+    function obterCabecalhoUnidadePDF() {
+      const padrao = {
+        id: 'matriz',
+        isMatriz: true,
+        nome: 'AMPLIX Climatização',
+        razaoSocial: 'Rhaony Moura Ferraz',
+        cnpj: '26.265.129/0001-15',
+        endereco: 'Rua Antonio Luiz Pires, 1359 — Itobi/SP',
+        cidade: 'Itobi - SP',
+        responsavel: 'Rhaony Moura Ferraz',
+        whatsappAtendimento: '(11) 99869-5746',
+        emailAtendimento: 'contato@klimatek.com.br'
+      };
+      let p = perfilUnidadeAtivaAmplix;
+      if (!p) {
+        try { p = JSON.parse(localStorage.getItem('amplix_unidade_perfil_ativo') || 'null'); } catch (e) {}
+      }
+      if (!p || typeof p !== 'object') return padrao;
+      const nome = (p.nome || padrao.nome).trim();
+      const razaoSocial = (p.razaoSocial || nome || padrao.razaoSocial).trim();
+      const cnpj = (p.cnpj || (p.isMatriz ? padrao.cnpj : '')).trim();
+      const endereco = (p.endereco || p.cidade || (p.isMatriz ? padrao.endereco : '')).trim();
+      const cidade = (p.cidade || (p.isMatriz ? padrao.cidade : '')).trim();
+      const responsavel = (p.responsavel || (p.isMatriz ? padrao.responsavel : '')).trim();
+      const whatsapp = (p.whatsappAtendimento || (p.isMatriz ? padrao.whatsappAtendimento : '')).trim() || padrao.whatsappAtendimento;
+      const email = (p.emailAtendimento || (p.isMatriz ? padrao.emailAtendimento : '')).trim() || padrao.emailAtendimento;
+      return { ...p, nome, razaoSocial, cnpj, endereco, cidade, responsavel, whatsappAtendimento: whatsapp, emailAtendimento: email };
+    }
+
+    async function carregarPerfilUnidadeAtivaAmplix() {
+      try {
+        if (typeof obterHeadersNuvem !== 'function') return null;
+        const headers = obterHeadersNuvem(false);
+        if (!headers.Authorization) return null;
+        const res = await fetch('/api/cloud/unidade-perfil', { headers });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok && data.perfil) {
+          perfilUnidadeAtivaAmplix = data.perfil;
+          try { localStorage.setItem('amplix_unidade_perfil_ativo', JSON.stringify(data.perfil)); } catch (e) {}
+          return data.perfil;
+        }
+      } catch (e) {}
+      return null;
+    }
+
     function fazerLogout() {
       tecnicoLogado = null;
+      perfilUnidadeAtivaAmplix = null;
+      try { localStorage.removeItem('amplix_unidade_perfil_ativo'); } catch (e) {}
       limparTokenAuthERP();
       if (typeof resetarEstadoBotTecnico === 'function') resetarEstadoBotTecnico();
       if (typeof resetarEstadoBotGerencia === 'function') resetarEstadoBotGerencia();
@@ -8015,7 +8065,11 @@ ${barraAcaoTop}
   <div class="hdr">
     <div>
       <img src="${logoAbsUrl}" alt="AMPLIX" style="height:48px;width:auto;display:block;margin-bottom:4px;" />
-      <div style="font-size:10.5px;color:#64748b;letter-spacing:0.1em;text-transform:uppercase;">Especialistas em Climatização & HVAC</div>
+      ${(() => {
+        const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'Itobi - SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
+        const subLinha = [uPdf.nome, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : '', uPdf.endereco].filter(Boolean).join(' • ');
+        return `<div style="font-size:10.5px;color:#64748b;letter-spacing:0.06em;text-transform:uppercase;font-weight:700;">${escHtml(subLinha || 'Especialistas em Climatização & HVAC')}</div>`;
+      })()}
     </div>
     <div class="hdr-meta">
       <div class="hdr-code">${o.id}</div>
@@ -8083,7 +8137,11 @@ ${barraAcaoTop}
 
   <div class="ftr">
     <img src="${logoAbsUrl}" alt="AMPLIX" style="height:22px;width:auto;" />
-    <div>contato@klimatek.com.br • (11) 99869-5746 • Itobi - SP • CNPJ 26.265.129/0001-15</div>
+    ${(() => {
+      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { emailAtendimento: 'contato@klimatek.com.br', whatsappAtendimento: '(11) 99869-5746', cidade: 'Itobi - SP', cnpj: '26.265.129/0001-15' };
+      const rodape = [uPdf.emailAtendimento, uPdf.whatsappAtendimento, uPdf.cidade || uPdf.endereco, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : ''].filter(Boolean).join(' • ');
+      return `<div>${escHtml(rodape)}</div>`;
+    })()}
   </div>
 </div>
 ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => window.print(), 450); };<\\/script>'}
@@ -8343,20 +8401,25 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
   </div>
 
   <div class="sig-wrap">
+    ${(() => {
+      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX CLIMATIZAÇÃO', cidade: 'Itobi - SP', responsavel: 'Rhaony', cnpj: '26.265.129/0001-15', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
+      const rodapeRec = [uPdf.emailAtendimento, uPdf.whatsappAtendimento, uPdf.nome, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : ''].filter(Boolean).join(' • ');
+      return `
     <div style="font-size:11px;color:#64748b;">
-      Itobi - SP, ${formatarDataBR(f.data)}<br>
+      ${escHtml(uPdf.cidade || 'Itobi - SP')}, ${formatarDataBR(f.data)}<br>
       Autenticação digital: <strong>${f.id}</strong>
     </div>
     <div class="sig-col">
-      <div class="sig-line">AMPLIX CLIMATIZAÇÃO</div>
-      <div class="sig-sub">Rhaony • Gerente Geral / Responsável Financeiro</div>
+      <div class="sig-line">${escHtml(uPdf.nome || 'AMPLIX CLIMATIZAÇÃO')}</div>
+      <div class="sig-sub">${escHtml(uPdf.responsavel || 'Responsável Financeiro')} • Gerência / Financeiro</div>
     </div>
   </div>
 
   <div class="ftr">
     <img src="${logoAbsUrl}" alt="AMPLIX" style="height:20px;width:auto;" />
-    <div>contato@klimatek.com.br • (11) 99869-5746 • AMPLIX Climatização • CNPJ 26.265.129/0001-15</div>
-  </div>
+    <div>${escHtml(rodapeRec)}</div>
+  </div>`;
+    })()}
 </div>
 <script>window.onload = function(){ setTimeout(() => window.print(), 400); };<\/script>
 </body>
@@ -8477,9 +8540,10 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         `).join('')
         : `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:14px;">Nenhuma O.S. registrada em ${escHtml(tituloMes)}.</td></tr>`;
 
+      const uPdfFech = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'Rua Antonio Luiz Pires, 1359 — Itobi/SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
       const msgContador = encodeURIComponent(
-        `📊 *FECHAMENTO MENSAL AMPLIX — ${tituloMes}*\n` +
-        `• Razão Social: Rhaony Moura Ferraz (CNPJ 26.265.129/0001-15)\n\n` +
+        `📊 *FECHAMENTO MENSAL ${uPdfFech.nome} — ${tituloMes}*\n` +
+        `• Razão Social: ${uPdfFech.razaoSocial}${uPdfFech.cnpj ? ' (CNPJ ' + uPdfFech.cnpj + ')' : ''}\n\n` +
         `💰 *Resumo Financeiro:*\n` +
         `- Receita Recebida: *${formatarMoedaBR(totalRecebido)}* (Pix: ${formatarMoedaBR(totPix)} | Cartão/MP: ${formatarMoedaBR(totMP)} | Outros: ${formatarMoedaBR(totOutros)})\n` +
         `- A Receber (Pendente): *${formatarMoedaBR(totalPendente)}*\n` +
@@ -8535,7 +8599,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     <div class="hdr">
       <div>
         <img src="${logoAbsUrl}" alt="AMPLIX" style="height:36px;width:auto;margin-bottom:4px;" />
-        <div class="hdr-sub"><strong>Rhaony Moura Ferraz</strong> • CNPJ: 26.265.129/0001-15 • Rua Antonio Luiz Pires, 1359 — Itobi/SP</div>
+        <div class="hdr-sub"><strong>${escHtml(uPdfFech.razaoSocial)}</strong>${uPdfFech.cnpj ? ' • CNPJ: ' + escHtml(uPdfFech.cnpj) : ''}${uPdfFech.endereco ? ' • ' + escHtml(uPdfFech.endereco) : ''}</div>
       </div>
       <div style="text-align:right;">
         <div class="hdr-title">FECHAMENTO MENSAL</div>
@@ -8592,8 +8656,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     </table>
 
     <div class="ftr">
-      <div>AMPLIX Climatização &amp; Sistemas HVAC • Documento Gerencial / Contábil</div>
-      <div>contato@klimatek.com.br • WhatsApp (11) 99869-5746</div>
+      <div>${escHtml(uPdfFech.nome)} • Documento Gerencial / Contábil</div>
+      <div>${escHtml([uPdfFech.emailAtendimento, uPdfFech.whatsappAtendimento ? 'WhatsApp ' + uPdfFech.whatsappAtendimento : ''].filter(Boolean).join(' • '))}</div>
     </div>
   </div>
 </body>
@@ -9791,16 +9855,21 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
                 </div>
               </div>
 
-              <!-- CANAIS DE ATENDIMENTO AO CLIENTE (WHATSAPP + E-MAIL DA UNIDADE) -->
+              <!-- DADOS FISCAIS & ATENDIMENTO (CABEÇALHO DOS PDFs DE ORÇAMENTOS E LAUDOS) -->
               <div class="fil-cidades-box" style="background:#f0fdf4;border-color:#bbf7d0;">
                 <div class="fil-cidades-head" style="color:#166534;">
-                  <span>📞 Atendimento ao Cliente (WhatsApp &amp; E-mail)</span>
-                  <span style="color:#15803d;font-weight:700;">${(u.whatsappAtendimento || u.emailAtendimento) ? '✅ Configurado' : '⚠️ Pendente'}</span>
+                  <span>🧾 Cabeçalho dos PDFs (CNPJ, Endereço &amp; Atendimento)</span>
+                  <span style="color:#15803d;font-weight:700;">${(u.cnpj && (u.whatsappAtendimento || u.emailAtendimento)) ? '✅ Completo' : '⚠️ Preencher'}</span>
                 </div>
                 <div class="fil-sac-grid">
-                  <input type="tel" id="fil-sac-wpp-${escHtml(u.id)}" value="${escHtml(u.whatsappAtendimento || '')}" placeholder="💬 WhatsApp: (19) 99999-9999" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarAtendimentoFilialAmplix('${escHtml(u.id)}');}" />
-                  <input type="email" id="fil-sac-email-${escHtml(u.id)}" value="${escHtml(u.emailAtendimento || '')}" placeholder="📧 E-mail: atendimento@filial.com.br" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarAtendimentoFilialAmplix('${escHtml(u.id)}');}" />
-                  <button type="button" id="fil-sac-btn-${escHtml(u.id)}" class="fil-sac-save-btn" onclick="salvarAtendimentoFilialAmplix('${escHtml(u.id)}')">💾 Salvar</button>
+                  <input type="text" id="fil-sac-razao-${escHtml(u.id)}" value="${escHtml(u.razaoSocial || u.nome || '')}" placeholder="🏢 Razão Social (para PDFs)" />
+                  <input type="text" id="fil-sac-cnpj-${escHtml(u.id)}" value="${escHtml(u.cnpj || '')}" placeholder="🧾 CNPJ: 00.000.000/0001-00" />
+                  <input type="text" class="fil-sac-full" id="fil-sac-end-${escHtml(u.id)}" value="${escHtml(u.endereco || '')}" placeholder="📍 Endereço completo da unidade (aparece nos Orçamentos e Laudos)" />
+                  <div class="fil-sac-footer-row">
+                    <input type="tel" id="fil-sac-wpp-${escHtml(u.id)}" value="${escHtml(u.whatsappAtendimento || '')}" placeholder="💬 WhatsApp: (19) 99999-9999" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarAtendimentoFilialAmplix('${escHtml(u.id)}');}" />
+                    <input type="email" id="fil-sac-email-${escHtml(u.id)}" value="${escHtml(u.emailAtendimento || '')}" placeholder="📧 E-mail: atendimento@filial.com.br" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarAtendimentoFilialAmplix('${escHtml(u.id)}');}" />
+                    <button type="button" id="fil-sac-btn-${escHtml(u.id)}" class="fil-sac-save-btn" onclick="salvarAtendimentoFilialAmplix('${escHtml(u.id)}')">💾 Salvar</button>
+                  </div>
                 </div>
               </div>
 
@@ -9829,9 +9898,15 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     }
 
     async function salvarAtendimentoFilialAmplix(uid) {
+      const razaoInp = document.getElementById('fil-sac-razao-' + uid);
+      const cnpjInp = document.getElementById('fil-sac-cnpj-' + uid);
+      const endInp = document.getElementById('fil-sac-end-' + uid);
       const wppInp = document.getElementById('fil-sac-wpp-' + uid);
       const emailInp = document.getElementById('fil-sac-email-' + uid);
       const btn = document.getElementById('fil-sac-btn-' + uid);
+      const razaoSocial = (razaoInp?.value || '').trim();
+      const cnpj = (cnpjInp?.value || '').trim();
+      const endereco = (endInp?.value || '').trim();
       const whatsappAtendimento = (wppInp?.value || '').trim();
       const emailAtendimento = (emailInp?.value || '').trim();
       if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
@@ -9839,14 +9914,15 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         const res = await fetch('/api/cloud/unidades', {
           method: 'PATCH',
           headers: obterHeadersNuvem(true),
-          body: JSON.stringify({ id: uid, whatsappAtendimento, emailAtendimento })
+          body: JSON.stringify({ id: uid, razaoSocial, cnpj, endereco, whatsappAtendimento, emailAtendimento })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao salvar canais de atendimento.');
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao salvar dados da unidade.');
+        if (typeof carregarPerfilUnidadeAtivaAmplix === 'function') carregarPerfilUnidadeAtivaAmplix();
         if (btn) btn.textContent = '✅ Salvo!';
         setTimeout(() => renderizarGestaoFiliais(), 450);
       } catch (err) {
-        alert('⚠️ ' + (err.message || 'Erro ao salvar atendimento.'));
+        alert('⚠️ ' + (err.message || 'Erro ao salvar dados da unidade.'));
         if (btn) { btn.disabled = false; btn.textContent = '💾 Salvar'; }
       }
     }
@@ -10056,6 +10132,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const telefone = (document.getElementById('fil-tel')?.value || '').trim();
       const whatsappAtendimento = (document.getElementById('fil-wpp-atend')?.value || '').trim() || telefone;
       const emailAtendimento = (document.getElementById('fil-email-atend')?.value || '').trim();
+      const cnpj = (document.getElementById('fil-cnpj')?.value || '').trim();
+      const endereco = (document.getElementById('fil-endereco')?.value || '').trim() || cidade;
       const royaltyPercent = Number(document.getElementById('fil-royalty')?.value ?? 5);
       const cidadesRaw = (document.getElementById('fil-cidades-cobertura')?.value || '').trim();
       const cidadesCobertura = cidadesRaw
@@ -10071,7 +10149,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         const res = await fetch('/api/cloud/unidades', {
           method: 'POST',
           headers: obterHeadersNuvem(true),
-          body: JSON.stringify({ nome, cidade, responsavel, usuarioGerente, telefone, whatsappAtendimento, emailAtendimento, royaltyPercent, cidadesCobertura })
+          body: JSON.stringify({ nome, razaoSocial: nome, cnpj, endereco, cidade, responsavel, usuarioGerente, telefone, whatsappAtendimento, emailAtendimento, royaltyPercent, cidadesCobertura })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao criar filial.');
@@ -10180,6 +10258,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const bNome = document.getElementById('banner-inspecao-nome');
       if (banner) banner.style.display = 'flex';
       if (bNome) bNome.textContent = nome;
+      if (typeof carregarPerfilUnidadeAtivaAmplix === 'function') await carregarPerfilUnidadeAtivaAmplix();
       await puxarTudoDaNuvem(true);
       trocarAbaPortal('os');
       renderizarQuadroOS();
@@ -10192,6 +10271,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       localStorage.setItem('amplix_ultima_unidade_local', 'matriz');
       const banner = document.getElementById('banner-inspecao-filial');
       if (banner) banner.style.display = 'none';
+      if (typeof carregarPerfilUnidadeAtivaAmplix === 'function') await carregarPerfilUnidadeAtivaAmplix();
       await puxarTudoDaNuvem(true);
       trocarAbaPortal('filiais');
     }
@@ -12504,7 +12584,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     </div>
     <div class="st-footer">
       <div>Laudo: <strong>${L.numLaudo}</strong> • O.S.: ${L.os}</div>
-      <div>WhatsApp: <strong>(11) 99869-5746</strong></div>
+      <div>WhatsApp: <strong>${escHtml((typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF().whatsappAtendimento : '') || '(11) 99869-5746')}</strong></div>
     </div>
   </div>
   <script>window.onload=function(){window.print();};<\/script>
@@ -12745,7 +12825,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         <li>Intervenção técnica realizada por terceiros não autorizados durante o período de vigência</li>
         <li>Descumprimento das rotinas periódicas de higienização previstas neste PMOC</li>
       </ul>
-      <p style="margin-top:8px;font-size:10px;color:#64748b;">Para acionar a garantia ou consultar o histórico completo PMOC, aponte a câmera para o QR Code ou ligue: <strong>(11) 99869-5746</strong></p>
+      <p style="margin-top:8px;font-size:10px;color:#64748b;">Para acionar a garantia ou consultar o histórico completo PMOC, aponte a câmera para o QR Code ou ligue: <strong>${escHtml((typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF().whatsappAtendimento : '') || '(11) 99869-5746')}</strong></p>
     </div>
   </div>
 
@@ -12780,14 +12860,20 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
   <!-- Footer -->
   <div class="doc-footer">
+    ${(() => {
+      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', endereco: 'Itobi, SP', cnpj: '26.265.129/0001-15', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
+      const linhaInfo = [uPdf.nome, uPdf.endereco || uPdf.cidade, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : ''].filter(Boolean).join(' • ');
+      const linhaContato = [uPdf.whatsappAtendimento, uPdf.emailAtendimento].filter(Boolean).join(' • ');
+      return `
     <div>
       <div class="doc-footer-logo"><img src="${logoAbsUrl}" alt="AMPLIX" style="height:22px;width:auto;display:block;" /></div>
-      <div style="font-size:9.5px;color:#94a3b8;margin-top:2px">Especialistas em Climatização &amp; HVAC — Itobi, SP • CNPJ 26.265.129/0001-15</div>
+      <div style="font-size:9.5px;color:#94a3b8;margin-top:2px">${escHtml(linhaInfo)}</div>
     </div>
     <div class="doc-footer-contact">
-      (11) 99869-5746 • contato@klimatek.com.br<br>
+      ${escHtml(linhaContato)}<br>
       Documento com validação digital via QR Code • Ref.: ${L.numLaudo}
-    </div>
+    </div>`;
+    })()}
   </div>
 
 </div>
@@ -16621,7 +16707,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
             <div><span>Cliente</span><strong>${escHtml(orc.cliente)}</strong></div>
             <div><span>Validade</span><strong>${escHtml(orc.validade || '15 dias')}</strong></div>
             <div><span>Pagamento</span><strong>${escHtml(orc.condicao || 'A combinar')}</strong></div>
-            <div><span>Empresa</span><strong>AMPLIX • CNPJ 26.265.129/0001-15</strong></div>
+            <div><span>Empresa</span><strong>${escHtml((() => { const u = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', cnpj: '26.265.129/0001-15' }; return [u.nome, u.cnpj ? 'CNPJ ' + u.cnpj : ''].filter(Boolean).join(' • '); })())}</strong></div>
           </div>
           <div style="overflow-x:auto;">
             <table class="orc-cli-table">

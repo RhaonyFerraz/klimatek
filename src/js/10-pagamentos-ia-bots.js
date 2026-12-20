@@ -175,7 +175,7 @@
             <div><span>Cliente</span><strong>${escHtml(orc.cliente)}</strong></div>
             <div><span>Validade</span><strong>${escHtml(orc.validade || '15 dias')}</strong></div>
             <div><span>Pagamento</span><strong>${escHtml(orc.condicao || 'A combinar')}</strong></div>
-            <div><span>Empresa</span><strong>AMPLIX • CNPJ 26.265.129/0001-15</strong></div>
+            <div><span>Empresa</span><strong>${escHtml((() => { const u = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', cnpj: '26.265.129/0001-15' }; return [u.nome, u.cnpj ? 'CNPJ ' + u.cnpj : ''].filter(Boolean).join(' • '); })())}</strong></div>
           </div>
           <div style="overflow-x:auto;">
             <table class="orc-cli-table">

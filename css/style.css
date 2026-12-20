@@ -6577,12 +6577,23 @@
     /* Atendimento ao Cliente (WhatsApp + E-mail por Unidade) */
     .fil-sac-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr auto;
+      grid-template-columns: 1fr 1fr;
       gap: 6px;
       align-items: center;
     }
+    .fil-sac-grid .fil-sac-full {
+      grid-column: 1 / -1;
+    }
+    .fil-sac-footer-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+      align-items: center;
+      grid-column: 1 / -1;
+    }
     @media (max-width: 640px) {
-      .fil-sac-grid {
+      .fil-sac-grid,
+      .fil-sac-footer-row {
         grid-template-columns: 1fr;
       }
     }

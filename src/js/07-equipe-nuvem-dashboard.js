@@ -950,16 +950,21 @@
                 </div>
               </div>
 
-              <!-- CANAIS DE ATENDIMENTO AO CLIENTE (WHATSAPP + E-MAIL DA UNIDADE) -->
+              <!-- DADOS FISCAIS & ATENDIMENTO (CABEÇALHO DOS PDFs DE ORÇAMENTOS E LAUDOS) -->
               <div class="fil-cidades-box" style="background:#f0fdf4;border-color:#bbf7d0;">
                 <div class="fil-cidades-head" style="color:#166534;">
-                  <span>📞 Atendimento ao Cliente (WhatsApp &amp; E-mail)</span>
-                  <span style="color:#15803d;font-weight:700;">${(u.whatsappAtendimento || u.emailAtendimento) ? '✅ Configurado' : '⚠️ Pendente'}</span>
+                  <span>🧾 Cabeçalho dos PDFs (CNPJ, Endereço &amp; Atendimento)</span>
+                  <span style="color:#15803d;font-weight:700;">${(u.cnpj && (u.whatsappAtendimento || u.emailAtendimento)) ? '✅ Completo' : '⚠️ Preencher'}</span>
                 </div>
                 <div class="fil-sac-grid">
-                  <input type="tel" id="fil-sac-wpp-${escHtml(u.id)}" value="${escHtml(u.whatsappAtendimento || '')}" placeholder="💬 WhatsApp: (19) 99999-9999" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarAtendimentoFilialAmplix('${escHtml(u.id)}');}" />
-                  <input type="email" id="fil-sac-email-${escHtml(u.id)}" value="${escHtml(u.emailAtendimento || '')}" placeholder="📧 E-mail: atendimento@filial.com.br" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarAtendimentoFilialAmplix('${escHtml(u.id)}');}" />
-                  <button type="button" id="fil-sac-btn-${escHtml(u.id)}" class="fil-sac-save-btn" onclick="salvarAtendimentoFilialAmplix('${escHtml(u.id)}')">💾 Salvar</button>
+                  <input type="text" id="fil-sac-razao-${escHtml(u.id)}" value="${escHtml(u.razaoSocial || u.nome || '')}" placeholder="🏢 Razão Social (para PDFs)" />
+                  <input type="text" id="fil-sac-cnpj-${escHtml(u.id)}" value="${escHtml(u.cnpj || '')}" placeholder="🧾 CNPJ: 00.000.000/0001-00" />
+                  <input type="text" class="fil-sac-full" id="fil-sac-end-${escHtml(u.id)}" value="${escHtml(u.endereco || '')}" placeholder="📍 Endereço completo da unidade (aparece nos Orçamentos e Laudos)" />
+                  <div class="fil-sac-footer-row">
+                    <input type="tel" id="fil-sac-wpp-${escHtml(u.id)}" value="${escHtml(u.whatsappAtendimento || '')}" placeholder="💬 WhatsApp: (19) 99999-9999" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarAtendimentoFilialAmplix('${escHtml(u.id)}');}" />
+                    <input type="email" id="fil-sac-email-${escHtml(u.id)}" value="${escHtml(u.emailAtendimento || '')}" placeholder="📧 E-mail: atendimento@filial.com.br" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarAtendimentoFilialAmplix('${escHtml(u.id)}');}" />
+                    <button type="button" id="fil-sac-btn-${escHtml(u.id)}" class="fil-sac-save-btn" onclick="salvarAtendimentoFilialAmplix('${escHtml(u.id)}')">💾 Salvar</button>
+                  </div>
                 </div>
               </div>
 
@@ -988,9 +993,15 @@
     }
 
     async function salvarAtendimentoFilialAmplix(uid) {
+      const razaoInp = document.getElementById('fil-sac-razao-' + uid);
+      const cnpjInp = document.getElementById('fil-sac-cnpj-' + uid);
+      const endInp = document.getElementById('fil-sac-end-' + uid);
       const wppInp = document.getElementById('fil-sac-wpp-' + uid);
       const emailInp = document.getElementById('fil-sac-email-' + uid);
       const btn = document.getElementById('fil-sac-btn-' + uid);
+      const razaoSocial = (razaoInp?.value || '').trim();
+      const cnpj = (cnpjInp?.value || '').trim();
+      const endereco = (endInp?.value || '').trim();
       const whatsappAtendimento = (wppInp?.value || '').trim();
       const emailAtendimento = (emailInp?.value || '').trim();
       if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
@@ -998,14 +1009,15 @@
         const res = await fetch('/api/cloud/unidades', {
           method: 'PATCH',
           headers: obterHeadersNuvem(true),
-          body: JSON.stringify({ id: uid, whatsappAtendimento, emailAtendimento })
+          body: JSON.stringify({ id: uid, razaoSocial, cnpj, endereco, whatsappAtendimento, emailAtendimento })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao salvar canais de atendimento.');
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao salvar dados da unidade.');
+        if (typeof carregarPerfilUnidadeAtivaAmplix === 'function') carregarPerfilUnidadeAtivaAmplix();
         if (btn) btn.textContent = '✅ Salvo!';
         setTimeout(() => renderizarGestaoFiliais(), 450);
       } catch (err) {
-        alert('⚠️ ' + (err.message || 'Erro ao salvar atendimento.'));
+        alert('⚠️ ' + (err.message || 'Erro ao salvar dados da unidade.'));
         if (btn) { btn.disabled = false; btn.textContent = '💾 Salvar'; }
       }
     }
@@ -1215,6 +1227,8 @@
       const telefone = (document.getElementById('fil-tel')?.value || '').trim();
       const whatsappAtendimento = (document.getElementById('fil-wpp-atend')?.value || '').trim() || telefone;
       const emailAtendimento = (document.getElementById('fil-email-atend')?.value || '').trim();
+      const cnpj = (document.getElementById('fil-cnpj')?.value || '').trim();
+      const endereco = (document.getElementById('fil-endereco')?.value || '').trim() || cidade;
       const royaltyPercent = Number(document.getElementById('fil-royalty')?.value ?? 5);
       const cidadesRaw = (document.getElementById('fil-cidades-cobertura')?.value || '').trim();
       const cidadesCobertura = cidadesRaw
@@ -1230,7 +1244,7 @@
         const res = await fetch('/api/cloud/unidades', {
           method: 'POST',
           headers: obterHeadersNuvem(true),
-          body: JSON.stringify({ nome, cidade, responsavel, usuarioGerente, telefone, whatsappAtendimento, emailAtendimento, royaltyPercent, cidadesCobertura })
+          body: JSON.stringify({ nome, razaoSocial: nome, cnpj, endereco, cidade, responsavel, usuarioGerente, telefone, whatsappAtendimento, emailAtendimento, royaltyPercent, cidadesCobertura })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao criar filial.');
@@ -1339,6 +1353,7 @@
       const bNome = document.getElementById('banner-inspecao-nome');
       if (banner) banner.style.display = 'flex';
       if (bNome) bNome.textContent = nome;
+      if (typeof carregarPerfilUnidadeAtivaAmplix === 'function') await carregarPerfilUnidadeAtivaAmplix();
       await puxarTudoDaNuvem(true);
       trocarAbaPortal('os');
       renderizarQuadroOS();
@@ -1351,6 +1366,7 @@
       localStorage.setItem('amplix_ultima_unidade_local', 'matriz');
       const banner = document.getElementById('banner-inspecao-filial');
       if (banner) banner.style.display = 'none';
+      if (typeof carregarPerfilUnidadeAtivaAmplix === 'function') await carregarPerfilUnidadeAtivaAmplix();
       await puxarTudoDaNuvem(true);
       trocarAbaPortal('filiais');
     }

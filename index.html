@@ -95,7 +95,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=144" />
+  <link rel="stylesheet" href="css/style.css?v=145" />
 </head>
 
 <body>
@@ -2464,6 +2464,14 @@
                   <input type="email" id="fil-email-atend" class="lv-input" placeholder="atendimento@filial.com.br" />
                 </div>
                 <div class="lv-field">
+                  <label for="fil-cnpj">🧾 CNPJ da Filial (p/ PDFs)</label>
+                  <input type="text" id="fil-cnpj" class="lv-input" placeholder="00.000.000/0001-00" />
+                </div>
+                <div class="lv-field">
+                  <label for="fil-endereco">📍 Endereço da Filial (p/ PDFs)</label>
+                  <input type="text" id="fil-endereco" class="lv-input" placeholder="Rua Exemplo, 123 — Centro" />
+                </div>
+                <div class="lv-field" style="grid-column:span 2;">
                   <label for="fil-cidades-cobertura">🗺️ Cidades que esta Filial Cobre (vírgula)</label>
                   <input type="text" id="fil-cidades-cobertura" class="lv-input" placeholder="Ex: São José do Rio Pardo - SP, Itobi - SP" />
                 </div>
@@ -6442,7 +6450,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=144"></script>
+  <script src="js/app.js?v=145"></script>
 </body>
 
 </html>
