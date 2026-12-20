@@ -191,6 +191,15 @@
       align-items: center;
       gap: 15px;
       flex-wrap: nowrap;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .nav-links li {
+      display: flex;
+      align-items: center;
+      margin: 0;
+      padding: 0;
     }
     .nav-links a {
       font-size: 0.82rem;
@@ -202,6 +211,14 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      height: 28px;
+      line-height: 1;
+    }
+    .nav-links a svg {
+      display: block;
+      flex-shrink: 0;
+      width: 15px;
+      height: 15px;
     }
     .nav-sep {
       width: 1px;
