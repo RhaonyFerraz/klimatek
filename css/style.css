@@ -2286,6 +2286,107 @@
       color: #0284c7;
     }
 
+    /* ================= FAIXA ANIMADA MULTIMARCAS ================= */
+    .brands-marquee-section {
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 26px 0 30px;
+      overflow: hidden;
+    }
+    .brands-marquee-label {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 18px;
+    }
+    .brands-marquee-label span {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #0284c7;
+    }
+    .brands-marquee-label strong {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #334155;
+    }
+    .brands-marquee-viewport {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
+    }
+    .brands-marquee-track {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      width: max-content;
+      animation: amplixBrandsScroll 38s linear infinite;
+    }
+    .brands-marquee-viewport:hover .brands-marquee-track {
+      animation-play-state: paused;
+    }
+    .brand-logo-item {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 50px;
+      padding: 0 22px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+      transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      user-select: none;
+    }
+    .brand-logo-item:hover {
+      color: var(--brand-accent, #0284c7);
+      border-color: var(--brand-accent, #0284c7);
+      background: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+    .brand-wordmark {
+      font-family: var(--font-heading);
+      font-size: 0.98rem;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+    .brand-wordmark.fw-800 { font-weight: 800; }
+    .brand-wordmark.fw-900 { font-weight: 900; }
+    .brand-wordmark.ls-wide { letter-spacing: 0.11em; }
+    .brand-wordmark.italic { font-style: italic; font-family: var(--font-body); font-size: 1.12rem; }
+    .brand-wordmark small { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em; opacity: 0.85; }
+    .brand-dot-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      color: #ffffff;
+      font-size: 0.62rem;
+      font-weight: 900;
+      font-family: var(--font-body);
+      letter-spacing: 0;
+    }
+    @keyframes amplixBrandsScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .brands-marquee-track { animation: none; flex-wrap: wrap; justify-content: center; width: 100%; }
+    }
+
     /* ===================== PORTAL TÉCNICO — MODAIS ===================== */
     .modal-overlay {
       display: none;
