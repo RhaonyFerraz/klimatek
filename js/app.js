@@ -1612,7 +1612,7 @@
           listEl.innerHTML = data.cidades.map(item => {
             const msg = `Olá! Gostaria de um orçamento AMPLIX em ${item.cidade}.`;
             const href = `https://wa.me/${encodeURIComponent(item.whatsapp || '5511998695746')}?text=${encodeURIComponent(msg)}`;
-            return `<a class="footer-cidade-pill" href="${href}" target="_blank" rel="noopener" title="Atendimento ${esc(item.unidade)}">📍 ${esc(item.cidade)}</a>`;
+            return `<a class="footer-cidade-pill" href="${href}" target="_blank" rel="noopener" title="Atendimento ${esc(item.unidade)}">${esc(item.cidade)}</a>`;
           }).join('');
         } catch (e) {}
       };
