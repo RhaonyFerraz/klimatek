@@ -9737,6 +9737,28 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
                 </div>
               </div>
 
+              <!-- TERRITÓRIO / CIDADES COBERTAS PELA FILIAL -->
+              <div class="fil-cidades-box">
+                <div class="fil-cidades-head">
+                  <span>🗺️ Cidades Cobertas por esta Filial</span>
+                  <span style="color:#0284c7;">${(Array.isArray(u.cidadesCobertura) ? u.cidadesCobertura : []).length} cidade(s)</span>
+                </div>
+                <div class="fil-cidades-chips">
+                  ${(Array.isArray(u.cidadesCobertura) && u.cidadesCobertura.length)
+                    ? u.cidadesCobertura.map((cid, cIdx) => `
+                        <span class="fil-cidade-chip">
+                          📍 ${escHtml(cid)}
+                          <button type="button" class="fil-cidade-rm" title="Remover cidade" onclick="removerCidadeFilialAmplix('${escHtml(u.id)}', ${cIdx})">×</button>
+                        </span>`).join('')
+                    : `<span style="font-size:0.74rem;color:#64748b;">Nenhuma cidade adicionada ainda. Adicione abaixo as cidades atendidas por esta filial.</span>`
+                  }
+                </div>
+                <div class="fil-cidades-add-row">
+                  <input type="text" id="fil-add-cid-${escHtml(u.id)}" placeholder="Adicionar cidade(s)... Ex: Itobi - SP, Mococa - SP" onkeydown="if(event.key==='Enter'){event.preventDefault();adicionarCidadesFilialAmplix('${escHtml(u.id)}');}" />
+                  <button type="button" class="fil-cidades-add-btn" onclick="adicionarCidadesFilialAmplix('${escHtml(u.id)}')">＋ Adicionar</button>
+                </div>
+              </div>
+
               <div class="lv-card-meta">
                 <span class="lv-meta-chip">🔑 Login Gerente: <strong>${escHtml(u.usuarioGerente)}</strong></span>
                 <span class="lv-meta-chip">📋 PMOC: <strong>${m.contratosPMOC || 0}</strong></span>
@@ -9751,6 +9773,81 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         }).join('');
       } catch (err) {
         box.innerHTML = `<div style="grid-column:1/-1;background:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:18px;color:#b91c1c;font-weight:700;">⚠️ ${escHtml(err.message)}</div>`;
+      }
+    }
+
+    async function adicionarCidadesFilialAmplix(uid) {
+      const inp = document.getElementById('fil-add-cid-' + uid);
+      const raw = (inp?.value || '').trim();
+      if (!raw) {
+        if (inp) inp.focus();
+        return;
+      }
+      const novas = raw.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+      if (!novas.length) return;
+
+      const unidades = Array.isArray(holdingResumoCache?.unidades) ? holdingResumoCache.unidades : [];
+      const alvo = unidades.find(u => u.id === uid);
+      const atuais = Array.isArray(alvo?.cidadesCobertura) ? [...alvo.cidadesCobertura] : [];
+
+      // Alerta gentil se alguma cidade já estiver cadastrada em outra filial ativa
+      const conflitos = [];
+      novas.forEach(nc => {
+        const nk = nc.toLowerCase();
+        unidades.forEach(ou => {
+          if (ou.id === uid || ou.ativa === false) return;
+          const listaOu = Array.isArray(ou.cidadesCobertura) ? ou.cidadesCobertura : [];
+          if (listaOu.some(c => String(c).trim().toLowerCase() === nk)) {
+            conflitos.push(`${nc} (já coberta por ${ou.nome})`);
+          }
+        });
+      });
+      if (conflitos.length) {
+        const prosseguir = confirm(`⚠️ Atenção de Território:\n\nAs cidades abaixo já constam em outra filial ativa:\n• ${conflitos.join('\n• ')}\n\nDeseja adicionar mesmo assim?`);
+        if (!prosseguir) return;
+      }
+
+      const seen = new Set(atuais.map(c => String(c).trim().toLowerCase()));
+      novas.forEach(nc => {
+        const k = nc.toLowerCase();
+        if (!seen.has(k)) { seen.add(k); atuais.push(nc); }
+      });
+
+      try {
+        if (inp) inp.disabled = true;
+        const res = await fetch('/api/cloud/unidades', {
+          method: 'PATCH',
+          headers: obterHeadersNuvem(true),
+          body: JSON.stringify({ id: uid, cidadesCobertura: atuais })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao salvar cidades.');
+        if (inp) inp.value = '';
+        await renderizarGestaoFiliais();
+      } catch (err) {
+        alert('⚠️ ' + (err.message || 'Erro ao adicionar cidade.'));
+      } finally {
+        if (inp) inp.disabled = false;
+      }
+    }
+
+    async function removerCidadeFilialAmplix(uid, idxRemover) {
+      const unidades = Array.isArray(holdingResumoCache?.unidades) ? holdingResumoCache.unidades : [];
+      const alvo = unidades.find(u => u.id === uid);
+      const atuais = Array.isArray(alvo?.cidadesCobertura) ? [...alvo.cidadesCobertura] : [];
+      if (idxRemover < 0 || idxRemover >= atuais.length) return;
+      atuais.splice(idxRemover, 1);
+      try {
+        const res = await fetch('/api/cloud/unidades', {
+          method: 'PATCH',
+          headers: obterHeadersNuvem(true),
+          body: JSON.stringify({ id: uid, cidadesCobertura: atuais })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao remover cidade.');
+        await renderizarGestaoFiliais();
+      } catch (err) {
+        alert('⚠️ ' + (err.message || 'Erro ao remover cidade.'));
       }
     }
 
@@ -9810,6 +9907,10 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const usuarioGerente = (document.getElementById('fil-usuario')?.value || '').trim().toLowerCase();
       const telefone = (document.getElementById('fil-tel')?.value || '').trim();
       const royaltyPercent = Number(document.getElementById('fil-royalty')?.value ?? 5);
+      const cidadesRaw = (document.getElementById('fil-cidades-cobertura')?.value || '').trim();
+      const cidadesCobertura = cidadesRaw
+        ? cidadesRaw.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean)
+        : (cidade ? [cidade] : []);
       const btn = document.getElementById('btn-criar-filial-submit');
       if (!nome || !cidade || !responsavel || !usuarioGerente) {
         alert('Preencha Nome da Filial, Cidade/UF, Responsável e Login do Gerente.');
@@ -9820,7 +9921,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         const res = await fetch('/api/cloud/unidades', {
           method: 'POST',
           headers: obterHeadersNuvem(true),
-          body: JSON.stringify({ nome, cidade, responsavel, usuarioGerente, telefone, royaltyPercent })
+          body: JSON.stringify({ nome, cidade, responsavel, usuarioGerente, telefone, royaltyPercent, cidadesCobertura })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao criar filial.');

@@ -369,10 +369,24 @@ export async function handleCloud(request, env, url) {
           return Response.json({ ok: false, error: 'Falha ao criar banco isolado da filial na nuvem.' }, { status: 502 });
         }
 
+        const limparCidades = (arr) => {
+          const seen = new Set();
+          const out = [];
+          (Array.isArray(arr) ? arr : []).forEach(c => {
+            const s = String(c || '').trim();
+            const k = s.toLowerCase();
+            if (s && !seen.has(k)) { seen.add(k); out.push(s); }
+          });
+          return out;
+        };
+        const cidadesIniciais = limparCidades(
+          Array.isArray(body.cidadesCobertura) && body.cidadesCobertura.length ? body.cidadesCobertura : [cidade]
+        );
         const novaUnidade = {
           id: uid,
           nome,
           cidade,
+          cidadesCobertura: cidadesIniciais,
           responsavel,
           telefone,
           usuarioGerente,
@@ -425,6 +439,17 @@ export async function handleCloud(request, env, url) {
         if (body.telefone !== undefined) unidades[idx].telefone = String(body.telefone).trim();
         if (body.royaltyPercent !== undefined) unidades[idx].royaltyPercent = Math.max(0, Math.min(100, Number(body.royaltyPercent) || 0));
         if (body.taxaSistema !== undefined) unidades[idx].taxaSistema = Math.max(0, Number(body.taxaSistema) || 0);
+        if (Array.isArray(body.cidadesCobertura)) {
+          const seen = new Set();
+          unidades[idx].cidadesCobertura = body.cidadesCobertura
+            .map(c => String(c || '').trim())
+            .filter(c => {
+              const k = c.toLowerCase();
+              if (!c || seen.has(k)) return false;
+              seen.add(k);
+              return true;
+            });
+        }
         unidades[idx].atualizadaEm = new Date().toISOString();
         await fbFetch(env, 'amplix_unidades_registry', 'PUT', unidades);
         return Response.json({ ok: true, unidade: unidades[idx] }, { headers: { 'Cache-Control': 'no-store' } });

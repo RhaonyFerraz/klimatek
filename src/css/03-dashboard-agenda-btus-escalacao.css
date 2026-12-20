@@ -1599,3 +1599,97 @@
     .hold-rank-pill.top1 { background: #fef08a; color: #854d0e; }
     .hold-rank-pill.top2 { background: #e2e8f0; color: #334155; }
     .hold-rank-pill.top3 { background: #fed7aa; color: #9a3412; }
+
+    /* Território de Cobertura (Lista de Cidades da Filial) */
+    .fil-cidades-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 6px 0 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .fil-cidades-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .fil-cidades-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .fil-cidade-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #bae6fd;
+      color: #0369a1;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+    .fil-cidade-rm {
+      border: none;
+      background: rgba(2, 132, 199, 0.12);
+      color: #0369a1;
+      width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .fil-cidade-rm:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .fil-cidades-add-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .fil-cidades-add-row input {
+      flex: 1;
+      min-width: 0;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      color: #0f172a;
+    }
+    .fil-cidades-add-row input:focus {
+      outline: none;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.14);
+    }
+    .fil-cidades-add-btn {
+      border: none;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .fil-cidades-add-btn:hover {
+      background: #0369a1;
+    }
