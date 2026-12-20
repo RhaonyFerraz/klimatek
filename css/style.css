@@ -2335,6 +2335,7 @@
       position: relative;
       width: 100%;
       overflow: hidden;
+      padding: 6px 0;
       -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
       mask-image: linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
     }
@@ -2360,13 +2361,7 @@
       background: #ffffff;
       border: 1px solid #e2e8f0;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
       user-select: none;
-    }
-    .brand-logo-item:hover {
-      border-color: #38bdf8;
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
     }
     .brand-logo-img {
       display: block;
@@ -2374,12 +2369,11 @@
       max-width: 118px;
       width: auto;
       object-fit: contain;
-      filter: grayscale(18%) opacity(0.92);
-      transition: filter 0.2s ease, transform 0.2s ease;
+      filter: grayscale(10%) opacity(0.95);
+      transition: filter 0.2s ease;
     }
     .brand-logo-item:hover .brand-logo-img {
       filter: grayscale(0%) opacity(1);
-      transform: scale(1.05);
     }
     @keyframes amplixBrandsScroll {
       0% { transform: translateX(0); }
