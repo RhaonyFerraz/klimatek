@@ -2872,19 +2872,116 @@
        BOTÃO FLUTUANTE DE WHATSAPP INTELIGENTE (MENU POR ASSUNTO)
     ============================================================ */
     const AMPLIX_WHATSAPP_OFICIAL = '5511998695746';
+    let waAssuntoPendenteCidade = '';
 
     function alternarMenuWhatsApp(forcarEstado) {
       const menu = document.getElementById('wa-smart-menu');
       if (!menu) return;
-      if (typeof forcarEstado === 'boolean') {
-        menu.classList.toggle('open', forcarEstado);
-      } else {
-        menu.classList.toggle('open');
+      const abrir = typeof forcarEstado === 'boolean' ? forcarEstado : !menu.classList.contains('open');
+      menu.classList.toggle('open', abrir);
+      voltarMenuWhatsApp();
+    }
+
+    function voltarMenuWhatsApp() {
+      const stepMenu = document.getElementById('wa-smart-step-menu');
+      const stepCid = document.getElementById('wa-smart-step-cidade');
+      if (stepMenu) stepMenu.style.display = '';
+      if (stepCid) stepCid.style.display = 'none';
+    }
+
+    async function carregarListaCidadesWhatsApp() {
+      if (Array.isArray(window.amplixCoberturaPublicaCache) && window.amplixCoberturaPublicaCache.length) {
+        return window.amplixCoberturaPublicaCache;
       }
+      try {
+        const res = await fetch('/api/cloud/cobertura-publica');
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok && Array.isArray(data.cidades) && data.cidades.length) {
+          window.amplixCoberturaPublicaCache = data.cidades;
+          return data.cidades;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    async function selecionarCidadeWhatsApp(assunto) {
+      waAssuntoPendenteCidade = assunto;
+      const stepMenu = document.getElementById('wa-smart-step-menu');
+      const stepCid = document.getElementById('wa-smart-step-cidade');
+      const topicEl = document.getElementById('wa-smart-topic-lbl');
+      const sel = document.getElementById('wa-smart-cidade-sel');
+      const prev = document.getElementById('wa-smart-unidade-preview');
+      if (topicEl) topicEl.textContent = assunto;
+      if (stepMenu) stepMenu.style.display = 'none';
+      if (stepCid) stepCid.style.display = 'flex';
+      if (sel) sel.innerHTML = '<option value="">⏳ Carregando cidades atendidas...</option>';
+      if (prev) prev.innerHTML = '🏢 Carregando cobertura da rede AMPLIX...';
+
+      const cidades = await carregarListaCidadesWhatsApp();
+      const ordenadas = [...cidades].sort((a, b) => String(a.cidade || '').localeCompare(String(b.cidade || ''), 'pt-BR'));
+      if (sel) {
+        const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        sel.innerHTML =
+          '<option value="">Selecione sua cidade...</option>' +
+          ordenadas.map((item, idx) => `<option value="${idx}">${esc(item.cidade)}</option>`).join('') +
+          '<option value="__CENTRAL__">Outra cidade (Falar com a Central AMPLIX)</option>';
+        sel.dataset.listaJson = JSON.stringify(ordenadas);
+      }
+      atualizarDestinoCidadeWhatsApp();
+    }
+
+    function atualizarDestinoCidadeWhatsApp() {
+      const sel = document.getElementById('wa-smart-cidade-sel');
+      const prev = document.getElementById('wa-smart-unidade-preview');
+      if (!sel || !prev) return;
+      const val = sel.value;
+      if (!val) {
+        prev.innerHTML = '🏢 Selecione sua cidade acima para conectar com a unidade responsável.';
+        return;
+      }
+      if (val === '__CENTRAL__') {
+        prev.innerHTML = '🏢 <strong>Central AMPLIX:</strong> sua solicitação será atendida diretamente pela nossa Central.';
+        return;
+      }
+      try {
+        const lista = JSON.parse(sel.dataset.listaJson || '[]');
+        const item = lista[Number(val)];
+        if (item) {
+          prev.innerHTML = `🏢 Unidade responsável: <strong>${escHtml(item.unidade)}</strong> (${escHtml(item.cidade)})`;
+        }
+      } catch (e) {}
+    }
+
+    function confirmarCidadeWhatsApp(forcarCentral = false) {
+      const assunto = waAssuntoPendenteCidade || 'Atendimento AMPLIX';
+      const sel = document.getElementById('wa-smart-cidade-sel');
+      let numero = AMPLIX_WHATSAPP_OFICIAL;
+      let cidadeTexto = '';
+      let unidadeTexto = 'Central AMPLIX';
+
+      if (!forcarCentral && sel && sel.value && sel.value !== '__CENTRAL__') {
+        try {
+          const lista = JSON.parse(sel.dataset.listaJson || '[]');
+          const item = lista[Number(sel.value)];
+          if (item) {
+            numero = String(item.whatsapp || AMPLIX_WHATSAPP_OFICIAL).replace(/\D/g, '') || AMPLIX_WHATSAPP_OFICIAL;
+            cidadeTexto = item.cidade || '';
+            unidadeTexto = item.unidade || 'AMPLIX';
+          }
+        } catch (e) {}
+      }
+
+      try { if (typeof gtag === 'function') gtag('event', 'clique_whatsapp', { assunto, cidade: cidadeTexto || 'Central', unidade: unidadeTexto }); } catch (e) {}
+      const msg = cidadeTexto
+        ? `Olá *${unidadeTexto}*! ❄️\nVim pelo site AMPLIX, estou em *${cidadeTexto}* e gostaria de falar sobre: *${assunto}*.\nPode me atender por aqui?`
+        : `Olá *Central AMPLIX Climatização*! ❄️\nVim pelo site e gostaria de falar sobre: *${assunto}*.\nPode me atender por aqui?`;
+      const url = `https://wa.me/${numero}?text=${encodeURIComponent(msg)}`;
+      alternarMenuWhatsApp(false);
+      window.open(url, '_blank', 'noopener');
     }
 
     function abrirWhatsAppAssunto(assunto) {
-      try { if (typeof gtag === 'function') gtag('event', 'clique_whatsapp', { assunto }); } catch (e) {}
+      try { if (typeof gtag === 'function') gtag('event', 'clique_whatsapp', { assunto, unidade: 'Central AMPLIX' }); } catch (e) {}
       const msg = `Olá *AMPLIX Climatização*! ❄️\nVim pelo site e gostaria de falar sobre: *${assunto}*.\nPode me atender por aqui?`;
       const url = `https://wa.me/${AMPLIX_WHATSAPP_OFICIAL}?text=${encodeURIComponent(msg)}`;
       alternarMenuWhatsApp(false);

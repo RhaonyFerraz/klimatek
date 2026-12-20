@@ -1748,44 +1748,68 @@
           aria-label="Fechar menu WhatsApp">✕</button>
       </div>
       <div class="wa-smart-body">
-        <div class="wa-smart-prompt">Olá! 👋 Como podemos ajudar hoje? Escolha o assunto:</div>
-        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Instalação de Ar-Condicionado')">
-          <span>❄️</span>
-          <div><strong>Orçamento de Instalação</strong><small>Split, Multi-Split, Cassete ou Piso-Teto</small></div>
-        </button>
-        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Manutenção ou Conserto Urgente')">
-          <span>🔧</span>
-          <div><strong>Manutenção / Conserto</strong><small>Ar não gela, vazamento ou reparo técnico</small></div>
-        </button>
-        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Higienização e Limpeza Bactericida')">
-          <span>🧼</span>
-          <div><strong>Higienização &amp; Limpeza</strong><small>Limpeza completa contra fungos e bactérias</small>
+        <div id="wa-smart-step-menu">
+          <div class="wa-smart-prompt">Olá! 👋 Como podemos ajudar hoje? Escolha o assunto:</div>
+          <button type="button" class="wa-smart-opt" onclick="selecionarCidadeWhatsApp('Instalação de Ar-Condicionado')">
+            <span>❄️</span>
+            <div><strong>Orçamento de Instalação</strong><small>Split, Multi-Split, Cassete ou Piso-Teto</small></div>
+          </button>
+          <button type="button" class="wa-smart-opt" onclick="selecionarCidadeWhatsApp('Manutenção ou Conserto Urgente')">
+            <span>🔧</span>
+            <div><strong>Manutenção / Conserto</strong><small>Ar não gela, vazamento ou reparo técnico</small></div>
+          </button>
+          <button type="button" class="wa-smart-opt" onclick="selecionarCidadeWhatsApp('Higienização e Limpeza Bactericida')">
+            <span>🧼</span>
+            <div><strong>Higienização &amp; Limpeza</strong><small>Limpeza completa contra fungos e bactérias</small>
+            </div>
+          </button>
+          <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Contrato PMOC com Monitoramento em Tempo Real 24/7')">
+            <span>📡</span>
+            <div><strong>PMOC + Monitoramento 24/7</strong><small>Empresas, clínicas, indústrias e telemetria ao vivo</small>
+            </div>
+          </button>
+          <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Locação / Assinatura de Máquinas de Climatização AMPLIX')">
+            <span>🏢</span>
+            <div><strong>Aluguel de Máquinas AMPLIX</strong><small>Assinatura corporativa, eventos e indústrias</small>
+            </div>
+          </button>
+          <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Quero abrir uma Franquia AMPLIX na minha cidade')">
+            <span>🌎</span>
+            <div><strong>Seja um Franqueado AMPLIX</strong><small>Expansão de Norte a Sul do Brasil</small>
+            </div>
+          </button>
+          <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Quero informações sobre os Cursos de Climatização AMPLIX Academy (Iniciante / Avançado)')">
+            <span>🎓</span>
+            <div><strong>Cursos AMPLIX Academy</strong><small>Climatização para iniciantes e avançados</small>
+            </div>
+          </button>
+          <button type="button" class="wa-smart-opt" onclick="selecionarCidadeWhatsApp('Atendimento Geral / Especialista')">
+            <span>💬</span>
+            <div><strong>Falar com um Especialista</strong><small>Tirar dúvidas ou agendar visita técnica</small></div>
+          </button>
+        </div>
+
+        <div id="wa-smart-step-cidade" class="wa-city-step" style="display:none;">
+          <div class="wa-city-top">
+            <button type="button" class="wa-city-back" onclick="voltarMenuWhatsApp()">← Voltar</button>
+            <span class="wa-city-topic" id="wa-smart-topic-lbl">—</span>
           </div>
-        </button>
-        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Contrato PMOC com Monitoramento em Tempo Real 24/7')">
-          <span>📡</span>
-          <div><strong>PMOC + Monitoramento 24/7</strong><small>Empresas, clínicas, indústrias e telemetria ao vivo</small>
+          <div class="wa-smart-prompt" style="margin-bottom:8px;">
+            Em qual cidade você precisa de atendimento? Vamos te direcionar para a unidade <strong>AMPLIX</strong> da sua região:
           </div>
-        </button>
-        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Locação / Assinatura de Máquinas de Climatização AMPLIX')">
-          <span>🏢</span>
-          <div><strong>Aluguel de Máquinas AMPLIX</strong><small>Assinatura corporativa, eventos e indústrias</small>
+          <select id="wa-smart-cidade-sel" class="wa-city-select" onchange="atualizarDestinoCidadeWhatsApp()">
+            <option value="">Carregando cidades atendidas...</option>
+          </select>
+          <div id="wa-smart-unidade-preview" class="wa-city-preview">
+            🏢 Selecione sua cidade acima para conectar com a unidade responsável.
           </div>
-        </button>
-        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Quero abrir uma Franquia AMPLIX na minha cidade')">
-          <span>🌎</span>
-          <div><strong>Seja um Franqueado AMPLIX</strong><small>Expansão de Norte a Sul do Brasil</small>
-          </div>
-        </button>
-        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Quero informações sobre os Cursos de Climatização AMPLIX Academy (Iniciante / Avançado)')">
-          <span>🎓</span>
-          <div><strong>Cursos AMPLIX Academy</strong><small>Climatização para iniciantes e avançados</small>
-          </div>
-        </button>
-        <button type="button" class="wa-smart-opt" onclick="abrirWhatsAppAssunto('Atendimento Geral / Dúvida')">
-          <span>💬</span>
-          <div><strong>Falar com um Especialista</strong><small>Tirar dúvidas ou agendar visita técnica</small></div>
-        </button>
+          <button type="button" class="wa-city-go-btn" onclick="confirmarCidadeWhatsApp(false)">
+            💬 Iniciar Atendimento no WhatsApp
+          </button>
+          <button type="button" class="wa-city-central-link" onclick="confirmarCidadeWhatsApp(true)">
+            Minha cidade não está na lista → Falar com a Central AMPLIX
+          </button>
+        </div>
       </div>
     </div>
 

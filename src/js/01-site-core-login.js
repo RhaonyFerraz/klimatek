@@ -1657,6 +1657,7 @@
           const res = await fetch('/api/cloud/cobertura-publica');
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.ok || !Array.isArray(data.cidades) || !data.cidades.length) return;
+          window.amplixCoberturaPublicaCache = data.cidades;
           if (countEl) countEl.textContent = `${data.cidades.length} cidades atendidas`;
           const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
           listEl.innerHTML = data.cidades.map(item => {
