@@ -957,7 +957,7 @@
       if (!laudoAtual) return;
       const L = laudoAtual;
       const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
-      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+      const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
 
       const etiquetaHTML = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -1155,7 +1155,7 @@
 
     function imprimirLaudoA4(L) {
       const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
-      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+      const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
       const laudoHTML = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1627,7 +1627,7 @@
           try {
             new Notification(`🚨 EMERGÊNCIA AMPLIX — ${maisRecente.osId}`, {
               body: `${maisRecente.cliente} (${maisRecente.equipamento}): ${maisRecente.problema}`,
-              icon: 'img/favicon-klimatek-192.png'
+              icon: 'imgamplix/favicon-amplix-192.png'
             });
           } catch (e) {}
         }

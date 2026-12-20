@@ -2382,7 +2382,7 @@
         try {
           new Notification(`📋 Nova O.S. AMPLIX — ${os.id}`, {
             body: `${os.cliente} • ${os.tipoServ} (${os.dataAgendada ? formatarDataBR(os.dataAgendada) : 'Hoje'} às ${os.horaAgendada || '09:00'})`,
-            icon: 'img/favicon-klimatek-192.png'
+            icon: 'imgamplix/favicon-amplix-192.png'
           });
         } catch (e) {}
       }
@@ -8018,7 +8018,7 @@
         : obterListaOrcamentos().find(item => item.id === orcIdOuObj);
       if (!o) return;
       const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
-      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+      const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
       const subtotalBruto = (o.itens || []).reduce((s, it) => s + (Number(it.qtd) * Number(it.unit)), 0);
       const dataEmissaoVal = o.dataEmissao || o.data || obterHojeISO();
       const linkAprovDireto = `https://klimatek.com.br/?orc=${encodeURIComponent(o.id)}`;
@@ -8343,7 +8343,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (!f) return;
 
       const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
-      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+      const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
       const numRecibo = `REC-${new Date().getFullYear()}-${String(f.id).replace(/\D/g, '').slice(-4) || '001'}`;
       const extenso = valorPorExtensoBR(f.valor);
       const pago = f.status === 'pago';
@@ -11237,7 +11237,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const lucro    = recPaga - despesas;
 
       const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
-      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+      const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
 
       const linhasTec = tecList.map(t => {
         const m = osList.filter(o => o.tecnicoId === t.usuario);
@@ -12432,7 +12432,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (!laudoAtual) return;
       const L = laudoAtual;
       const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
-      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+      const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
 
       const etiquetaHTML = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -12630,7 +12630,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
     function imprimirLaudoA4(L) {
       const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
-      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+      const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
       const laudoHTML = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -13102,7 +13102,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           try {
             new Notification(`🚨 EMERGÊNCIA AMPLIX — ${maisRecente.osId}`, {
               body: `${maisRecente.cliente} (${maisRecente.equipamento}): ${maisRecente.problema}`,
-              icon: 'img/favicon-klimatek-192.png'
+              icon: 'imgamplix/favicon-amplix-192.png'
             });
           } catch (e) {}
         }
@@ -14279,7 +14279,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (!clienteQRAtual) return;
       const C = clienteQRAtual;
       const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
-      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+      const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
 
       const html = `<!DOCTYPE html>
 <html lang="pt-BR">

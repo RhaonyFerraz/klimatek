@@ -688,7 +688,7 @@
         try {
           new Notification(`📋 Nova O.S. AMPLIX — ${os.id}`, {
             body: `${os.cliente} • ${os.tipoServ} (${os.dataAgendada ? formatarDataBR(os.dataAgendada) : 'Hoje'} às ${os.horaAgendada || '09:00'})`,
-            icon: 'img/favicon-klimatek-192.png'
+            icon: 'imgamplix/favicon-amplix-192.png'
           });
         } catch (e) {}
       }

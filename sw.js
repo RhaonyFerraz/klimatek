@@ -1,5 +1,5 @@
-/* KLIMATEK Pro — Service Worker (Exclusivo Equipe Técnica & Gerência) */
-const CACHE_NAME = 'klimatek-pro-v157';
+/* AMPLIX Pro — Service Worker (Exclusivo Equipe Técnica & Gerência) */
+const CACHE_NAME = 'klimatek-pro-v158';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,11 +7,11 @@ const APP_SHELL = [
   './js/app.js',
   './site.webmanifest',
   './cliente.webmanifest',
-  './img/favicon-klimatek.svg',
-  './img/favicon-klimatek-32.png',
-  './img/favicon-klimatek-192.png',
-  './img/favicon-klimatek-512.png',
-  './img/apple-touch-icon.png',
+  './favicon.ico',
+  './imgamplix/favicon-amplix-32.png',
+  './imgamplix/favicon-amplix-192.png',
+  './imgamplix/favicon-amplix-512.png',
+  './imgamplix/apple-touch-icon-amplix.png',
   './imgamplix/logo-amplix.png'
 ];
 

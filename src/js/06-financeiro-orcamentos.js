@@ -607,7 +607,7 @@
         : obterListaOrcamentos().find(item => item.id === orcIdOuObj);
       if (!o) return;
       const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
-      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+      const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
       const subtotalBruto = (o.itens || []).reduce((s, it) => s + (Number(it.qtd) * Number(it.unit)), 0);
       const dataEmissaoVal = o.dataEmissao || o.data || obterHojeISO();
       const linkAprovDireto = `https://klimatek.com.br/?orc=${encodeURIComponent(o.id)}`;
@@ -932,7 +932,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (!f) return;
 
       const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
-      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+      const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
       const numRecibo = `REC-${new Date().getFullYear()}-${String(f.id).replace(/\D/g, '').slice(-4) || '001'}`;
       const extenso = valorPorExtensoBR(f.valor);
       const pago = f.status === 'pago';

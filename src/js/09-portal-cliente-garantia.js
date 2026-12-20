@@ -711,7 +711,7 @@
       if (!clienteQRAtual) return;
       const C = clienteQRAtual;
       const logoAbsUrl = new URL('imgamplix/logo-amplix.png', window.location.href).href;
-      const faviconAbsUrl = new URL('img/favicon-klimatek.svg', window.location.href).href;
+      const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
 
       const html = `<!DOCTYPE html>
 <html lang="pt-BR">
