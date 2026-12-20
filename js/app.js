@@ -1692,6 +1692,40 @@
       }
     })();
 
+    // Lazy-load do vídeo 1080p da vitrine AMPLIX apenas quando o usuário rolar próximo dele (economiza 5,7 MB no carregamento inicial)
+    (function lazyLoadVideoVitrineAmplix() {
+      const init = () => {
+        const vid = document.getElementById('why-video-player');
+        if (!vid || !vid.dataset || !vid.dataset.src) return;
+        const ativar = () => {
+          if (vid.dataset.loaded) return;
+          vid.dataset.loaded = '1';
+          const src = document.createElement('source');
+          src.src = vid.dataset.src;
+          src.type = 'video/mp4';
+          vid.appendChild(src);
+          vid.load();
+          vid.play().catch(() => {});
+        };
+        if ('IntersectionObserver' in window) {
+          const io = new IntersectionObserver((entries) => {
+            if (entries.some(e => e.isIntersecting)) {
+              ativar();
+              io.disconnect();
+            }
+          }, { rootMargin: '320px 0px' });
+          io.observe(vid);
+        } else {
+          ativar();
+        }
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+      } else {
+        init();
+      }
+    })();
+
     /* ================= FILTROS E RENDERIZAÇÃO DE O.S. ================= */
     function filtrarStatusOS(status, btn) {
       filtroStatusOSAtual = status;
@@ -10347,11 +10381,12 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (desc) desc.textContent = `Banco ativo: ${cfg.url} — Todas as alterações são sincronizadas automaticamente entre PC e celulares.`;
       if (last) last.textContent = cloudUltimaSinc ? `Última sinc.: ${cloudUltimaSinc}` : 'Conectado';
 
-      if (pairBox) {
+      if (pairBox && typeof tecnicoLogado !== 'undefined' && tecnicoLogado) {
         pairBox.classList.add('show');
         const linkPair = gerarLinkPareamentoNuvem(cfg);
         const qrImg = document.getElementById('cloud-pair-qr');
-        if (qrImg) {
+        if (qrImg && !qrImg.dataset.loaded) {
+          qrImg.dataset.loaded = '1';
           qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=6&data=${encodeURIComponent(linkPair)}`;
         }
       }
@@ -10503,6 +10538,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (cloudIgnorarPush) return;
       const cfg = obterConfigNuvem();
       if (!cfg) return;
+      const tok = typeof obterTokenAuthERP === 'function' ? obterTokenAuthERP() : '';
+      if (!tok) return;
       try {
         atualizarIndicadoresNuvem('syncing');
         const res = await fetch(montarUrlEndpointNuvem(cfg, chave), {

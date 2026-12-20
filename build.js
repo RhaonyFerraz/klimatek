@@ -55,6 +55,16 @@ function buildHtml() {
   console.log(`✅ index.html montado (${includedCount} módulos em src/partials/, ${html.length} bytes).`);
 }
 
+function minifyCssSafe(cssText) {
+  return cssText
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s*([{}:;,])\s*/g, '$1')
+    .replace(/;}/g, '}')
+    .trim();
+}
+
 function buildConcatDir(srcDir, ext, outPath, label) {
   if (!fs.existsSync(srcDir)) {
     throw new Error(`Diretório não encontrado: ${srcDir}`);
@@ -69,7 +79,10 @@ function buildConcatDir(srcDir, ext, outPath, label) {
 
   const contents = files.map(f => fs.readFileSync(path.join(srcDir, f), 'utf8'));
   const eol = contents[0].includes('\r\n') ? '\r\n' : '\n';
-  const merged = contents.join(eol);
+  let merged = contents.join(eol);
+  if (ext === '.css') {
+    merged = minifyCssSafe(merged);
+  }
 
   fs.writeFileSync(outPath, merged, 'utf8');
   console.log(`✅ ${label} montado (${files.length} módulos, ${merged.length} bytes).`);

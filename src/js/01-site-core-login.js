@@ -1691,3 +1691,37 @@
         render();
       }
     })();
+
+    // Lazy-load do vídeo 1080p da vitrine AMPLIX apenas quando o usuário rolar próximo dele (economiza 5,7 MB no carregamento inicial)
+    (function lazyLoadVideoVitrineAmplix() {
+      const init = () => {
+        const vid = document.getElementById('why-video-player');
+        if (!vid || !vid.dataset || !vid.dataset.src) return;
+        const ativar = () => {
+          if (vid.dataset.loaded) return;
+          vid.dataset.loaded = '1';
+          const src = document.createElement('source');
+          src.src = vid.dataset.src;
+          src.type = 'video/mp4';
+          vid.appendChild(src);
+          vid.load();
+          vid.play().catch(() => {});
+        };
+        if ('IntersectionObserver' in window) {
+          const io = new IntersectionObserver((entries) => {
+            if (entries.some(e => e.isIntersecting)) {
+              ativar();
+              io.disconnect();
+            }
+          }, { rootMargin: '320px 0px' });
+          io.observe(vid);
+        } else {
+          ativar();
+        }
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+      } else {
+        init();
+      }
+    })();

@@ -1423,11 +1423,12 @@
       if (desc) desc.textContent = `Banco ativo: ${cfg.url} — Todas as alterações são sincronizadas automaticamente entre PC e celulares.`;
       if (last) last.textContent = cloudUltimaSinc ? `Última sinc.: ${cloudUltimaSinc}` : 'Conectado';
 
-      if (pairBox) {
+      if (pairBox && typeof tecnicoLogado !== 'undefined' && tecnicoLogado) {
         pairBox.classList.add('show');
         const linkPair = gerarLinkPareamentoNuvem(cfg);
         const qrImg = document.getElementById('cloud-pair-qr');
-        if (qrImg) {
+        if (qrImg && !qrImg.dataset.loaded) {
+          qrImg.dataset.loaded = '1';
           qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=6&data=${encodeURIComponent(linkPair)}`;
         }
       }
@@ -1579,6 +1580,8 @@
       if (cloudIgnorarPush) return;
       const cfg = obterConfigNuvem();
       if (!cfg) return;
+      const tok = typeof obterTokenAuthERP === 'function' ? obterTokenAuthERP() : '';
+      if (!tok) return;
       try {
         atualizarIndicadoresNuvem('syncing');
         const res = await fetch(montarUrlEndpointNuvem(cfg, chave), {
