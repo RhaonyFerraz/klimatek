@@ -376,6 +376,8 @@ export async function handleCloud(request, env, url) {
           responsavel,
           telefone,
           usuarioGerente,
+          royaltyPercent: Math.max(0, Math.min(100, Number(body.royaltyPercent ?? 5) || 0)),
+          taxaSistema: Math.max(0, Number(body.taxaSistema ?? 0) || 0),
           ativa: true,
           criadaPor: sess.nome || sess.sub,
           criadaEm: new Date().toISOString()
@@ -421,12 +423,110 @@ export async function handleCloud(request, env, url) {
         if (body.cidade) unidades[idx].cidade = String(body.cidade).trim();
         if (body.responsavel) unidades[idx].responsavel = String(body.responsavel).trim();
         if (body.telefone !== undefined) unidades[idx].telefone = String(body.telefone).trim();
+        if (body.royaltyPercent !== undefined) unidades[idx].royaltyPercent = Math.max(0, Math.min(100, Number(body.royaltyPercent) || 0));
+        if (body.taxaSistema !== undefined) unidades[idx].taxaSistema = Math.max(0, Number(body.taxaSistema) || 0);
         unidades[idx].atualizadaEm = new Date().toISOString();
         await fbFetch(env, 'amplix_unidades_registry', 'PUT', unidades);
         return Response.json({ ok: true, unidade: unidades[idx] }, { headers: { 'Cache-Control': 'no-store' } });
       } catch {
         return Response.json({ ok: false, error: 'Erro ao atualizar filial.' }, { status: 500 });
       }
+    }
+  }
+
+  // 2D) Painel Consolidado da Rede (Visão Holding + Royalties em Tempo Real — EXCLUSIVO MATRIZ)
+  if (path === '/api/cloud/unidades/resumo' && request.method === 'GET') {
+    const sess = await verifyToken(request, env);
+    if (!sess || sess.role !== 'gerente' || !sess.isMatriz) {
+      return Response.json({ ok: false, error: 'Acesso exclusivo da Diretoria da Matriz AMPLIX.' }, { status: 403 });
+    }
+    try {
+      const mesParam = String(url.searchParams.get('mes') || '').trim();
+      const mesRef = /^\d{4}-\d{2}$/.test(mesParam) ? mesParam : new Date().toISOString().slice(0, 7);
+      const unidades = await listarUnidadesRegistry(env);
+
+      const parseNum = (v) => {
+        if (typeof v === 'number') return isFinite(v) ? v : 0;
+        const s = String(v || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.');
+        const n = parseFloat(s);
+        return isFinite(n) ? n : 0;
+      };
+      const dataNoMes = (dStr) => {
+        const s = String(dStr || '').trim();
+        if (!s) return false;
+        if (s.startsWith(mesRef)) return true;
+        const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (m) return `${m[3]}-${m[2]}` === mesRef;
+        return false;
+      };
+
+      const detalhes = await Promise.all(unidades.map(async (u) => {
+        const r = await fbFetch(env, `unidades/${u.id}`, 'GET');
+        const d = (r.ok && r.data && typeof r.data === 'object') ? r.data : {};
+        const osArr = Array.isArray(d.klimatek_os_db) ? d.klimatek_os_db.filter(Boolean) : [];
+        const crmArr = Array.isArray(d.klimatek_crm_db) ? d.klimatek_crm_db.filter(Boolean) : [];
+        const finArr = Array.isArray(d.klimatek_fin_db) ? d.klimatek_fin_db.filter(Boolean) : [];
+        const tecArr = Array.isArray(d.klimatek_tecnicos_db) ? d.klimatek_tecnicos_db.filter(Boolean) : [];
+        const pmocArr = Array.isArray(d.klimatek_contratos_pmoc_db) ? d.klimatek_contratos_pmoc_db.filter(Boolean) : [];
+
+        const osFinalizadas = osArr.filter(o => o.status === 'finalizado' || o.status === 'concluido').length;
+        const osAtivas = osArr.length - osFinalizadas;
+
+        let fatMesFin = 0;
+        finArr.forEach(f => {
+          const tipo = String(f.tipo || '').toLowerCase();
+          const ehReceita = tipo === 'receita' || tipo === 'entrada';
+          const refData = f.dataPagamento || f.data || f.vencimento || f.criadoEm || '';
+          if (ehReceita && dataNoMes(refData)) fatMesFin += parseNum(f.valor);
+        });
+
+        let fatMesOS = 0;
+        osArr.forEach(o => {
+          if (o.status === 'finalizado' || o.status === 'concluido') {
+            const refData = o.dataFinalizacao || o.dataAgendada || o.dataCriacao || '';
+            if (dataNoMes(refData)) fatMesOS += parseNum(o.valorFinal !== undefined ? o.valorFinal : o.valor);
+          }
+        });
+
+        const faturamentoMes = fatMesFin > 0 ? fatMesFin : fatMesOS;
+        const royaltyPercent = u.royaltyPercent !== undefined ? Number(u.royaltyPercent) : 5;
+        const taxaSistema = u.taxaSistema !== undefined ? Number(u.taxaSistema) : 0;
+        const royaltyVariavel = +(faturamentoMes * (royaltyPercent / 100)).toFixed(2);
+        const royaltyTotal = +(royaltyVariavel + taxaSistema).toFixed(2);
+
+        return {
+          ...u,
+          royaltyPercent,
+          taxaSistema,
+          metricas: {
+            osTotal: osArr.length,
+            osAtivas,
+            osFinalizadas,
+            clientes: crmArr.length,
+            equipe: tecArr.length,
+            contratosPMOC: pmocArr.length,
+            faturamentoMes: +faturamentoMes.toFixed(2),
+            royaltyVariavel,
+            royaltyTotal
+          }
+        };
+      }));
+
+      const totais = detalhes.reduce((acc, u) => {
+        acc.filiaisTotal += 1;
+        if (u.ativa !== false) acc.filiaisAtivas += 1;
+        acc.osAtivas += u.metricas.osAtivas;
+        acc.osFinalizadas += u.metricas.osFinalizadas;
+        acc.clientes += u.metricas.clientes;
+        acc.equipe += u.metricas.equipe;
+        acc.faturamentoMes = +(acc.faturamentoMes + u.metricas.faturamentoMes).toFixed(2);
+        acc.royaltiesMes = +(acc.royaltiesMes + u.metricas.royaltyTotal).toFixed(2);
+        return acc;
+      }, { filiaisTotal: 0, filiaisAtivas: 0, osAtivas: 0, osFinalizadas: 0, clientes: 0, equipe: 0, faturamentoMes: 0, royaltiesMes: 0 });
+
+      return Response.json({ ok: true, mes: mesRef, totais, unidades: detalhes }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch (err) {
+      return Response.json({ ok: false, error: 'Erro ao consolidar métricas da rede.' }, { status: 500 });
     }
   }
 

@@ -9410,11 +9410,27 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         box.innerHTML = '<div style="grid-column:1/-1;padding:24px;text-align:center;color:#dc2626;font-weight:700;">🔒 Acesso exclusivo da Diretoria da Matriz AMPLIX.</div>';
         return;
       }
-      box.innerHTML = '<div style="grid-column:1/-1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px;text-align:center;color:#64748b;">⏳ Carregando filiais na nuvem...</div>';
+      const mesInp = document.getElementById('fil-holding-mes');
+      if (mesInp && !mesInp.value) mesInp.value = new Date().toISOString().slice(0, 7);
+      const mesSel = mesInp?.value || new Date().toISOString().slice(0, 7);
+
+      box.innerHTML = '<div style="grid-column:1/-1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px;text-align:center;color:#64748b;">⏳ Consolidando indicadores e royalties da rede AMPLIX...</div>';
       try {
-        const res = await fetch('/api/cloud/unidades', { headers: obterHeadersNuvem(false) });
+        const res = await fetch(`/api/cloud/unidades/resumo?mes=${encodeURIComponent(mesSel)}`, { headers: obterHeadersNuvem(false) });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao carregar filiais.');
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao carregar painel consolidado.');
+
+        const fmtR = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const tot = data.totais || {};
+        const setT = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setT('hold-kpi-filiais', `${tot.filiaisAtivas || 0} / ${tot.filiaisTotal || 0}`);
+        setT('hold-kpi-equipe', `${tot.equipe || 0} usuário(s) na rede`);
+        setT('hold-kpi-os', `${tot.osAtivas || 0} ativa(s)`);
+        setT('hold-kpi-cli', `${tot.osFinalizadas || 0} finalizadas • ${tot.clientes || 0} clientes`);
+        setT('hold-kpi-fat', fmtR(tot.faturamentoMes || 0));
+        setT('hold-kpi-mes-lbl', `Competência: ${mesSel.split('-').reverse().join('/')}`);
+        setT('hold-kpi-royalties', fmtR(tot.royaltiesMes || 0));
+
         const lista = Array.isArray(data.unidades) ? data.unidades : [];
         if (!lista.length) {
           box.innerHTML = `
@@ -9427,7 +9443,10 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         }
         box.innerHTML = lista.map(u => {
           const ativa = u.ativa !== false;
+          const m = u.metricas || {};
           const criadaBR = u.criadaEm ? new Date(u.criadaEm).toLocaleDateString('pt-BR') : '—';
+          const royPct = Number(u.royaltyPercent ?? 5);
+          const taxaFix = Number(u.taxaSistema ?? 0);
           return `
             <div class="lv-card">
               <div class="lv-card-top">
@@ -9441,12 +9460,34 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
                 <div style="font-size:1rem;font-weight:800;color:#0b1324;">${escHtml(u.nome)}</div>
                 <div style="font-size:0.78rem;color:#475569;">📍 ${escHtml(u.cidade)} • 👤 ${escHtml(u.responsavel)}${u.telefone ? ' • 📱 ' + escHtml(u.telefone) : ''}</div>
               </div>
+
+              <!-- MINI-DASHBOARD HOLDING AO VIVO DA FILIAL -->
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:4px 0;">
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;">
+                  <div style="font-size:0.68rem;font-weight:700;color:#64748b;text-transform:uppercase;">O.S. (Ativas / Final.)</div>
+                  <div style="font-size:0.95rem;font-weight:800;color:#0b1324;">${m.osAtivas || 0} ativas <span style="color:#16a34a;font-size:0.8rem;">• ${m.osFinalizadas || 0} OK</span></div>
+                </div>
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;">
+                  <div style="font-size:0.68rem;font-weight:700;color:#64748b;text-transform:uppercase;">Clientes &amp; Equipe</div>
+                  <div style="font-size:0.95rem;font-weight:800;color:#0b1324;">${m.clientes || 0} clientes <span style="color:#0284c7;font-size:0.8rem;">• ${m.equipe || 0} eq.</span></div>
+                </div>
+                <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:9px 11px;">
+                  <div style="font-size:0.68rem;font-weight:700;color:#15803d;text-transform:uppercase;">Faturamento (${mesSel.split('-').reverse().join('/')})</div>
+                  <div style="font-size:0.95rem;font-weight:800;color:#166534;">${fmtR(m.faturamentoMes || 0)}</div>
+                </div>
+                <div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:10px;padding:9px 11px;">
+                  <div style="font-size:0.68rem;font-weight:700;color:#7c3aed;text-transform:uppercase;">Royalties (${royPct}%${taxaFix > 0 ? ' + ' + fmtR(taxaFix) : ''})</div>
+                  <div style="font-size:0.95rem;font-weight:800;color:#6d28d9;">${fmtR(m.royaltyTotal || 0)}</div>
+                </div>
+              </div>
+
               <div class="lv-card-meta">
                 <span class="lv-meta-chip">🔑 Login Gerente: <strong>${escHtml(u.usuarioGerente)}</strong></span>
-                <span class="lv-meta-chip">🔒 Banco Isolado: <strong>unidades/${escHtml(u.id)}</strong></span>
+                <span class="lv-meta-chip">📋 PMOC: <strong>${m.contratosPMOC || 0}</strong></span>
               </div>
               <div class="lv-card-actions">
                 <button type="button" class="lv-act-btn orc" onclick="entrarNaFilialModoMatriz('${escHtml(u.id)}', '${escHtml(u.nome).replace(/'/g, "\\'")}')">👁️ Entrar na Filial</button>
+                <button type="button" class="lv-act-btn" onclick="configurarRoyaltyFilialAmplix('${escHtml(u.id)}', '${escHtml(u.nome).replace(/'/g, "\\'")}', ${royPct}, ${taxaFix})">⚙️ % Royalty</button>
                 <button type="button" class="lv-act-btn wa" onclick="gerarLinkSenhaFilialAmplix('${escHtml(u.id)}', '${escHtml(u.usuarioGerente)}', '${escHtml(u.responsavel).replace(/'/g, "\\'")}', '${escHtml(u.telefone || '')}', '${escHtml(u.nome).replace(/'/g, "\\'")}')">🔗 Link de Senha</button>
                 <button type="button" class="lv-act-btn ${ativa ? 'del' : ''}" onclick="alternarStatusFilialAmplix('${escHtml(u.id)}', ${!ativa})">${ativa ? '⏸️ Suspender' : '▶️ Reativar'}</button>
               </div>
@@ -9454,6 +9495,27 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         }).join('');
       } catch (err) {
         box.innerHTML = `<div style="grid-column:1/-1;background:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:18px;color:#b91c1c;font-weight:700;">⚠️ ${escHtml(err.message)}</div>`;
+      }
+    }
+
+    async function configurarRoyaltyFilialAmplix(uid, nome, atualPct, atualTaxa) {
+      const novoPctStr = prompt(`Percentual de Royalties (%) sobre o faturamento mensal de ${nome}:`, String(atualPct ?? 5));
+      if (novoPctStr === null) return;
+      const novaTaxaStr = prompt(`Taxa fixa mensal de sistema/tecnologia (R$) de ${nome} (digite 0 se não houver):`, String(atualTaxa ?? 0));
+      if (novaTaxaStr === null) return;
+      const royaltyPercent = Math.max(0, Math.min(100, parseFloat(String(novoPctStr).replace(',', '.')) || 0));
+      const taxaSistema = Math.max(0, parseFloat(String(novaTaxaStr).replace(',', '.')) || 0);
+      try {
+        const res = await fetch('/api/cloud/unidades', {
+          method: 'PATCH',
+          headers: obterHeadersNuvem(true),
+          body: JSON.stringify({ id: uid, royaltyPercent, taxaSistema })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao salvar royalties.');
+        await renderizarGestaoFiliais();
+      } catch (err) {
+        alert('⚠️ ' + (err.message || 'Erro ao atualizar royalties.'));
       }
     }
 
@@ -9491,6 +9553,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const responsavel = (document.getElementById('fil-resp')?.value || '').trim();
       const usuarioGerente = (document.getElementById('fil-usuario')?.value || '').trim().toLowerCase();
       const telefone = (document.getElementById('fil-tel')?.value || '').trim();
+      const royaltyPercent = Number(document.getElementById('fil-royalty')?.value ?? 5);
       const btn = document.getElementById('btn-criar-filial-submit');
       if (!nome || !cidade || !responsavel || !usuarioGerente) {
         alert('Preencha Nome da Filial, Cidade/UF, Responsável e Login do Gerente.');
@@ -9501,7 +9564,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         const res = await fetch('/api/cloud/unidades', {
           method: 'POST',
           headers: obterHeadersNuvem(true),
-          body: JSON.stringify({ nome, cidade, responsavel, usuarioGerente, telefone })
+          body: JSON.stringify({ nome, cidade, responsavel, usuarioGerente, telefone, royaltyPercent })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao criar filial.');

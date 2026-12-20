@@ -95,7 +95,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=135" />
+  <link rel="stylesheet" href="css/style.css?v=136" />
 </head>
 
 <body>
@@ -2290,13 +2290,40 @@
         <div class="portal-tab-content" id="tab-content-filiais">
           <div class="esc-header-bar" style="margin-bottom:14px;">
             <div>
-              <div class="modal-tag" style="margin-bottom:6px;background:rgba(34,197,94,0.14);border-color:rgba(34,197,94,0.38);color:#15803d;">🏢 Rede Nacional AMPLIX • Isolamento Total</div>
-              <h3 style="font-family:var(--font-heading);font-size:1.14rem;color:#0b1324;margin:0;">Gestão de Filiais &amp; Franquias</h3>
-              <p style="font-size:0.8rem;color:var(--text-muted);margin:3px 0 0;">Cada filial opera em um <strong>banco de dados 100% isolado na nuvem</strong> — clientes, O.S., financeiro, estoque, laudos e técnicos nunca se misturam.</p>
+              <div class="modal-tag" style="margin-bottom:6px;background:rgba(34,197,94,0.14);border-color:rgba(34,197,94,0.38);color:#15803d;">🏢 Painel Holding • Rede Nacional AMPLIX</div>
+              <h3 style="font-family:var(--font-heading);font-size:1.14rem;color:#0b1324;margin:0;">Painel Consolidado de Filiais &amp; Royalties</h3>
+              <p style="font-size:0.8rem;color:var(--text-muted);margin:3px 0 0;">Acompanhe em tempo real O.S., clientes, faturamento mensal e <strong>cálculo automático de royalties</strong> de toda a rede em uma única tela.</p>
             </div>
-            <button type="button" class="crm-action-btn" onclick="renderizarGestaoFiliais()" style="font-size:0.78rem;padding:8px 13px;">
-              🔄 Atualizar Lista
-            </button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <input type="month" id="fil-holding-mes" class="lv-input" style="width:auto;padding:7px 10px;font-size:0.8rem;font-weight:700;" onchange="renderizarGestaoFiliais()" />
+              <button type="button" class="crm-action-btn" onclick="renderizarGestaoFiliais()" style="font-size:0.78rem;padding:8px 13px;">
+                🔄 Atualizar Rede
+              </button>
+            </div>
+          </div>
+
+          <!-- KPIs CONSOLIDADOS DA REDE (VISÃO HOLDING) -->
+          <div class="lv-kpi-grid" style="margin-bottom:16px;">
+            <div class="lv-kpi-card" style="border-left:4px solid #0284c7;">
+              <span class="lv-kpi-lbl">🏢 Filiais Ativas</span>
+              <strong class="lv-kpi-val" id="hold-kpi-filiais">0 / 0</strong>
+              <small style="font-size:0.72rem;color:#64748b;" id="hold-kpi-equipe">0 pessoas na equipe</small>
+            </div>
+            <div class="lv-kpi-card amber">
+              <span class="lv-kpi-lbl">🛠️ O.S. &amp; Clientes da Rede</span>
+              <strong class="lv-kpi-val" id="hold-kpi-os">0 ativas</strong>
+              <small style="font-size:0.72rem;color:#64748b;" id="hold-kpi-cli">0 finalizadas • 0 clientes</small>
+            </div>
+            <div class="lv-kpi-card green">
+              <span class="lv-kpi-lbl">💰 Faturamento Filiais (Mês)</span>
+              <strong class="lv-kpi-val" id="hold-kpi-fat">R$ 0,00</strong>
+              <small style="font-size:0.72rem;color:#15803d;" id="hold-kpi-mes-lbl">Competência atual</small>
+            </div>
+            <div class="lv-kpi-card" style="border-left:4px solid #7c3aed;background:linear-gradient(135deg,#faf5ff,#ffffff);">
+              <span class="lv-kpi-lbl" style="color:#6d28d9;">👑 Royalties a Receber (Mês)</span>
+              <strong class="lv-kpi-val" id="hold-kpi-royalties" style="color:#6d28d9;">R$ 0,00</strong>
+              <small style="font-size:0.72rem;color:#7c3aed;">Cálculo automático por unidade</small>
+            </div>
           </div>
 
           <div class="lv-form-card" style="margin-bottom:16px;">
@@ -2323,18 +2350,22 @@
                   <label for="fil-tel">WhatsApp do Responsável</label>
                   <input type="tel" id="fil-tel" class="lv-input" placeholder="(19) 99999-9999" />
                 </div>
-                <div class="lv-field" style="justify-content:flex-end;">
-                  <button type="submit" id="btn-criar-filial-submit" class="crm-action-btn primary" style="padding:10px 14px;font-size:0.82rem;width:100%;justify-content:center;">
-                    🏢 Criar Filial + Link de Senha
-                  </button>
+                <div class="lv-field">
+                  <label for="fil-royalty">% Royalty Mensal (padrão 5%)</label>
+                  <input type="number" id="fil-royalty" class="lv-input" min="0" max="100" step="0.5" value="5" />
                 </div>
+              </div>
+              <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+                <button type="submit" id="btn-criar-filial-submit" class="crm-action-btn primary" style="padding:10px 18px;font-size:0.82rem;">
+                  🏢 Criar Filial Isolada + Link de Senha
+                </button>
               </div>
             </form>
           </div>
 
           <div id="lista-filiais-amplix" class="lv-cards-grid">
             <div style="grid-column:1/-1;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:24px;text-align:center;color:#64748b;">
-              Carregando filiais da rede AMPLIX...
+              Carregando painel consolidado das filiais AMPLIX...
             </div>
           </div>
         </div>
@@ -6263,7 +6294,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=135"></script>
+  <script src="js/app.js?v=136"></script>
 </body>
 
 </html>
