@@ -389,6 +389,8 @@ export async function handleCloud(request, env, url) {
           cidadesCobertura: cidadesIniciais,
           responsavel,
           telefone,
+          whatsappAtendimento: String(body.whatsappAtendimento || telefone || '').trim(),
+          emailAtendimento: String(body.emailAtendimento || '').trim(),
           usuarioGerente,
           royaltyPercent: Math.max(0, Math.min(100, Number(body.royaltyPercent ?? 5) || 0)),
           taxaSistema: Math.max(0, Number(body.taxaSistema ?? 0) || 0),
@@ -450,6 +452,8 @@ export async function handleCloud(request, env, url) {
             cidade: 'Itobi - SP',
             responsavel: 'Rhaony Moura Ferraz',
             telefone: '(11) 99869-5746',
+            whatsappAtendimento: '(11) 99869-5746',
+            emailAtendimento: 'contato@klimatek.com.br',
             usuarioGerente: 'rhaony',
             royaltyPercent: 5,
             taxaSistema: 0,
@@ -462,6 +466,8 @@ export async function handleCloud(request, env, url) {
           if (body.cidade) matCfg.cidade = String(body.cidade).trim();
           if (body.responsavel) matCfg.responsavel = String(body.responsavel).trim();
           if (body.telefone !== undefined) matCfg.telefone = String(body.telefone).trim();
+          if (body.whatsappAtendimento !== undefined) matCfg.whatsappAtendimento = String(body.whatsappAtendimento).trim();
+          if (body.emailAtendimento !== undefined) matCfg.emailAtendimento = String(body.emailAtendimento).trim();
           if (body.royaltyPercent !== undefined) matCfg.royaltyPercent = Math.max(0, Math.min(100, Number(body.royaltyPercent) || 0));
           if (body.taxaSistema !== undefined) matCfg.taxaSistema = Math.max(0, Number(body.taxaSistema) || 0);
           if (Array.isArray(body.cidadesCobertura)) matCfg.cidadesCobertura = dedupeCidades(body.cidadesCobertura);
@@ -500,6 +506,8 @@ export async function handleCloud(request, env, url) {
         if (body.cidade) unidades[idx].cidade = String(body.cidade).trim();
         if (body.responsavel) unidades[idx].responsavel = String(body.responsavel).trim();
         if (body.telefone !== undefined) unidades[idx].telefone = String(body.telefone).trim();
+        if (body.whatsappAtendimento !== undefined) unidades[idx].whatsappAtendimento = String(body.whatsappAtendimento).trim();
+        if (body.emailAtendimento !== undefined) unidades[idx].emailAtendimento = String(body.emailAtendimento).trim();
         if (body.royaltyPercent !== undefined) unidades[idx].royaltyPercent = Math.max(0, Math.min(100, Number(body.royaltyPercent) || 0));
         if (body.taxaSistema !== undefined) unidades[idx].taxaSistema = Math.max(0, Number(body.taxaSistema) || 0);
         if (Array.isArray(body.cidadesCobertura)) {
@@ -652,6 +660,8 @@ export async function handleCloud(request, env, url) {
         cidade: 'Itobi - SP',
         responsavel: 'Rhaony Moura Ferraz',
         telefone: '(11) 99869-5746',
+        whatsappAtendimento: '(11) 99869-5746',
+        emailAtendimento: 'contato@klimatek.com.br',
         usuarioGerente: 'rhaony',
         royaltyPercent: 5,
         taxaSistema: 0,

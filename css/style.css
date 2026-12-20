@@ -6506,6 +6506,48 @@
       background: #0369a1;
     }
 
+    /* Atendimento ao Cliente (WhatsApp + E-mail por Unidade) */
+    .fil-sac-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .fil-sac-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .fil-sac-grid input {
+      width: 100%;
+      min-width: 0;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.75rem;
+      color: #0f172a;
+    }
+    .fil-sac-grid input:focus {
+      outline: none;
+      border-color: #16a34a;
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.14);
+    }
+    .fil-sac-save-btn {
+      border: none;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .fil-sac-save-btn:hover {
+      background: #15803d;
+    }
+
     /* ==================== SEÇÃO CINEMATOGRÁFICA COM SCROLL INTERATIVO ==================== */
     .cinema-section {
       position: relative;

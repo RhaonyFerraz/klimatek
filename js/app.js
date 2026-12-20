@@ -9760,6 +9760,19 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
                 </div>
               </div>
 
+              <!-- CANAIS DE ATENDIMENTO AO CLIENTE (WHATSAPP + E-MAIL DA UNIDADE) -->
+              <div class="fil-cidades-box" style="background:#f0fdf4;border-color:#bbf7d0;">
+                <div class="fil-cidades-head" style="color:#166534;">
+                  <span>📞 Atendimento ao Cliente (WhatsApp &amp; E-mail)</span>
+                  <span style="color:#15803d;font-weight:700;">${(u.whatsappAtendimento || u.emailAtendimento) ? '✅ Configurado' : '⚠️ Pendente'}</span>
+                </div>
+                <div class="fil-sac-grid">
+                  <input type="tel" id="fil-sac-wpp-${escHtml(u.id)}" value="${escHtml(u.whatsappAtendimento || '')}" placeholder="💬 WhatsApp: (19) 99999-9999" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarAtendimentoFilialAmplix('${escHtml(u.id)}');}" />
+                  <input type="email" id="fil-sac-email-${escHtml(u.id)}" value="${escHtml(u.emailAtendimento || '')}" placeholder="📧 E-mail: atendimento@filial.com.br" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarAtendimentoFilialAmplix('${escHtml(u.id)}');}" />
+                  <button type="button" id="fil-sac-btn-${escHtml(u.id)}" class="fil-sac-save-btn" onclick="salvarAtendimentoFilialAmplix('${escHtml(u.id)}')">💾 Salvar</button>
+                </div>
+              </div>
+
               <div class="lv-card-meta">
                 <span class="lv-meta-chip">🔑 Login Gerente: <strong>${escHtml(u.usuarioGerente)}</strong></span>
                 <span class="lv-meta-chip">📋 PMOC: <strong>${m.contratosPMOC || 0}</strong></span>
@@ -9778,6 +9791,29 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         }).join('');
       } catch (err) {
         box.innerHTML = `<div style="grid-column:1/-1;background:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:18px;color:#b91c1c;font-weight:700;">⚠️ ${escHtml(err.message)}</div>`;
+      }
+    }
+
+    async function salvarAtendimentoFilialAmplix(uid) {
+      const wppInp = document.getElementById('fil-sac-wpp-' + uid);
+      const emailInp = document.getElementById('fil-sac-email-' + uid);
+      const btn = document.getElementById('fil-sac-btn-' + uid);
+      const whatsappAtendimento = (wppInp?.value || '').trim();
+      const emailAtendimento = (emailInp?.value || '').trim();
+      if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
+      try {
+        const res = await fetch('/api/cloud/unidades', {
+          method: 'PATCH',
+          headers: obterHeadersNuvem(true),
+          body: JSON.stringify({ id: uid, whatsappAtendimento, emailAtendimento })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao salvar canais de atendimento.');
+        if (btn) btn.textContent = '✅ Salvo!';
+        setTimeout(() => renderizarGestaoFiliais(), 450);
+      } catch (err) {
+        alert('⚠️ ' + (err.message || 'Erro ao salvar atendimento.'));
+        if (btn) { btn.disabled = false; btn.textContent = '💾 Salvar'; }
       }
     }
 
@@ -9911,6 +9947,8 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       const responsavel = (document.getElementById('fil-resp')?.value || '').trim();
       const usuarioGerente = (document.getElementById('fil-usuario')?.value || '').trim().toLowerCase();
       const telefone = (document.getElementById('fil-tel')?.value || '').trim();
+      const whatsappAtendimento = (document.getElementById('fil-wpp-atend')?.value || '').trim() || telefone;
+      const emailAtendimento = (document.getElementById('fil-email-atend')?.value || '').trim();
       const royaltyPercent = Number(document.getElementById('fil-royalty')?.value ?? 5);
       const cidadesRaw = (document.getElementById('fil-cidades-cobertura')?.value || '').trim();
       const cidadesCobertura = cidadesRaw
@@ -9926,7 +9964,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         const res = await fetch('/api/cloud/unidades', {
           method: 'POST',
           headers: obterHeadersNuvem(true),
-          body: JSON.stringify({ nome, cidade, responsavel, usuarioGerente, telefone, royaltyPercent, cidadesCobertura })
+          body: JSON.stringify({ nome, cidade, responsavel, usuarioGerente, telefone, whatsappAtendimento, emailAtendimento, royaltyPercent, cidadesCobertura })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao criar filial.');
