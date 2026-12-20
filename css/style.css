@@ -2138,6 +2138,62 @@
       .curso-card, .curso-enroll-card { padding: 22px 18px; }
     }
 
+    /* ================= CIDADES ATENDIDAS NO RODAPÉ ================= */
+    .footer-cidades-strip {
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .footer-cidades-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .footer-cidades-title {
+      font-family: var(--font-heading);
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.03em;
+    }
+    .footer-cidades-count {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #7dd3fc;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .footer-cidades-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .footer-cidade-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 5px 11px;
+      border-radius: 999px;
+      text-decoration: none;
+      transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    }
+    .footer-cidade-pill:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(14, 165, 233, 0.16);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
     /* ===================== PORTAL TÉCNICO — MODAIS ===================== */
     .modal-overlay {
       display: none;

@@ -282,6 +282,50 @@ export async function handleCloud(request, env, url) {
     }, { headers: { 'Cache-Control': 'no-store' } });
   }
 
+  // 2C-PUB) Cobertura pública de cidades atendidas pela rede AMPLIX (somente leitura, sem dados privados)
+  if (path === '/api/cloud/cobertura-publica' && request.method === 'GET') {
+    try {
+      const [rMatCfg, unidades] = await Promise.all([
+        fbFetch(env, 'amplix_matriz_config', 'GET'),
+        listarUnidadesRegistry(env)
+      ]);
+      const matCfg = (rMatCfg.ok && rMatCfg.data && typeof rMatCfg.data === 'object') ? rMatCfg.data : {};
+      const fontes = [
+        {
+          nome: matCfg.nome || 'AMPLIX MATRIZ',
+          whatsapp: matCfg.whatsappAtendimento || matCfg.telefone || '(11) 99869-5746',
+          cidades: Array.isArray(matCfg.cidadesCobertura) ? matCfg.cidadesCobertura : []
+        },
+        ...unidades
+          .filter(u => u && u.ativa !== false)
+          .map(u => ({
+            nome: u.nome || u.id,
+            whatsapp: u.whatsappAtendimento || u.telefone || '(11) 99869-5746',
+            cidades: Array.isArray(u.cidadesCobertura) ? u.cidadesCobertura : []
+          }))
+      ];
+      const seen = new Set();
+      const cidades = [];
+      fontes.forEach(f => {
+        const wppDigits = String(f.whatsapp || '').replace(/\D/g, '');
+        const wppFull = wppDigits.length >= 10 && !wppDigits.startsWith('55') ? '55' + wppDigits : (wppDigits || '5511998695746');
+        f.cidades.forEach(c => {
+          const nomeCid = String(c || '').trim();
+          const k = nomeCid.toLowerCase();
+          if (nomeCid && !seen.has(k)) {
+            seen.add(k);
+            cidades.push({ cidade: nomeCid, unidade: f.nome, whatsapp: wppFull });
+          }
+        });
+      });
+      return Response.json({ ok: true, total: cidades.length, cidades }, {
+        headers: { 'Cache-Control': 'public, max-age=120' }
+      });
+    } catch {
+      return Response.json({ ok: false, cidades: [] }, { status: 200 });
+    }
+  }
+
   // 2C) Gestão de Filiais / Franquias AMPLIX (EXCLUSIVO GERENTE DA MATRIZ)
   if (path === '/api/cloud/unidades') {
     const sess = await verifyToken(request, env);

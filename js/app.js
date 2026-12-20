@@ -1597,6 +1597,32 @@
       fecharTodosModais();
     }
 
+    // Sincroniza automaticamente as cidades atendidas no rodapé público com a rede AMPLIX (Matriz + Filiais ativas)
+    (function sincronizarCidadesRodapeAmplix() {
+      const render = async () => {
+        const listEl = document.getElementById('footer-cidades-list');
+        const countEl = document.getElementById('footer-cidades-count');
+        if (!listEl) return;
+        try {
+          const res = await fetch('/api/cloud/cobertura-publica');
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok || !Array.isArray(data.cidades) || !data.cidades.length) return;
+          if (countEl) countEl.textContent = `${data.cidades.length} cidades atendidas`;
+          const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+          listEl.innerHTML = data.cidades.map(item => {
+            const msg = `Olá! Gostaria de um orçamento AMPLIX em ${item.cidade}.`;
+            const href = `https://wa.me/${encodeURIComponent(item.whatsapp || '5511998695746')}?text=${encodeURIComponent(msg)}`;
+            return `<a class="footer-cidade-pill" href="${href}" target="_blank" rel="noopener" title="Atendimento ${esc(item.unidade)}">📍 ${esc(item.cidade)}</a>`;
+          }).join('');
+        } catch (e) {}
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', render, { once: true });
+      } else {
+        render();
+      }
+    })();
+
     /* ================= FILTROS E RENDERIZAÇÃO DE O.S. ================= */
     function filtrarStatusOS(status, btn) {
       filtroStatusOSAtual = status;
