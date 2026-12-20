@@ -358,55 +358,63 @@
       });
     });
 
-    /* ============ CONTACT FORM (INTEGRADO AO CRM) ============ */
-    document.getElementById('contact-form').addEventListener('submit', function(e) {
+    /* ============ CONTACT FORM (ROTEADO AUTOMATICAMENTE AO CRM DA FILIAL OU CENTRAL) ============ */
+    document.getElementById('contact-form').addEventListener('submit', async function(e) {
       e.preventDefault();
       const nome = sanitizarTexto(document.getElementById('nome').value, 100);
       const email = sanitizarTexto(document.getElementById('email').value, 120);
       const telefone = sanitizarTexto(document.getElementById('telefone').value, 30);
+      const cidade = sanitizarTexto(document.getElementById('contato-cidade') ? document.getElementById('contato-cidade').value : '', 100);
       const servico = sanitizarTexto(document.getElementById('servico') ? document.getElementById('servico').value : '', 80);
       const mensagem = sanitizarTexto(document.getElementById('mensagem') ? document.getElementById('mensagem').value : '', 500);
 
-      if (!nome || !email || !telefone) {
-        alert('Por favor, preencha os campos obrigatórios: Nome, Telefone e E-mail.');
+      if (!nome || !email || !telefone || !cidade) {
+        alert('Por favor, preencha os campos obrigatórios: Nome, Telefone, E-mail e Sua Cidade.');
         return;
       }
 
-      // Sincroniza automaticamente como novo LEAD no CRM Klimatek
+      const btnSub = this.querySelector('button[type="submit"]');
+      const txtOrig = btnSub ? btnSub.innerHTML : '';
+      if (btnSub) { btnSub.disabled = true; btnSub.textContent = '⏳ Direcionando para a unidade AMPLIX...'; }
+
+      let unidadeDestino = 'Central AMPLIX';
+      let whatsappDestino = '5511998695746';
+
       try {
-        const listaCRM = (typeof obterListaCRM === 'function') ? obterListaCRM() : [];
-        const telLimpo = telefone.replace(/\D/g, '');
-        const jaExiste = listaCRM.find(c => (telLimpo && (c.telefone || '').replace(/\D/g, '') === telLimpo) || c.nome.toLowerCase() === nome.toLowerCase());
-        if (!jaExiste) {
-          const novoLead = {
-            id: 'CRM-LEAD-' + Date.now(),
-            nome: nome,
-            tipoPessoa: 'PF',
-            telefone: telefone,
-            email: email,
-            endereco: '',
-            statusFunil: 'lead',
-            aparelhos: servico || 'Interesse via Site',
-            valorPotencial: 'A avaliar',
+        const res = await fetch('/api/cloud/leads-publico', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nome,
+            telefone,
+            email,
+            cidade,
+            servico,
+            mensagem,
             origem: 'Formulário do Site',
-            dataCadastro: new Date().toISOString().split('T')[0],
-            obs: mensagem ? `Mensagem enviada pelo site: "${mensagem}"` : 'Lead cadastrado via formulário de contato do site.',
-            osHistorico: [],
-            pubCiclo: 30,
-            pubProximaData: (typeof somarDiasISO === 'function') ? somarDiasISO(obterHojeISO(), 30) : '',
-            pubUltimaData: '',
-            pubHistorico: []
-          };
-          listaCRM.unshift(novoLead);
-          salvarListaCRM(listaCRM);
-          if (typeof atualizarBadgeCRM === 'function') atualizarBadgeCRM();
-      if (typeof atualizarBadgeFinanceiro === 'function') atualizarBadgeFinanceiro();
+            aparelhos: servico || 'Interesse via Site'
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          unidadeDestino = data.unidadeDestino || unidadeDestino;
+          whatsappDestino = data.whatsappDestino || whatsappDestino;
         }
-      } catch (errCRM) {
-        console.warn('Erro ao registrar lead no CRM:', errCRM);
+      } catch (errLead) {
+        console.warn('Erro ao enviar lead público para nuvem:', errLead);
+      } finally {
+        if (btnSub) { btnSub.disabled = false; btnSub.innerHTML = txtOrig; }
       }
 
-      // Feedback visual ao cliente
+      const cidLabel = cidade === '__CENTRAL__' ? 'Outra cidade' : cidade;
+      const sucUnid = document.getElementById('contato-suc-unidade');
+      const sucWa = document.getElementById('contato-suc-wa-link');
+      if (sucUnid) sucUnid.textContent = unidadeDestino;
+      if (sucWa) {
+        const msgWa = `Olá *${unidadeDestino}*! ❄️\nAcabei de enviar uma solicitação pelo site AMPLIX:\n• Nome: ${nome}\n• Cidade: ${cidLabel}\n• Serviço: ${servico || 'Orçamento'}\n${mensagem ? '• Detalhes: ' + mensagem : ''}`;
+        sucWa.href = `https://wa.me/${whatsappDestino}?text=${encodeURIComponent(msgWa)}`;
+      }
+
       this.style.display = 'none';
       document.getElementById('form-success').classList.add('show');
     });
@@ -1665,6 +1673,16 @@
             const href = `https://wa.me/${encodeURIComponent(item.whatsapp || '5511998695746')}?text=${encodeURIComponent(msg)}`;
             return `<a class="footer-cidade-pill" href="${href}" target="_blank" rel="noopener" title="Atendimento ${esc(item.unidade)}">${esc(item.cidade)}</a>`;
           }).join('');
+
+          // Popula também os seletores de cidade do Formulário de Orçamento e da Calculadora de BTUs
+          const ordenadas = [...data.cidades].sort((a, b) => String(a.cidade || '').localeCompare(String(b.cidade || ''), 'pt-BR'));
+          const optsHtml =
+            ordenadas.map(item => `<option value="${esc(item.cidade)}">${esc(item.cidade)}</option>`).join('') +
+            '<option value="__CENTRAL__">Outra cidade (Atendimento Central AMPLIX)</option>';
+          const selContato = document.getElementById('contato-cidade');
+          if (selContato) selContato.innerHTML = '<option value="">Selecione sua cidade *</option>' + optsHtml;
+          const selBtu = document.getElementById('btu-lead-cidade');
+          if (selBtu) selBtu.innerHTML = '<option value="">Selecione sua cidade *</option>' + optsHtml;
         } catch (e) {}
       };
       if (document.readyState === 'loading') {
@@ -11527,60 +11545,62 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (btnSub) btnSub.textContent = `🚀 Solicitar Orçamento (${idealFmt} BTU)`;
     }
 
-    function enviarLeadCalculadoraBTU(e) {
+    async function enviarLeadCalculadoraBTU(e) {
       e.preventDefault();
       const nome = sanitizarTexto(document.getElementById('btu-lead-nome').value, 100);
       const tel  = sanitizarTexto(document.getElementById('btu-lead-tel').value, 30);
-      if (!nome || !tel) {
-        alert('Por favor, informe seu nome e WhatsApp.');
+      const cidade = sanitizarTexto(document.getElementById('btu-lead-cidade')?.value || '', 100);
+      if (!nome || !tel || !cidade) {
+        alert('Por favor, informe seu nome, WhatsApp e sua cidade.');
         return;
       }
 
       const area = Number(document.getElementById('btu-area')?.value || 15);
       const idealFmt = btuEstado.btuRecomendado.toLocaleString('pt-BR');
-      const hoje = obterHojeISO();
+      const cidLabel = cidade === '__CENTRAL__' ? 'Outra cidade' : cidade;
       const resumo = `Split Inverter ${idealFmt} BTU (${area}m² • ${btuEstado.solLabel})`;
-      const obsDet = `Lead gerado pela Calculadora de BTUs do Site: Ambiente ${btuEstado.tipoAmb}, ${area}m², ${btuEstado.solLabel}, ${btuEstado.pessoas} pessoa(s), ${btuEstado.eletro} eletrônico(s). Carga estimada: ${btuEstado.cargaEstimada.toLocaleString('pt-BR')} BTU/h → Recomendado: ${idealFmt} BTU.`;
+      const obsDet = `Lead gerado pela Calculadora de BTUs do Site (${cidLabel}): Ambiente ${btuEstado.tipoAmb}, ${area}m², ${btuEstado.solLabel}, ${btuEstado.pessoas} pessoa(s), ${btuEstado.eletro} eletrônico(s). Carga estimada: ${btuEstado.cargaEstimada.toLocaleString('pt-BR')} BTU/h → Recomendado: ${idealFmt} BTU.`;
+
+      const btnSub = document.getElementById('btn-btu-submit');
+      const txtOrig = btnSub ? btnSub.textContent : '';
+      if (btnSub) { btnSub.disabled = true; btnSub.textContent = '⏳ Direcionando para sua unidade...'; }
+
+      let unidadeDestino = 'Central AMPLIX';
+      let whatsappDestino = '5511998695746';
 
       try {
-        const lista = obterListaCRM();
-        const telDig = tel.replace(/\D/g, '');
-        const idx = lista.findIndex(c => (telDig && (c.telefone || '').replace(/\D/g, '') === telDig) || c.nome.toLowerCase() === nome.toLowerCase());
-        if (idx !== -1) {
-          lista[idx].aparelhos = resumo;
-          lista[idx].obs = (lista[idx].obs ? lista[idx].obs + '\n' : '') + obsDet;
-        } else {
-          lista.unshift({
-            id: 'CRM-BTU-' + Date.now(),
+        const res = await fetch('/api/cloud/leads-publico', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
             nome,
-            tipoPessoa: btuEstado.tipoAmb === 'comercial' ? 'PJ' : 'PF',
             telefone: tel,
-            email: '',
-            endereco: '',
-            statusFunil: 'lead',
-            aparelhos: resumo,
-            valorPotencial: 'A orçar',
+            cidade,
+            servico: 'Instalação de Ar-Condicionado',
             origem: 'Calculadora de BTUs (Site)',
-            dataCadastro: hoje,
-            obs: obsDet,
-            osHistorico: [],
-            pubCiclo: 30,
-            pubProximaData: somarDiasISO(hoje, 30),
-            pubUltimaData: '',
-            pubHistorico: []
-          });
+            aparelhos: resumo,
+            tipoPessoa: btuEstado.tipoAmb === 'comercial' ? 'PJ' : 'PF',
+            obs: obsDet
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          unidadeDestino = data.unidadeDestino || unidadeDestino;
+          whatsappDestino = data.whatsappDestino || whatsappDestino;
         }
-        salvarListaCRM(lista);
-        if (typeof atualizarBadgeCRM === 'function') atualizarBadgeCRM();
       } catch (err) {
-        console.warn('Erro ao salvar lead da calculadora no CRM:', err);
+        console.warn('Erro ao enviar lead da calculadora para nuvem:', err);
+      } finally {
+        if (btnSub) { btnSub.disabled = false; btnSub.textContent = txtOrig; }
       }
 
       document.getElementById('btu-lead-form-wrap').style.display = 'none';
       const suc = document.getElementById('btu-lead-sucesso');
+      const unidEl = document.getElementById('btu-suc-unidade');
+      if (unidEl) unidEl.textContent = unidadeDestino;
       document.getElementById('btu-suc-val').textContent = `${idealFmt} BTU`;
-      const msgWa = encodeURIComponent(`Olá AMPLIX! Fiz o cálculo na Calculadora de BTUs do site:\n• Nome: ${nome}\n• Ambiente: ${area}m² (${btuEstado.solLabel}, ${btuEstado.pessoas} pessoas)\n• Potência ideal: *${idealFmt} BTU*\n\nGostaria de um orçamento!`);
-      document.getElementById('btu-suc-wa-link').href = `https://wa.me/5511998695746?text=${msgWa}`;
+      const msgWa = encodeURIComponent(`Olá *${unidadeDestino}*! Fiz o cálculo na Calculadora de BTUs do site AMPLIX:\n• Nome: ${nome}\n• Cidade: ${cidLabel}\n• Ambiente: ${area}m² (${btuEstado.solLabel}, ${btuEstado.pessoas} pessoas)\n• Potência ideal: *${idealFmt} BTU*\n\nGostaria de um orçamento!`);
+      document.getElementById('btu-suc-wa-link').href = `https://wa.me/${whatsappDestino}?text=${msgWa}`;
       suc.style.display = 'block';
     }
 

@@ -326,6 +326,116 @@ export async function handleCloud(request, env, url) {
     }
   }
 
+  // 2C-LEAD) Recebe leads públicos do site (Orçamento Grátis e Calculadora de BTUs) e roteia para o CRM da filial da cidade ou Central
+  if (path === '/api/cloud/leads-publico' && request.method === 'POST') {
+    try {
+      let body;
+      try { body = await request.json(); } catch { return Response.json({ ok: false, error: 'JSON inválido.' }, { status: 400 }); }
+      const nome = String(body.nome || '').trim().slice(0, 100);
+      const telefone = String(body.telefone || '').trim().slice(0, 30);
+      const email = String(body.email || '').trim().slice(0, 120);
+      const cidade = String(body.cidade || '').trim().slice(0, 100);
+      const servico = String(body.servico || '').trim().slice(0, 100);
+      const mensagem = String(body.mensagem || '').trim().slice(0, 600);
+      const origem = String(body.origem || 'Site AMPLIX').trim().slice(0, 60);
+      const aparelhos = String(body.aparelhos || servico || 'Interesse via Site').trim().slice(0, 140);
+      const tipoPessoa = body.tipoPessoa === 'PJ' ? 'PJ' : 'PF';
+      const obsExtra = String(body.obs || '').trim().slice(0, 600);
+
+      if (!nome || !telefone) {
+        return Response.json({ ok: false, error: 'Informe nome e WhatsApp.' }, { status: 400 });
+      }
+
+      const [rMatCfg, unidades] = await Promise.all([
+        fbFetch(env, 'amplix_matriz_config', 'GET'),
+        listarUnidadesRegistry(env)
+      ]);
+      const matCfg = (rMatCfg.ok && rMatCfg.data && typeof rMatCfg.data === 'object') ? rMatCfg.data : {};
+      const fmtWa = (raw) => {
+        const d = String(raw || '').replace(/\D/g, '');
+        if (!d) return '5511998695746';
+        return d.length >= 10 && !d.startsWith('55') ? '55' + d : d;
+      };
+
+      // Serviços corporativos/franquia/cursos sempre vão para a Central AMPLIX
+      const ehServicoCentral = /pmoc|loca[cç][aã]o|aluguel|franquia|curso|academy/i.test(servico);
+      const cidNorm = cidade.toLowerCase();
+
+      let unidadeIdDestino = 'matriz';
+      let unidadeDestino = matCfg.nome || 'Central AMPLIX';
+      let whatsappDestino = fmtWa(matCfg.whatsappAtendimento || matCfg.telefone || '5511998695746');
+      let cidadeCoberta = false;
+
+      if (!ehServicoCentral && cidNorm && cidNorm !== '__central__') {
+        // Verifica primeiro nas filiais ativas
+        const filialMatch = unidades.find(u =>
+          u && u.ativa !== false && Array.isArray(u.cidadesCobertura) &&
+          u.cidadesCobertura.some(c => String(c || '').trim().toLowerCase() === cidNorm)
+        );
+        if (filialMatch) {
+          unidadeIdDestino = filialMatch.id;
+          unidadeDestino = filialMatch.nome || filialMatch.id;
+          whatsappDestino = fmtWa(filialMatch.whatsappAtendimento || filialMatch.telefone || '5511998695746');
+          cidadeCoberta = true;
+        } else if (Array.isArray(matCfg.cidadesCobertura) && matCfg.cidadesCobertura.some(c => String(c || '').trim().toLowerCase() === cidNorm)) {
+          unidadeIdDestino = 'matriz';
+          unidadeDestino = matCfg.nome || 'AMPLIX MATRIZ';
+          whatsappDestino = fmtWa(matCfg.whatsappAtendimento || matCfg.telefone || '5511998695746');
+          cidadeCoberta = true;
+        }
+      }
+
+      const crmPath = scopedPath(unidadeIdDestino, 'klimatek_crm_db');
+      const fbCrm = await fbFetch(env, crmPath, 'GET');
+      const listaCRM = (fbCrm.ok && Array.isArray(fbCrm.data)) ? fbCrm.data.filter(Boolean) : [];
+
+      const hojeISO = new Date().toISOString().split('T')[0];
+      const d30 = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+      const telDig = telefone.replace(/\D/g, '');
+      const cidExib = (cidade && cidade !== '__CENTRAL__') ? cidade : 'Não informada / Central';
+      const obsFinal = obsExtra || (mensagem ? `Mensagem via site (${cidExib}): "${mensagem}"` : `Lead via ${origem} (${cidExib}).`);
+
+      const idxExist = listaCRM.findIndex(c => c && ((telDig && String(c.telefone || '').replace(/\D/g, '') === telDig) || String(c.nome || '').toLowerCase() === nome.toLowerCase()));
+      if (idxExist !== -1) {
+        listaCRM[idxExist].aparelhos = aparelhos || listaCRM[idxExist].aparelhos;
+        if (!listaCRM[idxExist].endereco && cidExib !== 'Não informada / Central') listaCRM[idxExist].endereco = cidExib;
+        if (!listaCRM[idxExist].email && email) listaCRM[idxExist].email = email;
+        listaCRM[idxExist].obs = (listaCRM[idxExist].obs ? listaCRM[idxExist].obs + '\n' : '') + `[${hojeISO}] ${obsFinal}`;
+      } else {
+        listaCRM.unshift({
+          id: 'CRM-SITE-' + Date.now(),
+          nome,
+          tipoPessoa,
+          telefone,
+          email,
+          endereco: cidExib !== 'Não informada / Central' ? cidExib : '',
+          statusFunil: 'lead',
+          aparelhos,
+          valorPotencial: 'A avaliar',
+          origem,
+          dataCadastro: hojeISO,
+          obs: obsFinal,
+          osHistorico: [],
+          pubCiclo: 30,
+          pubProximaData: d30,
+          pubUltimaData: '',
+          pubHistorico: []
+        });
+      }
+
+      await fbFetch(env, crmPath, 'PUT', listaCRM);
+      return Response.json({
+        ok: true,
+        unidadeId: unidadeIdDestino,
+        unidadeDestino,
+        whatsappDestino,
+        cidadeCoberta
+      }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch {
+      return Response.json({ ok: false, error: 'Erro ao encaminhar solicitação.' }, { status: 500 });
+    }
+  }
+
   // 2C-PERFIL) Retorna o perfil fiscal e de atendimento da unidade ativa (para cabeçalho dos PDFs de Orçamentos e Laudos)
   if (path === '/api/cloud/unidade-perfil' && request.method === 'GET') {
     const sess = await verifyToken(request, env);

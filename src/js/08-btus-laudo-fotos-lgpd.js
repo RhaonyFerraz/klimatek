@@ -70,60 +70,62 @@
       if (btnSub) btnSub.textContent = `🚀 Solicitar Orçamento (${idealFmt} BTU)`;
     }
 
-    function enviarLeadCalculadoraBTU(e) {
+    async function enviarLeadCalculadoraBTU(e) {
       e.preventDefault();
       const nome = sanitizarTexto(document.getElementById('btu-lead-nome').value, 100);
       const tel  = sanitizarTexto(document.getElementById('btu-lead-tel').value, 30);
-      if (!nome || !tel) {
-        alert('Por favor, informe seu nome e WhatsApp.');
+      const cidade = sanitizarTexto(document.getElementById('btu-lead-cidade')?.value || '', 100);
+      if (!nome || !tel || !cidade) {
+        alert('Por favor, informe seu nome, WhatsApp e sua cidade.');
         return;
       }
 
       const area = Number(document.getElementById('btu-area')?.value || 15);
       const idealFmt = btuEstado.btuRecomendado.toLocaleString('pt-BR');
-      const hoje = obterHojeISO();
+      const cidLabel = cidade === '__CENTRAL__' ? 'Outra cidade' : cidade;
       const resumo = `Split Inverter ${idealFmt} BTU (${area}m² • ${btuEstado.solLabel})`;
-      const obsDet = `Lead gerado pela Calculadora de BTUs do Site: Ambiente ${btuEstado.tipoAmb}, ${area}m², ${btuEstado.solLabel}, ${btuEstado.pessoas} pessoa(s), ${btuEstado.eletro} eletrônico(s). Carga estimada: ${btuEstado.cargaEstimada.toLocaleString('pt-BR')} BTU/h → Recomendado: ${idealFmt} BTU.`;
+      const obsDet = `Lead gerado pela Calculadora de BTUs do Site (${cidLabel}): Ambiente ${btuEstado.tipoAmb}, ${area}m², ${btuEstado.solLabel}, ${btuEstado.pessoas} pessoa(s), ${btuEstado.eletro} eletrônico(s). Carga estimada: ${btuEstado.cargaEstimada.toLocaleString('pt-BR')} BTU/h → Recomendado: ${idealFmt} BTU.`;
+
+      const btnSub = document.getElementById('btn-btu-submit');
+      const txtOrig = btnSub ? btnSub.textContent : '';
+      if (btnSub) { btnSub.disabled = true; btnSub.textContent = '⏳ Direcionando para sua unidade...'; }
+
+      let unidadeDestino = 'Central AMPLIX';
+      let whatsappDestino = '5511998695746';
 
       try {
-        const lista = obterListaCRM();
-        const telDig = tel.replace(/\D/g, '');
-        const idx = lista.findIndex(c => (telDig && (c.telefone || '').replace(/\D/g, '') === telDig) || c.nome.toLowerCase() === nome.toLowerCase());
-        if (idx !== -1) {
-          lista[idx].aparelhos = resumo;
-          lista[idx].obs = (lista[idx].obs ? lista[idx].obs + '\n' : '') + obsDet;
-        } else {
-          lista.unshift({
-            id: 'CRM-BTU-' + Date.now(),
+        const res = await fetch('/api/cloud/leads-publico', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
             nome,
-            tipoPessoa: btuEstado.tipoAmb === 'comercial' ? 'PJ' : 'PF',
             telefone: tel,
-            email: '',
-            endereco: '',
-            statusFunil: 'lead',
-            aparelhos: resumo,
-            valorPotencial: 'A orçar',
+            cidade,
+            servico: 'Instalação de Ar-Condicionado',
             origem: 'Calculadora de BTUs (Site)',
-            dataCadastro: hoje,
-            obs: obsDet,
-            osHistorico: [],
-            pubCiclo: 30,
-            pubProximaData: somarDiasISO(hoje, 30),
-            pubUltimaData: '',
-            pubHistorico: []
-          });
+            aparelhos: resumo,
+            tipoPessoa: btuEstado.tipoAmb === 'comercial' ? 'PJ' : 'PF',
+            obs: obsDet
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          unidadeDestino = data.unidadeDestino || unidadeDestino;
+          whatsappDestino = data.whatsappDestino || whatsappDestino;
         }
-        salvarListaCRM(lista);
-        if (typeof atualizarBadgeCRM === 'function') atualizarBadgeCRM();
       } catch (err) {
-        console.warn('Erro ao salvar lead da calculadora no CRM:', err);
+        console.warn('Erro ao enviar lead da calculadora para nuvem:', err);
+      } finally {
+        if (btnSub) { btnSub.disabled = false; btnSub.textContent = txtOrig; }
       }
 
       document.getElementById('btu-lead-form-wrap').style.display = 'none';
       const suc = document.getElementById('btu-lead-sucesso');
+      const unidEl = document.getElementById('btu-suc-unidade');
+      if (unidEl) unidEl.textContent = unidadeDestino;
       document.getElementById('btu-suc-val').textContent = `${idealFmt} BTU`;
-      const msgWa = encodeURIComponent(`Olá AMPLIX! Fiz o cálculo na Calculadora de BTUs do site:\n• Nome: ${nome}\n• Ambiente: ${area}m² (${btuEstado.solLabel}, ${btuEstado.pessoas} pessoas)\n• Potência ideal: *${idealFmt} BTU*\n\nGostaria de um orçamento!`);
-      document.getElementById('btu-suc-wa-link').href = `https://wa.me/5511998695746?text=${msgWa}`;
+      const msgWa = encodeURIComponent(`Olá *${unidadeDestino}*! Fiz o cálculo na Calculadora de BTUs do site AMPLIX:\n• Nome: ${nome}\n• Cidade: ${cidLabel}\n• Ambiente: ${area}m² (${btuEstado.solLabel}, ${btuEstado.pessoas} pessoas)\n• Potência ideal: *${idealFmt} BTU*\n\nGostaria de um orçamento!`);
+      document.getElementById('btu-suc-wa-link').href = `https://wa.me/${whatsappDestino}?text=${msgWa}`;
       suc.style.display = 'block';
     }
 

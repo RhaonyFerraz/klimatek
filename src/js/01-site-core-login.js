@@ -358,55 +358,63 @@
       });
     });
 
-    /* ============ CONTACT FORM (INTEGRADO AO CRM) ============ */
-    document.getElementById('contact-form').addEventListener('submit', function(e) {
+    /* ============ CONTACT FORM (ROTEADO AUTOMATICAMENTE AO CRM DA FILIAL OU CENTRAL) ============ */
+    document.getElementById('contact-form').addEventListener('submit', async function(e) {
       e.preventDefault();
       const nome = sanitizarTexto(document.getElementById('nome').value, 100);
       const email = sanitizarTexto(document.getElementById('email').value, 120);
       const telefone = sanitizarTexto(document.getElementById('telefone').value, 30);
+      const cidade = sanitizarTexto(document.getElementById('contato-cidade') ? document.getElementById('contato-cidade').value : '', 100);
       const servico = sanitizarTexto(document.getElementById('servico') ? document.getElementById('servico').value : '', 80);
       const mensagem = sanitizarTexto(document.getElementById('mensagem') ? document.getElementById('mensagem').value : '', 500);
 
-      if (!nome || !email || !telefone) {
-        alert('Por favor, preencha os campos obrigatórios: Nome, Telefone e E-mail.');
+      if (!nome || !email || !telefone || !cidade) {
+        alert('Por favor, preencha os campos obrigatórios: Nome, Telefone, E-mail e Sua Cidade.');
         return;
       }
 
-      // Sincroniza automaticamente como novo LEAD no CRM Klimatek
+      const btnSub = this.querySelector('button[type="submit"]');
+      const txtOrig = btnSub ? btnSub.innerHTML : '';
+      if (btnSub) { btnSub.disabled = true; btnSub.textContent = '⏳ Direcionando para a unidade AMPLIX...'; }
+
+      let unidadeDestino = 'Central AMPLIX';
+      let whatsappDestino = '5511998695746';
+
       try {
-        const listaCRM = (typeof obterListaCRM === 'function') ? obterListaCRM() : [];
-        const telLimpo = telefone.replace(/\D/g, '');
-        const jaExiste = listaCRM.find(c => (telLimpo && (c.telefone || '').replace(/\D/g, '') === telLimpo) || c.nome.toLowerCase() === nome.toLowerCase());
-        if (!jaExiste) {
-          const novoLead = {
-            id: 'CRM-LEAD-' + Date.now(),
-            nome: nome,
-            tipoPessoa: 'PF',
-            telefone: telefone,
-            email: email,
-            endereco: '',
-            statusFunil: 'lead',
-            aparelhos: servico || 'Interesse via Site',
-            valorPotencial: 'A avaliar',
+        const res = await fetch('/api/cloud/leads-publico', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nome,
+            telefone,
+            email,
+            cidade,
+            servico,
+            mensagem,
             origem: 'Formulário do Site',
-            dataCadastro: new Date().toISOString().split('T')[0],
-            obs: mensagem ? `Mensagem enviada pelo site: "${mensagem}"` : 'Lead cadastrado via formulário de contato do site.',
-            osHistorico: [],
-            pubCiclo: 30,
-            pubProximaData: (typeof somarDiasISO === 'function') ? somarDiasISO(obterHojeISO(), 30) : '',
-            pubUltimaData: '',
-            pubHistorico: []
-          };
-          listaCRM.unshift(novoLead);
-          salvarListaCRM(listaCRM);
-          if (typeof atualizarBadgeCRM === 'function') atualizarBadgeCRM();
-      if (typeof atualizarBadgeFinanceiro === 'function') atualizarBadgeFinanceiro();
+            aparelhos: servico || 'Interesse via Site'
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          unidadeDestino = data.unidadeDestino || unidadeDestino;
+          whatsappDestino = data.whatsappDestino || whatsappDestino;
         }
-      } catch (errCRM) {
-        console.warn('Erro ao registrar lead no CRM:', errCRM);
+      } catch (errLead) {
+        console.warn('Erro ao enviar lead público para nuvem:', errLead);
+      } finally {
+        if (btnSub) { btnSub.disabled = false; btnSub.innerHTML = txtOrig; }
       }
 
-      // Feedback visual ao cliente
+      const cidLabel = cidade === '__CENTRAL__' ? 'Outra cidade' : cidade;
+      const sucUnid = document.getElementById('contato-suc-unidade');
+      const sucWa = document.getElementById('contato-suc-wa-link');
+      if (sucUnid) sucUnid.textContent = unidadeDestino;
+      if (sucWa) {
+        const msgWa = `Olá *${unidadeDestino}*! ❄️\nAcabei de enviar uma solicitação pelo site AMPLIX:\n• Nome: ${nome}\n• Cidade: ${cidLabel}\n• Serviço: ${servico || 'Orçamento'}\n${mensagem ? '• Detalhes: ' + mensagem : ''}`;
+        sucWa.href = `https://wa.me/${whatsappDestino}?text=${encodeURIComponent(msgWa)}`;
+      }
+
       this.style.display = 'none';
       document.getElementById('form-success').classList.add('show');
     });
@@ -1665,6 +1673,16 @@
             const href = `https://wa.me/${encodeURIComponent(item.whatsapp || '5511998695746')}?text=${encodeURIComponent(msg)}`;
             return `<a class="footer-cidade-pill" href="${href}" target="_blank" rel="noopener" title="Atendimento ${esc(item.unidade)}">${esc(item.cidade)}</a>`;
           }).join('');
+
+          // Popula também os seletores de cidade do Formulário de Orçamento e da Calculadora de BTUs
+          const ordenadas = [...data.cidades].sort((a, b) => String(a.cidade || '').localeCompare(String(b.cidade || ''), 'pt-BR'));
+          const optsHtml =
+            ordenadas.map(item => `<option value="${esc(item.cidade)}">${esc(item.cidade)}</option>`).join('') +
+            '<option value="__CENTRAL__">Outra cidade (Atendimento Central AMPLIX)</option>';
+          const selContato = document.getElementById('contato-cidade');
+          if (selContato) selContato.innerHTML = '<option value="">Selecione sua cidade *</option>' + optsHtml;
+          const selBtu = document.getElementById('btu-lead-cidade');
+          if (selBtu) selBtu.innerHTML = '<option value="">Selecione sua cidade *</option>' + optsHtml;
         } catch (e) {}
       };
       if (document.readyState === 'loading') {
