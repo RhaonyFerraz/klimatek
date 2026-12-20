@@ -321,10 +321,10 @@
     const navbar = document.getElementById('navbar');
     window.addEventListener('scroll', () => {
       if (window.scrollY > 50) {
-        navbar.style.background = 'rgba(11,19,36,0.97)';
-        navbar.style.boxShadow  = '0 8px 28px rgba(11,19,36,0.4)';
+        navbar.style.background = 'rgba(11, 19, 36, 0.76)';
+        navbar.style.boxShadow  = '0 8px 28px rgba(11, 19, 36, 0.28)';
       } else {
-        navbar.style.background = '#0b1324';
+        navbar.style.background = 'rgba(11, 19, 36, 0.68)';
         navbar.style.boxShadow  = '';
       }
     });
