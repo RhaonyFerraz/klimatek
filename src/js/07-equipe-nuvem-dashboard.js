@@ -1145,19 +1145,69 @@
     }
 
     async function alternarStatusFilialAmplix(uid, ativar) {
-      const acao = ativar ? 'REATIVAR' : 'SUSPENDER';
-      if (!confirm(`Deseja realmente ${acao} o acesso da filial "${uid}"?`)) return;
+      const unidades = Array.isArray(holdingResumoCache?.unidades) ? holdingResumoCache.unidades : [];
+      const alvo = unidades.find(u => u.id === uid);
+      const nomeExib = alvo?.nome || uid;
+
+      if (!ativar) {
+        const uidInp = document.getElementById('susp-fil-uid');
+        const nomeEl = document.getElementById('susp-fil-nome');
+        const senhaInp = document.getElementById('susp-fil-senha');
+        const erroEl = document.getElementById('susp-fil-erro');
+        if (uidInp) uidInp.value = uid;
+        if (nomeEl) nomeEl.textContent = nomeExib;
+        if (senhaInp) senhaInp.value = '';
+        if (erroEl) { erroEl.style.display = 'none'; erroEl.textContent = ''; }
+        abrirModal('modal-suspender-filial');
+        if (typeof inicializarBotoesOlhoSenha === 'function') inicializarBotoesOlhoSenha();
+        setTimeout(() => { if (senhaInp) senhaInp.focus(); }, 120);
+        return;
+      }
+
+      if (!confirm(`Deseja REATIVAR a filial "${nomeExib}"?\n\nTodos os dados anteriores (O.S., clientes, equipe, laudos e financeiro) serão restaurados imediatamente.`)) return;
       try {
         const res = await fetch('/api/cloud/unidades', {
           method: 'PATCH',
           headers: obterHeadersNuvem(true),
-          body: JSON.stringify({ id: uid, ativa: ativar })
+          body: JSON.stringify({ id: uid, ativa: true })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao alterar status.');
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao reativar filial.');
         await renderizarGestaoFiliais();
       } catch (err) {
-        alert('⚠️ ' + (err.message || 'Erro ao alterar status da filial.'));
+        alert('⚠️ ' + (err.message || 'Erro ao reativar filial.'));
+      }
+    }
+
+    async function confirmarSuspensaoFilialAmplix(e) {
+      if (e) e.preventDefault();
+      const uid = (document.getElementById('susp-fil-uid')?.value || '').trim();
+      const senhaGerente = document.getElementById('susp-fil-senha')?.value || '';
+      const erroEl = document.getElementById('susp-fil-erro');
+      const btn = document.getElementById('btn-confirmar-susp-fil');
+      if (!uid || !senhaGerente) {
+        if (erroEl) { erroEl.textContent = 'Digite sua senha de Gerente para confirmar.'; erroEl.style.display = 'block'; }
+        return;
+      }
+      if (erroEl) { erroEl.style.display = 'none'; erroEl.textContent = ''; }
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Verificando senha...'; }
+      try {
+        const res = await fetch('/api/cloud/unidades', {
+          method: 'PATCH',
+          headers: obterHeadersNuvem(true),
+          body: JSON.stringify({ id: uid, ativa: false, senhaGerente })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Senha incorreta ou falha ao suspender.');
+        fecharModal('modal-suspender-filial');
+        await renderizarGestaoFiliais();
+      } catch (err) {
+        if (erroEl) {
+          erroEl.textContent = '⚠️ ' + (err.message || 'Erro ao suspender filial.');
+          erroEl.style.display = 'block';
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '⏸️ Confirmar Suspensão'; }
       }
     }
 

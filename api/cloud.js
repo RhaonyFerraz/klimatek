@@ -475,7 +475,27 @@ export async function handleCloud(request, env, url) {
         const unidades = await listarUnidadesRegistry(env);
         const idx = unidades.findIndex(u => u.id === uid);
         if (idx === -1) return Response.json({ ok: false, error: 'Filial não encontrada.' }, { status: 404 });
-        if (typeof body.ativa === 'boolean') unidades[idx].ativa = body.ativa;
+
+        // Exige a senha do Gerente da Matriz (validada via PBKDF2 no servidor) para SUSPENDER uma filial
+        if (body.ativa === false) {
+          const senhaGerente = String(body.senhaGerente || '');
+          if (!senhaGerente) {
+            return Response.json({ ok: false, error: 'Digite sua senha de Gerente da Matriz para suspender esta filial.' }, { status: 401 });
+          }
+          const fbMatTec = await fbFetch(env, 'klimatek_tecnicos_db', 'GET');
+          const listaTec = (fbMatTec.ok && Array.isArray(fbMatTec.data)) ? fbMatTec.data : [];
+          const gerenteAtual = listaTec.find(t => t && String(t.usuario || '').toLowerCase() === String(sess.sub || '').toLowerCase() && t.ativo !== false);
+          if (!gerenteAtual || !(await verifyPasswordHash(senhaGerente, gerenteAtual.senhaHash))) {
+            return Response.json({ ok: false, error: 'Senha incorreta. A filial NÃO foi suspensa.' }, { status: 401 });
+          }
+          unidades[idx].ativa = false;
+          unidades[idx].suspensaEm = new Date().toISOString();
+          unidades[idx].suspensaPor = sess.nome || sess.sub;
+        } else if (body.ativa === true) {
+          unidades[idx].ativa = true;
+          unidades[idx].reativadaEm = new Date().toISOString();
+          unidades[idx].reativadaPor = sess.nome || sess.sub;
+        }
         if (body.nome) unidades[idx].nome = String(body.nome).trim();
         if (body.cidade) unidades[idx].cidade = String(body.cidade).trim();
         if (body.responsavel) unidades[idx].responsavel = String(body.responsavel).trim();
@@ -628,7 +648,6 @@ export async function handleCloud(request, env, url) {
       const matCfgSalva = (rMatCfg.ok && rMatCfg.data && typeof rMatCfg.data === 'object') ? rMatCfg.data : {};
       const matrizUnit = {
         id: 'matriz',
-        isMatriz: true,
         nome: 'AMPLIX MATRIZ',
         cidade: 'Itobi - SP',
         responsavel: 'Rhaony Moura Ferraz',
@@ -637,7 +656,6 @@ export async function handleCloud(request, env, url) {
         royaltyPercent: 5,
         taxaSistema: 0,
         cidadesCobertura: ['Itobi - SP'],
-        ativa: true,
         criadaEm: '2026-01-01T00:00:00.000Z',
         ...matCfgSalva,
         isMatriz: true,

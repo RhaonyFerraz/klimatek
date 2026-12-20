@@ -95,7 +95,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=139" />
+  <link rel="stylesheet" href="css/style.css?v=140" />
 </head>
 
 <body>
@@ -6357,10 +6357,45 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: CONFIRMAR SUSPENSÃO DE FILIAL COM SENHA DO GERENTE ==================== -->
+  <div class="modal-overlay" id="modal-suspender-filial">
+    <div class="modal-box" style="max-width:460px;">
+      <button class="modal-close" onclick="fecharModal('modal-suspender-filial')" aria-label="Fechar">✕</button>
+      <div class="modal-tag" style="background:rgba(220,38,38,0.12);border-color:rgba(220,38,38,0.35);color:#b91c1c;">
+        🔒 Confirmação de Segurança • Diretoria Matriz
+      </div>
+      <h3 style="margin:6px 0 4px;color:#0b1324;font-family:var(--font-heading);font-size:1.08rem;">
+        ⏸️ Suspender Filial AMPLIX
+      </h3>
+      <p style="font-size:0.82rem;color:#475569;margin:0 0 12px;">
+        Você está suspendendo o acesso da unidade <strong id="susp-fil-nome" style="color:#0b1324;">—</strong>.
+      </p>
+
+      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:0.78rem;color:#166534;line-height:1.45;">
+        <strong>🛡️ Seus dados continuam 100% protegidos:</strong> suspender apenas bloqueia o login da filial temporariamente. Todas as O.S., clientes, equipe, laudos, PMOC e financeiro ficam salvos na nuvem — você pode clicar em <strong>▶️ Reativar</strong> a qualquer momento e tudo volta exatamente como estava.
+      </div>
+
+      <form id="form-suspender-filial" onsubmit="confirmarSuspensaoFilialAmplix(event)" style="display:flex;flex-direction:column;gap:10px;">
+        <input type="hidden" id="susp-fil-uid" />
+        <div class="laudo-field" style="margin:0;">
+          <label for="susp-fil-senha" style="font-weight:700;color:#0b1324;">Digite sua senha de Gerente da Matriz *</label>
+          <input type="password" id="susp-fil-senha" autocomplete="current-password" placeholder="Sua senha de acesso" required />
+        </div>
+        <div id="susp-fil-erro" style="display:none;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:0.78rem;font-weight:700;padding:8px 10px;border-radius:8px;"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
+          <button type="button" class="btn-limpar" onclick="fecharModal('modal-suspender-filial')">Cancelar</button>
+          <button type="submit" id="btn-confirmar-susp-fil" class="btn-emitir" style="background:linear-gradient(135deg,#dc2626,#b91c1c);">
+            ⏸️ Confirmar Suspensão
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=139"></script>
+  <script src="js/app.js?v=140"></script>
 </body>
 
 </html>
