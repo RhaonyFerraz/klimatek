@@ -429,6 +429,49 @@ export async function handleCloud(request, env, url) {
       try {
         const body = await request.json();
         const uid = sanitizeUnidadeId(body.id);
+        const dedupeCidades = (arr) => {
+          const seen = new Set();
+          return arr.map(c => String(c || '').trim()).filter(c => {
+            const k = c.toLowerCase();
+            if (!c || seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+        };
+
+        // Permite configurar a própria MATRIZ com as mesmas regras de royalties e cidades de cobertura das filiais
+        if (uid === 'matriz') {
+          const rMat = await fbFetch(env, 'amplix_matriz_config', 'GET');
+          const atualMat = (rMat.ok && rMat.data && typeof rMat.data === 'object') ? rMat.data : {};
+          const matCfg = {
+            id: 'matriz',
+            isMatriz: true,
+            nome: 'AMPLIX MATRIZ',
+            cidade: 'Itobi - SP',
+            responsavel: 'Rhaony Moura Ferraz',
+            telefone: '(11) 99869-5746',
+            usuarioGerente: 'rhaony',
+            royaltyPercent: 5,
+            taxaSistema: 0,
+            cidadesCobertura: ['Itobi - SP'],
+            ativa: true,
+            criadaEm: '2026-01-01T00:00:00.000Z',
+            ...atualMat
+          };
+          if (body.nome) matCfg.nome = String(body.nome).trim();
+          if (body.cidade) matCfg.cidade = String(body.cidade).trim();
+          if (body.responsavel) matCfg.responsavel = String(body.responsavel).trim();
+          if (body.telefone !== undefined) matCfg.telefone = String(body.telefone).trim();
+          if (body.royaltyPercent !== undefined) matCfg.royaltyPercent = Math.max(0, Math.min(100, Number(body.royaltyPercent) || 0));
+          if (body.taxaSistema !== undefined) matCfg.taxaSistema = Math.max(0, Number(body.taxaSistema) || 0);
+          if (Array.isArray(body.cidadesCobertura)) matCfg.cidadesCobertura = dedupeCidades(body.cidadesCobertura);
+          matCfg.ativa = true;
+          matCfg.isMatriz = true;
+          matCfg.atualizadaEm = new Date().toISOString();
+          await fbFetch(env, 'amplix_matriz_config', 'PUT', matCfg);
+          return Response.json({ ok: true, unidade: matCfg }, { headers: { 'Cache-Control': 'no-store' } });
+        }
+
         const unidades = await listarUnidadesRegistry(env);
         const idx = unidades.findIndex(u => u.id === uid);
         if (idx === -1) return Response.json({ ok: false, error: 'Filial não encontrada.' }, { status: 404 });
@@ -440,15 +483,7 @@ export async function handleCloud(request, env, url) {
         if (body.royaltyPercent !== undefined) unidades[idx].royaltyPercent = Math.max(0, Math.min(100, Number(body.royaltyPercent) || 0));
         if (body.taxaSistema !== undefined) unidades[idx].taxaSistema = Math.max(0, Number(body.taxaSistema) || 0);
         if (Array.isArray(body.cidadesCobertura)) {
-          const seen = new Set();
-          unidades[idx].cidadesCobertura = body.cidadesCobertura
-            .map(c => String(c || '').trim())
-            .filter(c => {
-              const k = c.toLowerCase();
-              if (!c || seen.has(k)) return false;
-              seen.add(k);
-              return true;
-            });
+          unidades[idx].cidadesCobertura = dedupeCidades(body.cidadesCobertura);
         }
         unidades[idx].atualizadaEm = new Date().toISOString();
         await fbFetch(env, 'amplix_unidades_registry', 'PUT', unidades);
@@ -459,7 +494,7 @@ export async function handleCloud(request, env, url) {
     }
   }
 
-  // 2D) Painel Consolidado da Rede (Visão Holding + Royalties + Série Histórica — EXCLUSIVO MATRIZ)
+  // 2D) Painel Consolidado da Rede (Visão Holding + Matriz + Filiais + Royalties + Série Histórica — EXCLUSIVO MATRIZ)
   if (path === '/api/cloud/unidades/resumo' && request.method === 'GET') {
     const sess = await verifyToken(request, env);
     if (!sess || sess.role !== 'gerente' || !sess.isMatriz) {
@@ -506,15 +541,7 @@ export async function handleCloud(request, env, url) {
         serieMap[x.mes] = { mes: x.mes, label: x.label, faturamento: 0, royalties: 0, osFinalizadas: 0 };
       });
 
-      const detalhes = await Promise.all(unidades.map(async (u) => {
-        const r = await fbFetch(env, `unidades/${u.id}`, 'GET');
-        const d = (r.ok && r.data && typeof r.data === 'object') ? r.data : {};
-        const osArr = Array.isArray(d.klimatek_os_db) ? d.klimatek_os_db.filter(Boolean) : [];
-        const crmArr = Array.isArray(d.klimatek_crm_db) ? d.klimatek_crm_db.filter(Boolean) : [];
-        const finArr = Array.isArray(d.klimatek_fin_db) ? d.klimatek_fin_db.filter(Boolean) : [];
-        const tecArr = Array.isArray(d.klimatek_tecnicos_db) ? d.klimatek_tecnicos_db.filter(Boolean) : [];
-        const pmocArr = Array.isArray(d.klimatek_contratos_pmoc_db) ? d.klimatek_contratos_pmoc_db.filter(Boolean) : [];
-
+      const consolidarUnidade = (u, osArr, crmArr, finArr, tecArr, pmocArr) => {
         const osFinalizadas = osArr.filter(o => o.status === 'finalizado' || o.status === 'concluido').length;
         const osAtivas = osArr.length - osFinalizadas;
 
@@ -587,7 +614,59 @@ export async function handleCloud(request, env, url) {
             royaltyTotal
           }
         };
+      };
+
+      // 1) Carrega a própria AMPLIX MATRIZ seguindo exatamente as mesmas regras das filiais
+      const [rMatCfg, rMatOs, rMatCrm, rMatFin, rMatTec, rMatPmoc] = await Promise.all([
+        fbFetch(env, 'amplix_matriz_config', 'GET'),
+        fbFetch(env, 'klimatek_os_db', 'GET'),
+        fbFetch(env, 'klimatek_crm_db', 'GET'),
+        fbFetch(env, 'klimatek_fin_db', 'GET'),
+        fbFetch(env, 'klimatek_tecnicos_db', 'GET'),
+        fbFetch(env, 'klimatek_contratos_pmoc_db', 'GET')
+      ]);
+      const matCfgSalva = (rMatCfg.ok && rMatCfg.data && typeof rMatCfg.data === 'object') ? rMatCfg.data : {};
+      const matrizUnit = {
+        id: 'matriz',
+        isMatriz: true,
+        nome: 'AMPLIX MATRIZ',
+        cidade: 'Itobi - SP',
+        responsavel: 'Rhaony Moura Ferraz',
+        telefone: '(11) 99869-5746',
+        usuarioGerente: 'rhaony',
+        royaltyPercent: 5,
+        taxaSistema: 0,
+        cidadesCobertura: ['Itobi - SP'],
+        ativa: true,
+        criadaEm: '2026-01-01T00:00:00.000Z',
+        ...matCfgSalva,
+        isMatriz: true,
+        ativa: true
+      };
+      const matrizDetalhe = consolidarUnidade(
+        matrizUnit,
+        Array.isArray(rMatOs.data) ? rMatOs.data.filter(Boolean) : [],
+        Array.isArray(rMatCrm.data) ? rMatCrm.data.filter(Boolean) : [],
+        Array.isArray(rMatFin.data) ? rMatFin.data.filter(Boolean) : [],
+        Array.isArray(rMatTec.data) ? rMatTec.data.filter(Boolean) : [],
+        Array.isArray(rMatPmoc.data) ? rMatPmoc.data.filter(Boolean) : []
+      );
+
+      // 2) Carrega todas as filiais isoladas em paralelo
+      const filiaisDetalhes = await Promise.all(unidades.map(async (u) => {
+        const r = await fbFetch(env, `unidades/${u.id}`, 'GET');
+        const d = (r.ok && r.data && typeof r.data === 'object') ? r.data : {};
+        return consolidarUnidade(
+          { ...u, isMatriz: false },
+          Array.isArray(d.klimatek_os_db) ? d.klimatek_os_db.filter(Boolean) : [],
+          Array.isArray(d.klimatek_crm_db) ? d.klimatek_crm_db.filter(Boolean) : [],
+          Array.isArray(d.klimatek_fin_db) ? d.klimatek_fin_db.filter(Boolean) : [],
+          Array.isArray(d.klimatek_tecnicos_db) ? d.klimatek_tecnicos_db.filter(Boolean) : [],
+          Array.isArray(d.klimatek_contratos_pmoc_db) ? d.klimatek_contratos_pmoc_db.filter(Boolean) : []
+        );
       }));
+
+      const detalhes = [matrizDetalhe, ...filiaisDetalhes];
 
       const totais = detalhes.reduce((acc, u) => {
         acc.filiaisTotal += 1;

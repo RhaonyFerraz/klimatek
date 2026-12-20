@@ -883,17 +883,18 @@
           return;
         }
         box.innerHTML = lista.map(u => {
+          const ehMatriz = Boolean(u.isMatriz || u.id === 'matriz');
           const ativa = u.ativa !== false;
           const m = u.metricas || {};
           const criadaBR = u.criadaEm ? new Date(u.criadaEm).toLocaleDateString('pt-BR') : '—';
           const royPct = Number(u.royaltyPercent ?? 5);
           const taxaFix = Number(u.taxaSistema ?? 0);
           return `
-            <div class="lv-card">
+            <div class="lv-card" style="${ehMatriz ? 'border:1.5px solid #0284c7;box-shadow:0 4px 18px rgba(2,132,199,0.10);' : ''}">
               <div class="lv-card-top">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span class="lv-badge-id">🏢 ${escHtml(u.id)}</span>
-                  <span class="lv-badge-st ${ativa ? 'orcado' : 'aguardando'}" style="${ativa ? '' : 'background:#fee2e2;color:#b91c1c;'}">${ativa ? '🟢 Ativa' : '🔴 Suspensa'}</span>
+                  <span class="lv-badge-id" style="${ehMatriz ? 'background:#0b1324;color:#38bdf8;' : ''}">${ehMatriz ? '👑 MATRIZ • matriz' : '🏢 ' + escHtml(u.id)}</span>
+                  <span class="lv-badge-st ${ativa ? 'orcado' : 'aguardando'}" style="${ativa ? '' : 'background:#fee2e2;color:#b91c1c;'}">${ehMatriz ? '🟢 Unidade Matriz' : (ativa ? '🟢 Ativa' : '🔴 Suspensa')}</span>
                 </div>
                 <span style="font-size:0.74rem;color:#64748b;font-weight:700;">📅 ${criadaBR}</span>
               </div>
@@ -902,7 +903,7 @@
                 <div style="font-size:0.78rem;color:#475569;">📍 ${escHtml(u.cidade)} • 👤 ${escHtml(u.responsavel)}${u.telefone ? ' • 📱 ' + escHtml(u.telefone) : ''}</div>
               </div>
 
-              <!-- MINI-DASHBOARD HOLDING AO VIVO DA FILIAL -->
+              <!-- MINI-DASHBOARD HOLDING AO VIVO DA UNIDADE -->
               <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:4px 0;">
                 <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;">
                   <div style="font-size:0.68rem;font-weight:700;color:#64748b;text-transform:uppercase;">O.S. (Ativas / Final.)</div>
@@ -922,10 +923,10 @@
                 </div>
               </div>
 
-              <!-- TERRITÓRIO / CIDADES COBERTAS PELA FILIAL -->
+              <!-- TERRITÓRIO / CIDADES COBERTAS PELA UNIDADE -->
               <div class="fil-cidades-box">
                 <div class="fil-cidades-head">
-                  <span>🗺️ Cidades Cobertas por esta Filial</span>
+                  <span>🗺️ Cidades Cobertas por esta ${ehMatriz ? 'Matriz' : 'Filial'}</span>
                   <span style="color:#0284c7;">${(Array.isArray(u.cidadesCobertura) ? u.cidadesCobertura : []).length} cidade(s)</span>
                 </div>
                 <div class="fil-cidades-chips">
@@ -935,7 +936,7 @@
                           📍 ${escHtml(cid)}
                           <button type="button" class="fil-cidade-rm" title="Remover cidade" onclick="removerCidadeFilialAmplix('${escHtml(u.id)}', ${cIdx})">×</button>
                         </span>`).join('')
-                    : `<span style="font-size:0.74rem;color:#64748b;">Nenhuma cidade adicionada ainda. Adicione abaixo as cidades atendidas por esta filial.</span>`
+                    : `<span style="font-size:0.74rem;color:#64748b;">Nenhuma cidade adicionada ainda. Adicione abaixo as cidades atendidas por esta unidade.</span>`
                   }
                 </div>
                 <div class="fil-cidades-add-row">
@@ -949,10 +950,14 @@
                 <span class="lv-meta-chip">📋 PMOC: <strong>${m.contratosPMOC || 0}</strong></span>
               </div>
               <div class="lv-card-actions">
-                <button type="button" class="lv-act-btn orc" onclick="entrarNaFilialModoMatriz('${escHtml(u.id)}', '${escHtml(u.nome).replace(/'/g, "\\'")}')">👁️ Entrar na Filial</button>
-                <button type="button" class="lv-act-btn" onclick="configurarRoyaltyFilialAmplix('${escHtml(u.id)}', '${escHtml(u.nome).replace(/'/g, "\\'")}', ${royPct}, ${taxaFix})">⚙️ % Royalty</button>
-                <button type="button" class="lv-act-btn wa" onclick="gerarLinkSenhaFilialAmplix('${escHtml(u.id)}', '${escHtml(u.usuarioGerente)}', '${escHtml(u.responsavel).replace(/'/g, "\\'")}', '${escHtml(u.telefone || '')}', '${escHtml(u.nome).replace(/'/g, "\\'")}')">🔗 Link de Senha</button>
-                <button type="button" class="lv-act-btn ${ativa ? 'del' : ''}" onclick="alternarStatusFilialAmplix('${escHtml(u.id)}', ${!ativa})">${ativa ? '⏸️ Suspender' : '▶️ Reativar'}</button>
+                ${ehMatriz
+                  ? `<button type="button" class="lv-act-btn orc" onclick="trocarAbaPortal('os')">🏠 Painel da Matriz</button>
+                     <button type="button" class="lv-act-btn" onclick="configurarRoyaltyFilialAmplix('matriz', '${escHtml(u.nome).replace(/'/g, "\\'")}', ${royPct}, ${taxaFix})">⚙️ % Royalty</button>`
+                  : `<button type="button" class="lv-act-btn orc" onclick="entrarNaFilialModoMatriz('${escHtml(u.id)}', '${escHtml(u.nome).replace(/'/g, "\\'")}')">👁️ Entrar na Filial</button>
+                     <button type="button" class="lv-act-btn" onclick="configurarRoyaltyFilialAmplix('${escHtml(u.id)}', '${escHtml(u.nome).replace(/'/g, "\\'")}', ${royPct}, ${taxaFix})">⚙️ % Royalty</button>
+                     <button type="button" class="lv-act-btn wa" onclick="gerarLinkSenhaFilialAmplix('${escHtml(u.id)}', '${escHtml(u.usuarioGerente)}', '${escHtml(u.responsavel).replace(/'/g, "\\'")}', '${escHtml(u.telefone || '')}', '${escHtml(u.nome).replace(/'/g, "\\'")}')">🔗 Link de Senha</button>
+                     <button type="button" class="lv-act-btn ${ativa ? 'del' : ''}" onclick="alternarStatusFilialAmplix('${escHtml(u.id)}', ${!ativa})">${ativa ? '⏸️ Suspender' : '▶️ Reativar'}</button>`
+                }
               </div>
             </div>`;
         }).join('');
