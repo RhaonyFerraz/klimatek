@@ -886,16 +886,28 @@
       }
 
       atualizarCampoDocCRM();
-      // Bloqueia sugestões de preenchimento automático do navegador ao cadastrar novo cliente
+      // Bloqueia sugestões de preenchimento automático do navegador (inclusive endereços salvos)
       const sufixoRnd = Date.now();
       form.querySelectorAll('input[type="text"], input[type="tel"], input[type="email"]').forEach((el, idx) => {
-        el.setAttribute('autocomplete', 'new-password');
+        el.setAttribute('autocomplete', 'one-time-code');
+        el.setAttribute('aria-autocomplete', 'none');
+        el.setAttribute('data-lpignore', 'true');
+        el.setAttribute('data-form-type', 'other');
         el.setAttribute('name', `amplix_crm_${idx}_${sufixoRnd}`);
+        el.setAttribute('readonly', 'readonly');
+        el.onfocus = function () { this.removeAttribute('readonly'); };
+      });
+      form.querySelectorAll('select').forEach((el, idx) => {
+        el.setAttribute('autocomplete', 'one-time-code');
+        el.setAttribute('name', `amplix_crm_sel_${idx}_${sufixoRnd}`);
       });
       abrirModal('modal-form-crm');
       setTimeout(() => {
         const f = document.getElementById('crm-nome');
-        if (f) f.focus();
+        if (f) {
+          f.removeAttribute('readonly');
+          f.focus();
+        }
       }, 200);
     }
 

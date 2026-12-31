@@ -166,39 +166,39 @@
         Cadastre potenciais novos clientes, orçamentos em negociação ou atualize dados cadastrais.
       </p>
 
-      <form id="form-crm" autocomplete="off" onsubmit="salvarClienteCRM(event)">
+      <form id="form-crm" autocomplete="off" data-form-type="other" onsubmit="salvarClienteCRM(event)">
         <input type="hidden" id="crm-id" value="" />
 
         <div class="laudo-section-title">Dados de Contato</div>
         <div class="laudo-grid">
           <div class="laudo-field">
             <label for="crm-nome">Nome Completo / Empresa *</label>
-            <input type="text" id="crm-nome" autocomplete="chrome-off" data-lpignore="true" placeholder="Ex: Lucas Santana ou Restaurante Sabor" required />
+            <input type="text" id="crm-nome" autocomplete="one-time-code" aria-autocomplete="none" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="Ex: Lucas Santana ou Restaurante Sabor" required />
           </div>
           <div class="laudo-field">
             <label for="crm-tipo-pessoa">Tipo de Contato *</label>
-            <select id="crm-tipo-pessoa" onchange="atualizarCampoDocCRM()" required>
+            <select id="crm-tipo-pessoa" autocomplete="one-time-code" onchange="atualizarCampoDocCRM()" required>
               <option value="PF">Pessoa Física (Residencial)</option>
               <option value="PJ">Pessoa Jurídica (Comercial / Empresa)</option>
             </select>
           </div>
           <div class="laudo-field" id="crm-doc-field-wrap">
             <label for="crm-cpf-cnpj" id="crm-doc-label">CPF / CNPJ (Pessoa Física) *</label>
-            <input type="text" id="crm-cpf-cnpj" autocomplete="chrome-off" data-lpignore="true" placeholder="000.000.000-00" maxlength="18"
+            <input type="text" id="crm-cpf-cnpj" autocomplete="one-time-code" aria-autocomplete="none" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="000.000.000-00" maxlength="18"
               oninput="mascararDocCRM(this)" />
           </div>
           <div class="laudo-field">
             <label for="crm-telefone">WhatsApp / Telefone *</label>
-            <input type="tel" id="crm-telefone" autocomplete="chrome-off" data-lpignore="true" placeholder="(11) 99999-9999" required />
+            <input type="tel" id="crm-telefone" autocomplete="one-time-code" aria-autocomplete="none" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="(11) 99999-9999" required />
           </div>
           <div class="laudo-field">
             <label for="crm-email">E-mail</label>
-            <input type="email" id="crm-email" autocomplete="chrome-off" data-lpignore="true" placeholder="cliente@email.com" />
+            <input type="email" id="crm-email" autocomplete="one-time-code" aria-autocomplete="none" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="cliente@email.com" />
           </div>
           <div class="laudo-field">
             <label for="crm-cep">CEP <span style="font-weight:400;color:#64748b;font-size:0.72rem;">(preenche
                 automático)</span></label>
-            <input type="text" id="crm-cep" autocomplete="chrome-off" data-lpignore="true" placeholder="00000-000" maxlength="9" oninput="buscarCepCRM(this)" />
+            <input type="text" id="crm-cep" autocomplete="one-time-code" aria-autocomplete="none" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="00000-000" maxlength="9" oninput="buscarCepCRM(this)" />
           </div>
         </div>
 
@@ -206,19 +206,19 @@
         <div class="laudo-grid">
           <div class="laudo-field" style="grid-column: 1 / -1;">
             <label for="crm-end-rua">Rua e Número *</label>
-            <input type="text" id="crm-end-rua" autocomplete="chrome-off" data-lpignore="true" placeholder="Ex: Rua Antonio Luiz Pires, 1359" />
+            <input type="text" id="crm-end-rua" autocomplete="one-time-code" aria-autocomplete="none" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="Ex: Rua Antonio Luiz Pires, 1359" />
           </div>
           <div class="laudo-field">
             <label for="crm-end-bairro">Bairro *</label>
-            <input type="text" id="crm-end-bairro" autocomplete="chrome-off" data-lpignore="true" placeholder="Ex: Centro" />
+            <input type="text" id="crm-end-bairro" autocomplete="one-time-code" aria-autocomplete="none" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="Ex: Centro" />
           </div>
           <div class="laudo-field">
             <label for="crm-end-cidade">Cidade *</label>
-            <input type="text" id="crm-end-cidade" autocomplete="chrome-off" data-lpignore="true" placeholder="Ex: Itobi" />
+            <input type="text" id="crm-end-cidade" autocomplete="one-time-code" aria-autocomplete="none" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="Ex: Itobi" />
           </div>
           <div class="laudo-field">
             <label for="crm-end-uf">Estado (UF) *</label>
-            <select id="crm-end-uf">
+            <select id="crm-end-uf" autocomplete="one-time-code">
               <option value="">Selecione...</option>
               <option value="AC">AC — Acre</option>
               <option value="AL">AL — Alagoas</option>
