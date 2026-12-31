@@ -5374,10 +5374,12 @@
       const os = obterListaOS().find(o => o.id === osId);
       if (!os) return;
       let laudo = null;
+      const osIdNormRev = String(os.id || '').replace(/^#/, '').trim().toUpperCase();
       try {
         const db = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
         if (os.laudoNum && db[os.laudoNum]) laudo = db[os.laudoNum];
-        else laudo = Object.values(db).find(l => l && l.os === os.id);
+        else if (db[osIdNormRev]) laudo = db[osIdNormRev];
+        else laudo = Object.values(db).find(l => l && String(l.os || '').replace(/^#/, '').trim().toUpperCase() === osIdNormRev);
       } catch (e) {}
       if ((!laudo || !Array.isArray(laudo.fotos) || laudo.fotos.length === 0) && os.laudoNum) {
         const cfgL = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
@@ -5420,10 +5422,12 @@
       if (!os) return;
 
       let laudo = null;
+      const osIdNormRev = String(os.id || '').replace(/^#/, '').trim().toUpperCase();
       try {
         const db = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
         if (os.laudoNum && db[os.laudoNum]) laudo = db[os.laudoNum];
-        else laudo = Object.values(db).find(l => l && l.os === os.id);
+        else if (db[osIdNormRev]) laudo = db[osIdNormRev];
+        else laudo = Object.values(db).find(l => l && String(l.os || '').replace(/^#/, '').trim().toUpperCase() === osIdNormRev);
       } catch (e) {}
 
       // Fallback na nuvem (klimatek_laudos_db + laudos_publicos) caso o técnico tenha enviado de outro aparelho
@@ -5508,9 +5512,12 @@
           });
         }
         // Restaura fotos enviadas pelo técnico (IDs corretos preview-foto-laudo-1..4 + classe .show)
-        if (Array.isArray(laudo.fotos) && laudo.fotos.length > 0) {
-          fotosLaudoTemp = { 1: '', 2: '', 3: '', 4: '' };
-          laudo.fotos.filter(Boolean).slice(0, 4).forEach((f, idx) => {
+        const fotosRestaurar = (Array.isArray(laudo.fotos) && laudo.fotos.length > 0)
+          ? laudo.fotos
+          : (Array.isArray(os.laudoFotos) ? os.laudoFotos : []);
+        if (fotosRestaurar.length > 0) {
+          for (let s = 1; s <= 4; s++) fotosLaudoTemp[s] = '';
+          fotosRestaurar.filter(Boolean).slice(0, 4).forEach((f, idx) => {
             const slot = idx + 1;
             fotosLaudoTemp[slot] = f;
             const prev = document.getElementById('preview-foto-laudo-' + slot);
@@ -12539,7 +12546,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
     /* ============================================================
        CHECKLIST, FOTOS COMPRIMIDAS & ASSINATURA DIGITAL (CANVAS)
     ============================================================ */
-    const fotosLaudoTemp = { 1: '', 2: '', 3: '', 4: '' };
+    let fotosLaudoTemp = { 1: '', 2: '', 3: '', 4: '' };
     let sigCanvasPronto = false;
     let sigDesenhando = false;
     let sigTemTraco = false;

@@ -720,7 +720,7 @@
     /* ============================================================
        CHECKLIST, FOTOS COMPRIMIDAS & ASSINATURA DIGITAL (CANVAS)
     ============================================================ */
-    const fotosLaudoTemp = { 1: '', 2: '', 3: '', 4: '' };
+    let fotosLaudoTemp = { 1: '', 2: '', 3: '', 4: '' };
     let sigCanvasPronto = false;
     let sigDesenhando = false;
     let sigTemTraco = false;
