@@ -1278,7 +1278,7 @@
   <!-- Header -->
   <div class="doc-header">
     <div>
-      <div class="doc-logo"><img src="${logoAbsUrl}" alt="AMPLIX" style="height:50px;width:auto;display:block;margin-bottom:4px;" /></div>
+      <div class="doc-logo"><img src="${logoAbsUrl}" alt="AMPLIX" style="height:50px;width:auto;display:inline-block;background:#000000;padding:8px 16px;border-radius:10px;margin-bottom:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;" /></div>
       <div class="doc-logo-sub">Especialistas em Climatização</div>
     </div>
     <div class="header-right">

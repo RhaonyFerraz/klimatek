@@ -1451,13 +1451,16 @@
       object-fit: contain;
       filter: drop-shadow(0 2px 6px rgba(14, 165, 233, 0.18));
     }
-    .modal-box > .modal-logo .modal-logo-img,
+    .modal-box .modal-logo {
+      justify-content: center;
+    }
+    .modal-box .modal-logo .modal-logo-img,
     .cert-header img[src*="logo-amplix.png"] {
-      background: #0b1324;
-      padding: 6px 14px;
+      background: #000000;
+      padding: 8px 18px;
       border-radius: 10px;
-      height: 44px;
-      box-shadow: 0 4px 12px rgba(11, 19, 36, 0.18);
+      height: 46px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
     }
     @media (max-width: 768px) {
       .nav-logo-img { height: 38px; }
