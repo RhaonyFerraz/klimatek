@@ -7453,6 +7453,12 @@
       }
 
       atualizarCampoDocCRM();
+      // Bloqueia sugestões de preenchimento automático do navegador ao cadastrar novo cliente
+      const sufixoRnd = Date.now();
+      form.querySelectorAll('input[type="text"], input[type="tel"], input[type="email"]').forEach((el, idx) => {
+        el.setAttribute('autocomplete', 'new-password');
+        el.setAttribute('name', `amplix_crm_${idx}_${sufixoRnd}`);
+      });
       abrirModal('modal-form-crm');
       setTimeout(() => {
         const f = document.getElementById('crm-nome');
