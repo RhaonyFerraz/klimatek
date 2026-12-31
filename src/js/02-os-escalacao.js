@@ -11,6 +11,18 @@
       const todasOS = obterListaOS();
       const container = document.getElementById('os-cards-container');
       const isGerente = (tecnicoLogado.cargo === 'gerente');
+      let mapaLaudosDbPorOS = {};
+      try {
+        const dbL = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+        Object.values(dbL || {}).forEach(l => {
+          if (l && l.os && l.os !== '—') {
+            const kOs = String(l.os).replace(/^#/, '').trim().toUpperCase();
+            if (!mapaLaudosDbPorOS[kOs] || l.statusRevisao === 'pendente_central') {
+              mapaLaudosDbPorOS[kOs] = l;
+            }
+          }
+        });
+      } catch (e) {}
 
       // Filtro de técnico
       let filtroTecnico = 'todos';
@@ -464,14 +476,22 @@
                 <textarea id="obs-finais-${escHtml(os.id)}" rows="2" placeholder="Escreva observações finais internas desta O.S. (visível apenas para a Gerência)..." onchange="salvarObsFinaisOS('${os.id}')" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.8rem;color:#0f172a;resize:vertical;font-family:inherit;">${escHtml(os.obsFinaisGerente || '')}</textarea>
               </div>
             ` : ''}
-            ${isGerente && os.laudoStatusCentral === 'pendente' ? `
-              <div class="os-laudo-central-banner">
-                <span>📋 <strong>Laudo enviado por ${escHtml(os.laudoEnviadoPor || os.tecnico || 'Técnico')}</strong>${os.laudoEnviadoEm ? ` em ${escHtml(os.laudoEnviadoEm)}` : ''} — aguardando sua verificação para envio ao cliente.</span>
-                <button type="button" class="btn-revisar-laudo-central" onclick="revisarLaudoCentralGerente('${os.id}')">
-                  🔍 Revisar &amp; Enviar ao Cliente
-                </button>
-              </div>
-            ` : ''}
+            ${(() => {
+              const lDb = mapaLaudosDbPorOS[String(os.id || '').replace(/^#/, '').trim().toUpperCase()] || null;
+              const stCentralEff = os.laudoStatusCentral || (lDb && (lDb.statusRevisao === 'pendente_central' || lDb.status === 'pendente_central') ? 'pendente' : '');
+              const envPorEff = os.laudoEnviadoPor || lDb?.enviadoPorTecnico || lDb?.tecnico || os.tecnicoNome || os.tecnico || 'Técnico';
+              const envEmEff = os.laudoEnviadoEm || lDb?.enviadoParaCentralEm || '';
+              if (isGerente && stCentralEff === 'pendente') {
+                return `
+                  <div class="os-laudo-central-banner">
+                    <span>📋 <strong>Laudo enviado por ${escHtml(envPorEff)}</strong>${envEmEff ? ` em ${escHtml(envEmEff)}` : ''} — aguardando sua verificação para envio ao cliente.</span>
+                    <button type="button" class="btn-revisar-laudo-central" onclick="revisarLaudoCentralGerente('${os.id}')">
+                      🔍 Revisar &amp; Enviar ao Cliente
+                    </button>
+                  </div>`;
+              }
+              return '';
+            })()}
             ${isGerente && os.laudoStatusCentral === 'aprovado' ? `
               <div class="os-laudo-central-banner aprovado">
                 <span>✅ Laudo <strong>${escHtml(os.laudoNum || '')}</strong> revisado pela Gerência e liberado para envio ao cliente${os.laudoAprovadoEm ? ` (${escHtml(os.laudoAprovadoEm)})` : ''}.</span>

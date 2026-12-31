@@ -1602,6 +1602,18 @@ export async function handleCloud(request, env, url) {
             merged.ultimaSaidaHora = orig.ultimaSaidaHora || merged.ultimaSaidaHora;
             merged.ultimoRetornoHora = orig.ultimoRetornoHora || merged.ultimoRetornoHora;
           }
+          // Preserva laudo recém-enviado pelo técnico se o painel do gerente ainda não havia sincronizado
+          if (orig.laudoStatusCentral === 'pendente' && !merged.laudoStatusCentral) {
+            merged.laudoStatusCentral = orig.laudoStatusCentral;
+            merged.laudoNum = merged.laudoNum || orig.laudoNum;
+            merged.laudoEnviadoPor = merged.laudoEnviadoPor || orig.laudoEnviadoPor;
+            merged.laudoEnviadoEm = merged.laudoEnviadoEm || orig.laudoEnviadoEm;
+            if (!Array.isArray(merged.laudoFotos) || merged.laudoFotos.length === 0) {
+              merged.laudoFotos = orig.laudoFotos;
+            }
+          } else if (orig.laudoNum && !merged.laudoNum) {
+            merged.laudoNum = orig.laudoNum;
+          }
           return merged;
         });
       }
@@ -1772,7 +1784,17 @@ export async function handleCloud(request, env, url) {
           return Response.json(r.data, { status: r.status });
         }
 
-        if (relPath === 'klimatek_laudos_db' || relPath.startsWith('laudos_publicos/') || relPath.startsWith('laudos_visita_publicos/') || relPath === 'klimatek_push_avisos_db' || relPath === 'klimatek_crm_db') {
+        if (relPath === 'klimatek_laudos_db' && body && typeof body === 'object' && !Array.isArray(body)) {
+          // Merge não-destrutivo: técnico nunca sobrescreve/apaga laudos de outros técnicos ou da Gerência!
+          const laudosPath = scopedPath(effectiveUnidadeId, 'klimatek_laudos_db');
+          const atualRes = await fbFetch(env, laudosPath, 'GET');
+          const atualObj = (atualRes.data && typeof atualRes.data === 'object' && !Array.isArray(atualRes.data)) ? atualRes.data : {};
+          const mesclado = { ...atualObj, ...body };
+          const r = await fbFetch(env, laudosPath, 'PUT', mesclado);
+          return Response.json(r.data, { status: r.status });
+        }
+
+        if (relPath.startsWith('laudos_publicos/') || relPath.startsWith('laudos_visita_publicos/') || relPath === 'klimatek_push_avisos_db' || relPath === 'klimatek_crm_db') {
           const r = await fbFetch(env, scopedPath(effectiveUnidadeId, relPath), method, body);
           return Response.json(r.data, { status: r.status });
         }

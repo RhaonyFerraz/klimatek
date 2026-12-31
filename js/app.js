@@ -1739,6 +1739,18 @@
       const todasOS = obterListaOS();
       const container = document.getElementById('os-cards-container');
       const isGerente = (tecnicoLogado.cargo === 'gerente');
+      let mapaLaudosDbPorOS = {};
+      try {
+        const dbL = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+        Object.values(dbL || {}).forEach(l => {
+          if (l && l.os && l.os !== '—') {
+            const kOs = String(l.os).replace(/^#/, '').trim().toUpperCase();
+            if (!mapaLaudosDbPorOS[kOs] || l.statusRevisao === 'pendente_central') {
+              mapaLaudosDbPorOS[kOs] = l;
+            }
+          }
+        });
+      } catch (e) {}
 
       // Filtro de técnico
       let filtroTecnico = 'todos';
@@ -2192,14 +2204,22 @@
                 <textarea id="obs-finais-${escHtml(os.id)}" rows="2" placeholder="Escreva observações finais internas desta O.S. (visível apenas para a Gerência)..." onchange="salvarObsFinaisOS('${os.id}')" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.8rem;color:#0f172a;resize:vertical;font-family:inherit;">${escHtml(os.obsFinaisGerente || '')}</textarea>
               </div>
             ` : ''}
-            ${isGerente && os.laudoStatusCentral === 'pendente' ? `
-              <div class="os-laudo-central-banner">
-                <span>📋 <strong>Laudo enviado por ${escHtml(os.laudoEnviadoPor || os.tecnico || 'Técnico')}</strong>${os.laudoEnviadoEm ? ` em ${escHtml(os.laudoEnviadoEm)}` : ''} — aguardando sua verificação para envio ao cliente.</span>
-                <button type="button" class="btn-revisar-laudo-central" onclick="revisarLaudoCentralGerente('${os.id}')">
-                  🔍 Revisar &amp; Enviar ao Cliente
-                </button>
-              </div>
-            ` : ''}
+            ${(() => {
+              const lDb = mapaLaudosDbPorOS[String(os.id || '').replace(/^#/, '').trim().toUpperCase()] || null;
+              const stCentralEff = os.laudoStatusCentral || (lDb && (lDb.statusRevisao === 'pendente_central' || lDb.status === 'pendente_central') ? 'pendente' : '');
+              const envPorEff = os.laudoEnviadoPor || lDb?.enviadoPorTecnico || lDb?.tecnico || os.tecnicoNome || os.tecnico || 'Técnico';
+              const envEmEff = os.laudoEnviadoEm || lDb?.enviadoParaCentralEm || '';
+              if (isGerente && stCentralEff === 'pendente') {
+                return `
+                  <div class="os-laudo-central-banner">
+                    <span>📋 <strong>Laudo enviado por ${escHtml(envPorEff)}</strong>${envEmEff ? ` em ${escHtml(envEmEff)}` : ''} — aguardando sua verificação para envio ao cliente.</span>
+                    <button type="button" class="btn-revisar-laudo-central" onclick="revisarLaudoCentralGerente('${os.id}')">
+                      🔍 Revisar &amp; Enviar ao Cliente
+                    </button>
+                  </div>`;
+              }
+              return '';
+            })()}
             ${isGerente && os.laudoStatusCentral === 'aprovado' ? `
               <div class="os-laudo-central-banner aprovado">
                 <span>✅ Laudo <strong>${escHtml(os.laudoNum || '')}</strong> revisado pela Gerência e liberado para envio ao cliente${os.laudoAprovadoEm ? ` (${escHtml(os.laudoAprovadoEm)})` : ''}.</span>
@@ -12028,10 +12048,11 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           db[laudo.os.toUpperCase()] = laudo;
         }
         localStorage.setItem('klimatek_laudos_db', JSON.stringify(db));
-        if (typeof enviarChaveNuvem === 'function') enviarChaveNuvem('klimatek_laudos_db', db);
+        if (typeof enviarChaveNuvem === 'function') return enviarChaveNuvem('klimatek_laudos_db', db);
       } catch (e) {
         console.error('Erro ao salvar no localStorage:', e);
       }
+      return Promise.resolve();
     }
 
     // Buscar laudo por código
@@ -12150,14 +12171,18 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       };
 
       // Salvar no banco local (e sincronizar na nuvem) com checklist, fotos e assinatura
-      salvarLaudoNoBanco(laudoAtual);
+      const promLaudoDb = salvarLaudoNoBanco(laudoAtual);
 
       // Vincula status do laudo na O.S. correspondente (para notificar a Gerência / registrar aprovação)
-      const osIdVinc = laudoOSVinculadaAtual || (laudoAtual.os && laudoAtual.os !== '—' ? laudoAtual.os : '');
-      if (osIdVinc) {
+      const osIdVincBruto = laudoOSVinculadaAtual || (laudoAtual.os && laudoAtual.os !== '—' ? laudoAtual.os : '');
+      const osIdVincNorm = String(osIdVincBruto || '').replace(/^#/, '').trim().toUpperCase();
+      let osIdVinc = osIdVincBruto;
+      let promOsDb = Promise.resolve();
+      if (osIdVincNorm) {
         const listaOSVinc = obterListaOS();
-        const osAlvoVinc = listaOSVinc.find(o => o.id === osIdVinc);
+        const osAlvoVinc = listaOSVinc.find(o => o && String(o.id || '').replace(/^#/, '').trim().toUpperCase() === osIdVincNorm);
         if (osAlvoVinc) {
+          osIdVinc = osAlvoVinc.id;
           osAlvoVinc.laudoNum = numLaudo;
           if (!isGerenteLaudo) {
             osAlvoVinc.laudoStatusCentral = 'pendente';
@@ -12170,13 +12195,24 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
           if (Array.isArray(laudoAtual.fotos) && laudoAtual.fotos.length > 0) {
             osAlvoVinc.laudoFotos = laudoAtual.fotos.slice(0, 4);
           }
-          salvarListaOS(listaOSVinc);
+          localStorage.setItem('klimatek_os_db', JSON.stringify(listaOSVinc));
+          if (typeof enviarChaveNuvem === 'function') {
+            promOsDb = enviarChaveNuvem('klimatek_os_db', listaOSVinc);
+          }
         }
       }
 
-      // Fluxo exclusivo do TÉCNICO: publica na nuvem (com as fotos!) e envia somente para a O.S. da Gerência
+      // Fluxo exclusivo do TÉCNICO: aguarda salvar O.S., banco de laudos e laudo público (com fotos!) antes de avisar
       if (!isGerenteLaudo) {
-        try { await publicarLaudoPublicoNuvem(laudoAtual); } catch (e) {}
+        try {
+          await Promise.all([
+            promLaudoDb,
+            promOsDb,
+            publicarLaudoPublicoNuvem(laudoAtual)
+          ]);
+        } catch (e) {
+          console.warn('Aviso ao sincronizar envio do laudo:', e);
+        }
         laudoOSVinculadaAtual = '';
         laudoEmRevisaoCentralNum = '';
         if (typeof registrarAuditoria === 'function') {
@@ -12452,9 +12488,10 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (!cfg) return false;
       const chaveId = String(laudo.numLaudo).replace(/[^a-zA-Z0-9_-]/g, '_');
       try {
+        const headersPub = (typeof obterHeadersNuvem === 'function') ? obterHeadersNuvem(true) : { 'Content-Type': 'application/json' };
         const res = await fetch(montarUrlEndpointNuvem(cfg, `laudos_publicos/${chaveId}`), {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: headersPub,
           body: JSON.stringify(laudo)
         });
         return res.ok;
