@@ -513,7 +513,7 @@
         try {
           const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
           if (cfg) {
-            const res = await fetch(montarUrlEndpointNuvem(cfg, `nf_arquivos/${chaveId}`));
+            const res = await fetch(montarUrlEndpointNuvem(cfg, `nf_arquivos/${chaveId}`), { headers: obterHeadersNuvem(false) });
             if (res.ok) pacote = await res.json();
           }
         } catch (e) {}
@@ -544,6 +544,212 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
+    }
+
+    /* ============================================================
+       ANEXOS PDF NA ORDEM DE SERVIÇO (GERENTE ANEXA → TÉCNICO DESIGNADO VISUALIZA)
+    ============================================================ */
+    function renderizarAnexosPdfOS(os, isGerente) {
+      const anexos = Array.isArray(os && os.anexosPdf) ? os.anexosPdf.filter(Boolean) : [];
+      if (!anexos.length) return '';
+      const chips = anexos.map(a => {
+        const kb = a.tamanho ? (a.tamanho >= 1048576 ? (a.tamanho / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(a.tamanho / 1024)) + ' KB') : '';
+        const safeOs = escHtml(os.id).replace(/'/g, "\\'");
+        const safeAid = escHtml(a.id).replace(/'/g, "\\'");
+        const safeNome = escHtml(a.nome || 'Documento.pdf').replace(/'/g, "\\'");
+        return `
+          <span style="display:inline-flex;align-items:center;gap:6px;background:#ffffff;border:1px solid #93c5fd;border-radius:9px;padding:5px 10px;font-size:0.76rem;font-weight:700;color:#1d4ed8;box-shadow:0 1px 2px rgba(15,23,42,0.04);">
+            <button type="button" onclick="abrirPdfAnexoOS('${safeOs}','${safeAid}','${safeNome}')" style="border:none;background:transparent;color:#1d4ed8;font-weight:800;font-size:0.76rem;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:0;text-align:left;" title="Abrir / baixar PDF anexado">
+              📄 ${escHtml(a.nome || 'Documento.pdf')}${kb ? ` <span style="font-weight:600;color:#64748b;font-size:0.69rem;">(${kb})</span>` : ''}
+            </button>
+            ${isGerente ? `<button type="button" onclick="removerPdfAnexoOS('${safeOs}','${safeAid}')" title="Remover PDF" style="border:none;background:#fee2e2;color:#b91c1c;width:18px;height:18px;border-radius:999px;font-size:0.7rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;">×</button>` : ''}
+          </span>`;
+      }).join('');
+      return `
+        <div style="margin-top:8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:9px 11px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <span style="font-size:0.72rem;font-weight:800;color:#1e40af;text-transform:uppercase;letter-spacing:0.03em;">
+              📎 PDFs Anexados nesta O.S. (${anexos.length})
+            </span>
+            ${isGerente ? `<button type="button" onclick="anexarPdfOS('${escHtml(os.id).replace(/'/g, "\\'")}')" style="border:1px solid #93c5fd;background:#ffffff;color:#1d4ed8;border-radius:7px;padding:3px 9px;font-size:0.71rem;font-weight:800;cursor:pointer;">＋ Adicionar PDF</button>` : `<span style="font-size:0.69rem;color:#3b82f6;font-weight:700;">Toque no PDF para abrir</span>`}
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">${chips}</div>
+        </div>`;
+    }
+
+    function anexarPdfOS(osId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
+        alert('🔒 Apenas a Gerência pode anexar PDFs nas Ordens de Serviço.');
+        return;
+      }
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'application/pdf,.pdf';
+      inp.multiple = true;
+      inp.onchange = async () => {
+        const files = Array.from(inp.files || []);
+        if (!files.length) return;
+        let adicionados = 0;
+        for (const file of files) {
+          const isPdf = (file.type || '').toLowerCase().includes('pdf') || /\.pdf$/i.test(file.name || '');
+          if (!isPdf) {
+            alert(`⚠️ "${file.name}" não é um arquivo PDF. Selecione apenas arquivos .pdf.`);
+            continue;
+          }
+          if (file.size > 8 * 1024 * 1024) {
+            alert(`⚠️ O PDF "${file.name}" é maior que 8 MB. Compacte o PDF antes de anexar.`);
+            continue;
+          }
+          const dataUrl = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result);
+            r.onerror = () => reject(new Error('Falha ao ler arquivo'));
+            r.readAsDataURL(file);
+          }).catch(() => null);
+          if (!dataUrl) continue;
+
+          const anexoId = 'pdf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+          const agoraStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+          const pacote = {
+            id: anexoId,
+            osId,
+            nome: file.name,
+            tipo: 'application/pdf',
+            tamanho: file.size,
+            salvoEm: agoraStr,
+            salvoPor: tecnicoLogado.nome || tecnicoLogado.usuario || 'Gerência',
+            dataUrl
+          };
+
+          let salvouNuvem = false;
+          try {
+            const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+            if (cfg) {
+              const res = await fetch(montarUrlEndpointNuvem(cfg, `os_anexos_pdf/${anexoId}`), {
+                method: 'PUT',
+                headers: obterHeadersNuvem(true),
+                body: JSON.stringify(pacote)
+              });
+              salvouNuvem = res.ok;
+            }
+          } catch (e) {}
+
+          if (!salvouNuvem) {
+            alert(`⚠️ Não foi possível enviar "${file.name}" para a nuvem. Verifique sua conexão e tente novamente.`);
+            continue;
+          }
+
+          try { localStorage.setItem(`klimatek_os_pdf_${anexoId}`, JSON.stringify(pacote)); } catch (e) {}
+
+          const lista = obterListaOS();
+          const os = lista.find(o => o.id === osId);
+          if (os) {
+            if (!Array.isArray(os.anexosPdf)) os.anexosPdf = [];
+            os.anexosPdf.push({
+              id: anexoId,
+              nome: file.name,
+              tamanho: file.size,
+              salvoEm: agoraStr,
+              salvoPor: pacote.salvoPor
+            });
+            salvarListaOS(lista);
+            adicionados++;
+          }
+        }
+        if (adicionados > 0) {
+          renderizarQuadroOS();
+          if (typeof registrarAuditoria === 'function') {
+            registrarAuditoria('PDF_ANEXADO_OS', `${osId} — ${adicionados} PDF(s) anexado(s)`);
+          }
+          alert(`✅ ${adicionados} PDF(s) anexado(s) na O.S. ${osId}!\nO técnico designado já pode abrir e visualizar direto na O.S. dele.`);
+        }
+      };
+      inp.click();
+    }
+
+    async function abrirPdfAnexoOS(osId, anexoId, nomeHint) {
+      let pacote = null;
+      try {
+        pacote = JSON.parse(localStorage.getItem(`klimatek_os_pdf_${anexoId}`) || 'null');
+      } catch (e) {}
+
+      if (!pacote || !pacote.dataUrl) {
+        try {
+          const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+          if (cfg) {
+            const res = await fetch(montarUrlEndpointNuvem(cfg, `os_anexos_pdf/${anexoId}`), {
+              headers: obterHeadersNuvem(false)
+            });
+            if (res.status === 403) {
+              alert('🔒 Acesso negado: este PDF só pode ser visualizado pela Gerência ou pelo técnico designado nesta O.S.');
+              return;
+            }
+            if (res.ok) {
+              pacote = await res.json();
+              if (pacote && pacote.dataUrl) {
+                try { localStorage.setItem(`klimatek_os_pdf_${anexoId}`, JSON.stringify(pacote)); } catch (e) {}
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!pacote || !pacote.dataUrl) {
+        alert('⚠️ Não foi possível carregar o PDF anexado. Verifique sua conexão e tente novamente.');
+        return;
+      }
+
+      const nomeArq = pacote.nome || nomeHint || `Anexo-${osId}.pdf`;
+      // Converte dataUrl base64 em Blob PDF para abrir suavemente no PC e no celular
+      let blobUrl = '';
+      try {
+        const parts = String(pacote.dataUrl).split(',');
+        const b64 = parts[1] || '';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        blobUrl = URL.createObjectURL(blob);
+      } catch (e) {
+        blobUrl = pacote.dataUrl;
+      }
+
+      const w = window.open('', '_blank');
+      if (w) {
+        w.document.open();
+        w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${escHtml(nomeArq)} — ${escHtml(osId)}</title><style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0f172a;font-family:Inter,Arial,sans-serif;color:#fff;min-height:100vh;display:flex;flex-direction:column}.bar{background:#0b1324;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #1e293b}.btn{background:#0284c7;color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px;white-space:nowrap}</style></head><body><div class="bar"><strong style="font-size:13px;">📄 ${escHtml(nomeArq)} (${escHtml(osId)})</strong><a class="btn" href="${blobUrl}" download="${escHtml(nomeArq)}">⬇️ Baixar PDF</a></div><iframe src="${blobUrl}" style="flex:1;width:100%;border:none;min-height:92vh;background:#fff;"></iframe></body></html>`);
+        w.document.close();
+        return;
+      }
+
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = nomeArq;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function removerPdfAnexoOS(osId, anexoId) {
+      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') return;
+      if (!confirm(`Remover este PDF anexado da O.S. ${osId}?`)) return;
+      try { localStorage.removeItem(`klimatek_os_pdf_${anexoId}`); } catch (e) {}
+      try {
+        const cfg = typeof obterConfigNuvem === 'function' ? obterConfigNuvem() : null;
+        if (cfg) {
+          await fetch(montarUrlEndpointNuvem(cfg, `os_anexos_pdf/${anexoId}`), {
+            method: 'DELETE',
+            headers: obterHeadersNuvem(false)
+          });
+        }
+      } catch (e) {}
+      const lista = obterListaOS();
+      const os = lista.find(o => o.id === osId);
+      if (os && Array.isArray(os.anexosPdf)) {
+        os.anexosPdf = os.anexosPdf.filter(a => a && a.id !== anexoId);
+        salvarListaOS(lista);
+        renderizarQuadroOS();
+      }
     }
 
     async function removerArquivoNFOS(osId) {

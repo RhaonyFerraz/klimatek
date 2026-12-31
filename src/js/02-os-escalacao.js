@@ -195,6 +195,7 @@
                 ${blocoObsOrc}
                 ${renderizarBadgePontoCampo(os)}
                 ${typeof renderizarResumoMateriaisOS === 'function' ? renderizarResumoMateriaisOS(os.id) : ''}
+                ${typeof renderizarAnexosPdfOS === 'function' ? renderizarAnexosPdfOS(os, isGerente) : ''}
               </div>
 
               <div class="field-nav-grid">
@@ -235,6 +236,7 @@
                   <button type="button" class="field-sec-btn" onclick="abrirModalHistoricoOS('${os.id}')">📜 Histórico</button>
                   ${isGerente ? `<button type="button" class="field-sec-btn" onclick="abrirModalNotificarCaminho('${os.id}')">🚗 Avisar a Caminho</button>` : ''}
                   <button type="button" class="field-sec-btn" onclick="imprimirEtiquetaOS('${os.id}')">🏷️ Etiqueta QR</button>
+                  ${isGerente ? `<button type="button" class="field-sec-btn" onclick="anexarPdfOS('${os.id}')">📎 Anexar PDF</button>` : ''}
                   ${isGerente ? `<button type="button" class="field-sec-btn" onclick="abrirModalSaidaEstoque('${os.id}')">📦 Materiais</button>` : ''}
                 </div>
               </div>
@@ -320,6 +322,7 @@
               </div>
               ${renderizarBadgePontoCampo(os)}
               ${typeof renderizarResumoMateriaisOS === 'function' ? renderizarResumoMateriaisOS(os.id) : ''}
+              ${typeof renderizarAnexosPdfOS === 'function' ? renderizarAnexosPdfOS(os, isGerente) : ''}
             </div>
 
             <div class="os-card-actions">
@@ -356,6 +359,9 @@
                   </button>
                   <button class="btn-os-mini" style="background:#f0fdf4;border:1px solid #86efac;color:#15803d;" onclick="abrirModalSaidaEstoque('${os.id}')" title="Marcar peças, gás ou materiais enviados para esta O.S.">
                     📦 Materiais
+                  </button>
+                  <button type="button" class="btn-os-mini" style="background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;" onclick="anexarPdfOS('${os.id}')" title="Anexar PDF (planta, manual, laudo, autorização) visível para o técnico designado">
+                    📎 Anexar PDF${Array.isArray(os.anexosPdf) && os.anexosPdf.length ? ` (${os.anexosPdf.length})` : ''}
                   </button>
                 ` : ''}
                 ${(() => {

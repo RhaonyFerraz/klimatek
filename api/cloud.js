@@ -1625,6 +1625,25 @@ export async function handleCloud(request, env, url) {
         return Response.json(r.data, { status: r.status });
       }
 
+      // Leitura de anexo PDF da O.S. — SOMENTE se a O.S. estiver designada a este técnico na sua unidade
+      if (method === 'GET' && relPath.startsWith('os_anexos_pdf/')) {
+        const osPath = scopedPath(effectiveUnidadeId, 'klimatek_os_db');
+        const osRes = await fbFetch(env, osPath, 'GET');
+        const listaOS = Array.isArray(osRes.data) ? osRes.data : [];
+        const anexoId = relPath.slice('os_anexos_pdf/'.length).split('/')[0];
+        const autorizado = listaOS.some(o =>
+          o &&
+          String(o.tecnicoId || '').toLowerCase() === tecUser &&
+          Array.isArray(o.anexosPdf) &&
+          o.anexosPdf.some(a => a && a.id === anexoId)
+        );
+        if (!autorizado) {
+          return Response.json({ ok: false, error: 'Acesso negado: este PDF não pertence a uma O.S. designada a você.' }, { status: 403 });
+        }
+        const r = await fbFetch(env, scopedPath(effectiveUnidadeId, relPath), 'GET');
+        return Response.json(r.data, { status: r.status, headers: { 'Cache-Control': 'no-store' } });
+      }
+
       // Escritas permitidas ao técnico dentro da SUA unidade (com merge seguro!)
       if (method === 'PUT' || method === 'PATCH') {
         const body = await request.json().catch(() => null);
@@ -1647,7 +1666,8 @@ export async function handleCloud(request, env, url) {
                 lucroEstimado: orig.lucroEstimado,
                 emitirNF: orig.emitirNF,
                 nfArquivoNome: orig.nfArquivoNome,
-                nfArquivoEm: orig.nfArquivoEm
+                nfArquivoEm: orig.nfArquivoEm,
+                anexosPdf: orig.anexosPdf
               };
             }
             return orig;
