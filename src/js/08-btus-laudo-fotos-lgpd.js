@@ -613,23 +613,33 @@
 
       const pinStr = L.senhaAcesso || '';
       const blocoPrivacidade = pinStr
-        ? `\n*PRIVACIDADE E SEGURANÇA:*\n` +
-          `O seu laudo está *BLOQUEADO para terceiros* no acesso via link ou QR Code da máquina.\n` +
-          `- Sua senha exclusiva de acesso: *${pinStr}*\n` +
-          `- Para desbloquear e deixar liberado sem senha, acesse o link abaixo, digite a senha *${pinStr}* e clique em *"Liberar Acesso"*. Caso prefira mantê-lo bloqueado, você continuará acessando apenas com a senha *${pinStr}*.\n`
+        ? `\n*🔒 PRIVACIDADE E SEGURANÇA:*\n` +
+          `O acesso direto via link ou QR Code da máquina está *protegido contra terceiros*.\n` +
+          `• Sua senha exclusiva deste laudo: *${pinStr}*\n` +
+          `• Caso deseje liberar o acesso sem senha no futuro, basta abrir o link acima, informar *${pinStr}* e clicar em *"Liberar Acesso"*.\n`
         : '';
 
+      const cabMsg = (typeof obterCabecalhoUnidadePDF === 'function') ? obterCabecalhoUnidadePDF() : null;
+      const nomeUnidadeMsg = (cabMsg && cabMsg.nome) ? cabMsg.nome : 'AMPLIX Climatização';
+      const wppUnidadeMsg  = (cabMsg && cabMsg.whatsapp) ? cabMsg.whatsapp : AMPLIX_WA_FORMATADO;
+      const emailPortalQ   = (emailVal || (L.email && L.email !== '—' ? L.email : '')) ? `&email=${encodeURIComponent(emailVal || L.email)}` : '';
+      const urlPortalCliente = `https://klimatek.com.br/?portal_cliente=1${emailPortalQ}`;
+
       const msgTexto =
-        `Olá ${L.cliente}!\n\n` +
-        `Aqui é a AMPLIX Climatização.\n\n` +
-        `Seu serviço de ${L.tipoServ || 'Climatização'} no equipamento ${L.marca || 'Ar-Condicionado'} foi concluído com sucesso pelo técnico ${L.tecnico || 'AMPLIX'}!\n\n` +
-        `*Laudo & Termo de Garantia:*\n` +
-        `- Código: ${L.numLaudo}\n` +
-        `- Garantia válida até: ${L.dataFimFmt || 'Conforme laudo'} (${L.garantiaDias || 90} dias)\n` +
+        `Olá *${L.cliente}*!\n\n` +
+        `Aqui é a *${nomeUnidadeMsg}*.\n\n` +
+        `Seu serviço de *${L.tipoServ || 'Climatização'}* no equipamento *${L.marca || 'Ar-Condicionado'}* foi concluído com sucesso pelo técnico *${L.tecnico || 'AMPLIX'}*!\n\n` +
+        `*📋 Laudo Técnico & Termo de Garantia:*\n` +
+        `• Código do Laudo: *${L.numLaudo}*\n` +
+        `• Garantia válida até: *${L.dataFimFmt || 'Conforme laudo'}* (${L.garantiaDias || 90} dias)\n\n` +
+        `*📄 1. Baixar / Abrir este Laudo Diretamente (PDF + Fotos Antes x Depois):*\n` +
+        `${L.urlConsulta}\n` +
         `${blocoPrivacidade}\n` +
-        `*Acesse e baixe seu laudo digital completo em PDF (fotos Antes x Depois e garantia):*\n` +
-        `${L.urlConsulta}\n\n` +
-        `Atenciosamente,\nAMPLIX Climatização & Sistemas HVAC\nCanal Oficial: ${AMPLIX_WA_FORMATADO} • https://klimatek.com.br`;
+        `*🛡️ 2. Ver este e TODOS os seus Laudos no Portal do Cliente:*\n` +
+        `Você também pode acompanhar este atendimento pelo *Portal do Cliente AMPLIX*. *Todos os seus laudos técnicos, fotos, certificados PMOC, histórico de manutenções e garantias* ficam salvos e organizados automaticamente por lá para consultar ou baixar quando precisar:\n` +
+        `${urlPortalCliente}\n\n` +
+        `Qualquer dúvida, estamos à disposição!\n` +
+        `Atenciosamente,\n*${nomeUnidadeMsg}*\nCanal Oficial: ${wppUnidadeMsg} • https://klimatek.com.br`;
 
       const assunto = `Laudo Técnico & Garantia AMPLIX (${L.numLaudo}) — ${L.cliente}`;
       const waUrl = montarUrlWhatsAppPadrao(L.telefone, msgTexto);
