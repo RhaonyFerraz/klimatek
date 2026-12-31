@@ -1739,18 +1739,6 @@
       const todasOS = obterListaOS();
       const container = document.getElementById('os-cards-container');
       const isGerente = (tecnicoLogado.cargo === 'gerente');
-      let mapaLaudosDbPorOS = {};
-      try {
-        const dbL = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
-        Object.values(dbL || {}).forEach(l => {
-          if (l && l.os && l.os !== '—') {
-            const kOs = String(l.os).replace(/^#/, '').trim().toUpperCase();
-            if (!mapaLaudosDbPorOS[kOs] || l.statusRevisao === 'pendente_central') {
-              mapaLaudosDbPorOS[kOs] = l;
-            }
-          }
-        });
-      } catch (e) {}
 
       // Filtro de técnico
       let filtroTecnico = 'todos';
@@ -1852,6 +1840,19 @@
       const orcsMapaObs = {};
       try {
         obterListaOrcamentos().forEach(o => { if (o && o.id && o.obs) orcsMapaObs[o.id] = String(o.obs).trim(); });
+      } catch (e) {}
+
+      const mapaLaudosDbPorOS = {};
+      try {
+        const dbL = JSON.parse(localStorage.getItem('klimatek_laudos_db') || '{}');
+        Object.values(dbL || {}).forEach(l => {
+          if (l && l.os && l.os !== '—') {
+            const kOs = String(l.os).replace(/^#/, '').trim().toUpperCase();
+            if (!mapaLaudosDbPorOS[kOs] || l.statusRevisao === 'pendente_central') {
+              mapaLaudosDbPorOS[kOs] = l;
+            }
+          }
+        });
       } catch (e) {}
 
       const listaOrcsOS = isGerente && typeof obterListaOrcamentos === 'function' ? obterListaOrcamentos() : [];
