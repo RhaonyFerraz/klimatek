@@ -1554,7 +1554,57 @@ export async function handleCloud(request, env, url) {
     // GERENTE: acesso total irrestrito APENAS dentro da sua unidade (ou filial inspecionada pela Matriz)
     if (sess.role === 'gerente') {
       const targetPath = scopedPath(effectiveUnidadeId, relPath);
-      const body = (method === 'GET' || method === 'DELETE') ? undefined : await request.json().catch(() => null);
+      let body = (method === 'GET' || method === 'DELETE') ? undefined : await request.json().catch(() => null);
+      // Merge não-destrutivo ao salvar klimatek_os_db pelo Gerente: preserva check-in/GPS/ponto recém-enviado pelo técnico!
+      if (method === 'PUT' && relPath === 'klimatek_os_db' && Array.isArray(body)) {
+        const atualRes = await fbFetch(env, targetPath, 'GET');
+        const listaAtual = Array.isArray(atualRes.data)
+          ? atualRes.data
+          : (atualRes.data && typeof atualRes.data === 'object' ? Object.values(atualRes.data).filter(Boolean) : []);
+        const mapaAtual = new Map(listaAtual.filter(o => o && o.id).map(o => [o.id, o]));
+        body = body.map(item => {
+          if (!item || !item.id) return item;
+          const orig = mapaAtual.get(item.id);
+          if (!orig) return item;
+          const merged = { ...item };
+          if (orig.checkinHora && !merged.checkinHora) {
+            merged.checkinHora = orig.checkinHora;
+            merged.checkinISO = orig.checkinISO || merged.checkinISO;
+            merged.checkinPor = orig.checkinPor || merged.checkinPor;
+            if (merged.status === 'aberto' && orig.status === 'andamento') {
+              merged.status = 'andamento';
+              merged.inicioAtendimentoEm = merged.inicioAtendimentoEm || orig.inicioAtendimentoEm;
+              merged.inicioAtendimentoPor = merged.inicioAtendimentoPor || orig.inicioAtendimentoPor;
+            }
+          }
+          if (orig.checkinGps && !merged.checkinGps) {
+            merged.checkinGps = orig.checkinGps;
+            merged.checkinGpsStatus = orig.checkinGpsStatus || 'ok';
+          }
+          if (orig.checkoutHora && !merged.checkoutHora) {
+            merged.checkoutHora = orig.checkoutHora;
+            merged.checkoutISO = orig.checkoutISO || merged.checkoutISO;
+            merged.duracaoCampo = orig.duracaoCampo || merged.duracaoCampo;
+          }
+          if (orig.checkoutGps && !merged.checkoutGps) {
+            merged.checkoutGps = orig.checkoutGps;
+            merged.checkoutGpsStatus = orig.checkoutGpsStatus || 'ok';
+          }
+          if (orig.retornoGps && !merged.retornoGps) {
+            merged.retornoGps = orig.retornoGps;
+            merged.retornoGpsStatus = orig.retornoGpsStatus || 'ok';
+          }
+          const origRegs = Array.isArray(orig.registrosPonto) ? orig.registrosPonto : [];
+          const newRegs = Array.isArray(merged.registrosPonto) ? merged.registrosPonto : [];
+          if (origRegs.length > newRegs.length) {
+            merged.registrosPonto = origRegs;
+            merged.foraDoServico = orig.foraDoServico;
+            merged.ultimaSaidaHora = orig.ultimaSaidaHora || merged.ultimaSaidaHora;
+            merged.ultimoRetornoHora = orig.ultimoRetornoHora || merged.ultimoRetornoHora;
+          }
+          return merged;
+        });
+      }
       const r = await fbFetch(env, targetPath, method, body);
       // Ao ler a raiz da Matriz, omite nós internos (unidades/convites/registry) para manter sync leve e isolado
       if (method === 'GET' && relPath === '' && isUnidadeMatriz(effectiveUnidadeId) && r.data && typeof r.data === 'object') {
@@ -1569,16 +1619,26 @@ export async function handleCloud(request, env, url) {
 
     // TÉCNICO: acesso estritamente limitado ao seu papel E à sua unidade!
     if (sess.role === 'tecnico') {
-      const tecUser = String(sess.sub || '').toLowerCase();
+      const tecUser = String(sess.sub || '').trim().toLowerCase();
+      const tecNomeNorm = String(sess.nome || '').trim().toLowerCase();
+      const ehOsDoTecnico = (o) => {
+        if (!o || typeof o !== 'object') return false;
+        const tid = String(o.tecnicoId || '').trim().toLowerCase();
+        if (tid && tid === tecUser) return true;
+        const tnome = String(o.tecnicoNome || '').trim().toLowerCase();
+        return !tid && tecNomeNorm && tnome === tecNomeNorm;
+      };
 
       // Leitura completa filtrada pelo papel do técnico dentro da sua unidade
       if (method === 'GET' && relPath === '') {
         const full = await fbFetch(env, scopedPath(effectiveUnidadeId, ''), 'GET');
         if (!full.ok || !full.data) return Response.json(full.data, { status: full.status });
         const d = full.data;
-        const osTodas = Array.isArray(d.klimatek_os_db) ? d.klimatek_os_db : [];
+        const osTodas = Array.isArray(d.klimatek_os_db)
+          ? d.klimatek_os_db
+          : (d.klimatek_os_db && typeof d.klimatek_os_db === 'object' ? Object.values(d.klimatek_os_db).filter(Boolean) : []);
         const osDoTec = osTodas
-          .filter(o => o && String(o.tecnicoId || '').toLowerCase() === tecUser)
+          .filter(ehOsDoTecnico)
           .map(sanitizeOSParaTecnico);
         const idsOsTec = new Set(osDoTec.map(o => String(o.id || '').toUpperCase()));
 
@@ -1629,11 +1689,12 @@ export async function handleCloud(request, env, url) {
       if (method === 'GET' && relPath.startsWith('os_anexos_pdf/')) {
         const osPath = scopedPath(effectiveUnidadeId, 'klimatek_os_db');
         const osRes = await fbFetch(env, osPath, 'GET');
-        const listaOS = Array.isArray(osRes.data) ? osRes.data : [];
+        const listaOS = Array.isArray(osRes.data)
+          ? osRes.data
+          : (osRes.data && typeof osRes.data === 'object' ? Object.values(osRes.data).filter(Boolean) : []);
         const anexoId = relPath.slice('os_anexos_pdf/'.length).split('/')[0];
         const autorizado = listaOS.some(o =>
-          o &&
-          String(o.tecnicoId || '').toLowerCase() === tecUser &&
+          ehOsDoTecnico(o) &&
           Array.isArray(o.anexosPdf) &&
           o.anexosPdf.some(a => a && a.id === anexoId)
         );
@@ -1650,12 +1711,14 @@ export async function handleCloud(request, env, url) {
         if (relPath === 'klimatek_os_db' && Array.isArray(body)) {
           const osPath = scopedPath(effectiveUnidadeId, 'klimatek_os_db');
           const atual = await fbFetch(env, osPath, 'GET');
-          const listaAtual = Array.isArray(atual.data) ? atual.data : [];
-          const mapaTec = new Map(body.filter(o => o && String(o.tecnicoId || '').toLowerCase() === tecUser).map(o => [o.id, o]));
+          const listaAtual = Array.isArray(atual.data)
+            ? atual.data
+            : (atual.data && typeof atual.data === 'object' ? Object.values(atual.data).filter(Boolean) : []);
+          const mapaTec = new Map(body.filter(ehOsDoTecnico).map(o => [o.id, o]));
           const mesclada = listaAtual.map(orig => {
-            if (orig && String(orig.tecnicoId || '').toLowerCase() === tecUser && mapaTec.has(orig.id)) {
+            if (ehOsDoTecnico(orig) && mapaTec.has(orig.id)) {
               const edit = mapaTec.get(orig.id);
-              return {
+              const merged = {
                 ...orig,
                 ...edit,
                 valor: orig.valor,
@@ -1669,6 +1732,19 @@ export async function handleCloud(request, env, url) {
                 nfArquivoEm: orig.nfArquivoEm,
                 anexosPdf: orig.anexosPdf
               };
+              if (orig.checkinGps && !merged.checkinGps) {
+                merged.checkinGps = orig.checkinGps;
+                merged.checkinGpsStatus = orig.checkinGpsStatus || 'ok';
+              }
+              if (orig.checkoutGps && !merged.checkoutGps) {
+                merged.checkoutGps = orig.checkoutGps;
+                merged.checkoutGpsStatus = orig.checkoutGpsStatus || 'ok';
+              }
+              if (orig.retornoGps && !merged.retornoGps) {
+                merged.retornoGps = orig.retornoGps;
+                merged.retornoGpsStatus = orig.retornoGpsStatus || 'ok';
+              }
+              return merged;
             }
             return orig;
           });

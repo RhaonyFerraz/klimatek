@@ -14,7 +14,7 @@
       return `${m}min`;
     }
 
-    function capturarGPSParaOS(osId, tipo) {
+    function capturarGPSParaOS(osId, tipo, pularEstadoCapturando = false) {
       const campoGps = tipo === 'checkin' ? 'checkinGps' : (tipo === 'inicio' ? 'inicioGps' : 'checkoutGps');
       const campoSt  = tipo === 'checkin' ? 'checkinGpsStatus' : (tipo === 'inicio' ? 'inicioGpsStatus' : 'checkoutGpsStatus');
 
@@ -49,7 +49,9 @@
         }, 'ok');
       };
 
-      atualizarOSGps(null, 'capturando');
+      if (!pularEstadoCapturando) {
+        atualizarOSGps(null, 'capturando');
+      }
 
       // 1ª tentativa: alta precisão (timeout generoso p/ permitir pop-up de permissão e GPS frio)
       navigator.geolocation.getCurrentPosition(
@@ -236,8 +238,12 @@
       const os = lista.find(o => o.id === osId);
       if (!os) return;
       const hora = formatarHoraAtualBR();
+      const nomeTec = (tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : (os.tecnicoNome || 'Técnico');
       os.checkinHora = hora;
       os.checkinISO = new Date().toISOString();
+      os.checkinPor = nomeTec;
+      os.checkinGpsStatus = 'capturando';
+      os.foraDoServico = false;
       os.checkoutHora = '';
       os.checkoutISO = '';
       os.duracaoCampo = '';
@@ -247,7 +253,7 @@
         os.status = 'andamento';
         if (!os.inicioAtendimentoEm) {
           os.inicioAtendimentoEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-          os.inicioAtendimentoPor = (tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : (os.tecnicoNome || 'Técnico');
+          os.inicioAtendimentoPor = nomeTec;
         }
       }
 
@@ -256,7 +262,7 @@
       if (typeof renderizarEscalacaoTecnicos === 'function') renderizarEscalacaoTecnicos();
       if (typeof renderizarAgendaTecnicos === 'function') renderizarAgendaTecnicos();
 
-      capturarGPSParaOS(osId, 'checkin');
+      capturarGPSParaOS(osId, 'checkin', true);
     }
 
     function registrarCheckoutOS(osId) {
@@ -267,6 +273,7 @@
       const fimISO = new Date().toISOString();
       os.checkoutHora = hora;
       os.checkoutISO = fimISO;
+      os.checkoutGpsStatus = 'capturando';
       os.duracaoCampo = calcularDuracaoCampo(os.checkinISO, fimISO);
 
       salvarListaOS(lista);
@@ -274,7 +281,7 @@
       if (typeof renderizarEscalacaoTecnicos === 'function') renderizarEscalacaoTecnicos();
       if (typeof renderizarAgendaTecnicos === 'function') renderizarAgendaTecnicos();
 
-      capturarGPSParaOS(osId, 'checkout');
+      capturarGPSParaOS(osId, 'checkout', true);
 
       if (os.status !== 'finalizado') {
         const isGerCk = Boolean(tecnicoLogado && tecnicoLogado.cargo === 'gerente');

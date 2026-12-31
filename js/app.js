@@ -4020,7 +4020,7 @@
       return `${m}min`;
     }
 
-    function capturarGPSParaOS(osId, tipo) {
+    function capturarGPSParaOS(osId, tipo, pularEstadoCapturando = false) {
       const campoGps = tipo === 'checkin' ? 'checkinGps' : (tipo === 'inicio' ? 'inicioGps' : 'checkoutGps');
       const campoSt  = tipo === 'checkin' ? 'checkinGpsStatus' : (tipo === 'inicio' ? 'inicioGpsStatus' : 'checkoutGpsStatus');
 
@@ -4055,7 +4055,9 @@
         }, 'ok');
       };
 
-      atualizarOSGps(null, 'capturando');
+      if (!pularEstadoCapturando) {
+        atualizarOSGps(null, 'capturando');
+      }
 
       // 1ª tentativa: alta precisão (timeout generoso p/ permitir pop-up de permissão e GPS frio)
       navigator.geolocation.getCurrentPosition(
@@ -4242,8 +4244,12 @@
       const os = lista.find(o => o.id === osId);
       if (!os) return;
       const hora = formatarHoraAtualBR();
+      const nomeTec = (tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : (os.tecnicoNome || 'Técnico');
       os.checkinHora = hora;
       os.checkinISO = new Date().toISOString();
+      os.checkinPor = nomeTec;
+      os.checkinGpsStatus = 'capturando';
+      os.foraDoServico = false;
       os.checkoutHora = '';
       os.checkoutISO = '';
       os.duracaoCampo = '';
@@ -4253,7 +4259,7 @@
         os.status = 'andamento';
         if (!os.inicioAtendimentoEm) {
           os.inicioAtendimentoEm = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-          os.inicioAtendimentoPor = (tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : (os.tecnicoNome || 'Técnico');
+          os.inicioAtendimentoPor = nomeTec;
         }
       }
 
@@ -4262,7 +4268,7 @@
       if (typeof renderizarEscalacaoTecnicos === 'function') renderizarEscalacaoTecnicos();
       if (typeof renderizarAgendaTecnicos === 'function') renderizarAgendaTecnicos();
 
-      capturarGPSParaOS(osId, 'checkin');
+      capturarGPSParaOS(osId, 'checkin', true);
     }
 
     function registrarCheckoutOS(osId) {
@@ -4273,6 +4279,7 @@
       const fimISO = new Date().toISOString();
       os.checkoutHora = hora;
       os.checkoutISO = fimISO;
+      os.checkoutGpsStatus = 'capturando';
       os.duracaoCampo = calcularDuracaoCampo(os.checkinISO, fimISO);
 
       salvarListaOS(lista);
@@ -4280,7 +4287,7 @@
       if (typeof renderizarEscalacaoTecnicos === 'function') renderizarEscalacaoTecnicos();
       if (typeof renderizarAgendaTecnicos === 'function') renderizarAgendaTecnicos();
 
-      capturarGPSParaOS(osId, 'checkout');
+      capturarGPSParaOS(osId, 'checkout', true);
 
       if (os.status !== 'finalizado') {
         const isGerCk = Boolean(tecnicoLogado && tecnicoLogado.cargo === 'gerente');
@@ -10764,35 +10771,78 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       }
     }
 
+    const cloudUltimaEscritaMs = {};
+    const cloudFilaEnvio = {};
+    let cloudEnviosAtivos = 0;
+    let cloudAviso401Exibido = false;
+
     async function enviarChaveNuvem(chave, dados) {
       if (cloudIgnorarPush) return;
       const cfg = obterConfigNuvem();
       if (!cfg) return;
       const tok = typeof obterTokenAuthERP === 'function' ? obterTokenAuthERP() : '';
       if (!tok) return;
-      try {
-        atualizarIndicadoresNuvem('syncing');
-        const res = await fetch(montarUrlEndpointNuvem(cfg, chave), {
-          method: 'PUT',
-          headers: obterHeadersNuvem(true),
-          body: JSON.stringify(dados)
-        });
-        if (res.ok) {
-          cloudUltimaSinc = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      cloudUltimaEscritaMs[chave] = Date.now();
+      const anterior = cloudFilaEnvio[chave] || Promise.resolve();
+
+      const tarefa = anterior.then(async () => {
+        cloudEnviosAtivos++;
+        const url = montarUrlEndpointNuvem(cfg, chave);
+        const bodyStr = JSON.stringify(dados);
+        try {
+          atualizarIndicadoresNuvem('syncing');
+          let ok = false;
+          let ultimoStatus = 0;
+          for (let tentativa = 0; tentativa < 3; tentativa++) {
+            try {
+              const res = await fetch(url, {
+                method: 'PUT',
+                headers: obterHeadersNuvem(true),
+                body: bodyStr
+              });
+              ultimoStatus = res.status;
+              if (res.ok) {
+                ok = true;
+                cloudUltimaEscritaMs[chave] = Date.now();
+                cloudUltimaSinc = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                break;
+              }
+              if (res.status === 401 || res.status === 403) {
+                if (res.status === 401 && !cloudAviso401Exibido && typeof tecnicoLogado !== 'undefined' && tecnicoLogado) {
+                  cloudAviso401Exibido = true;
+                  alert('⚠️ Sua sessão expirou e este registro ainda não foi enviado para a Gerência.\n\nFaça login novamente para sincronizar em tempo real.');
+                }
+                break;
+              }
+            } catch (errNet) {
+              console.warn(`Tentativa ${tentativa + 1} falhou ao enviar ${chave}:`, errNet);
+            }
+            if (tentativa < 2) {
+              await new Promise(r => setTimeout(r, 1500 * (tentativa + 1)));
+            }
+          }
+          if (!ok && ultimoStatus !== 401 && ultimoStatus !== 403) {
+            console.warn(`Não foi possível enviar ${chave} para a nuvem (HTTP ${ultimoStatus || 'rede'}).`);
+          }
+          // Espelha automaticamente toda coleção nos 100 GB NVMe da VPS Hostinger
+          if (/^[a-zA-Z0-9_-]+$/.test(String(chave || ''))) {
+            fetch(`/api/vps/db/${encodeURIComponent(chave)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: bodyStr
+            }).catch(() => {});
+          }
+        } catch (err) {
+          console.warn('Falha ao enviar para nuvem (salvo localmente):', err);
+        } finally {
+          cloudEnviosAtivos = Math.max(0, cloudEnviosAtivos - 1);
+          atualizarIndicadoresNuvem();
         }
-        // Espelha automaticamente toda coleção nos 100 GB NVMe da VPS Hostinger
-        if (/^[a-zA-Z0-9_-]+$/.test(String(chave || ''))) {
-          fetch(`/api/vps/db/${encodeURIComponent(chave)}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dados)
-          }).catch(() => {});
-        }
-      } catch (err) {
-        console.warn('Falha ao enviar para nuvem (salvo localmente):', err);
-      } finally {
-        atualizarIndicadoresNuvem();
-      }
+      });
+
+      cloudFilaEnvio[chave] = tarefa.catch(() => {});
+      return cloudFilaEnvio[chave];
     }
 
     async function enviarTudoParaNuvem(silencioso = false) {
@@ -10852,8 +10902,14 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
         cloudIgnorarPush = true;
         let mudou = false;
+        const agoraSync = Date.now();
         CLOUD_KEYS.forEach(k => {
           if (typeof dados[k] !== 'undefined' && dados[k] !== null) {
+            // Não sobrescreve localmente uma coleção que acabou de ser salva neste dispositivo (evita apagar check-in/GPS em trânsito)
+            const ultEscrita = cloudUltimaEscritaMs[k] || 0;
+            if (cloudEnviosAtivos > 0 || (agoraSync - ultEscrita) < 6000) {
+              return;
+            }
             const novoStr = JSON.stringify(dados[k]);
             if (localStorage.getItem(k) !== novoStr) {
               localStorage.setItem(k, novoStr);
