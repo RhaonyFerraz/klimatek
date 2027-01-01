@@ -1300,6 +1300,8 @@
         if (btnDriveG) btnDriveG.style.display = 'inline-flex';
         const btnSrG = document.getElementById('tab-btn-suporte-remoto');
         if (btnSrG) btnSrG.style.display = 'inline-flex';
+        const btnPipG = document.getElementById('tab-btn-pipeline-externo');
+        if (btnPipG) btnPipG.style.display = 'inline-flex';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'none';
         const btnBotTecG = document.getElementById('tab-btn-bot-tecnico');
         if (btnBotTecG) btnBotTecG.style.display = 'none';
@@ -1350,6 +1352,8 @@
         if (btnDriveT) btnDriveT.style.display = 'none';
         const btnSrT = document.getElementById('tab-btn-suporte-remoto');
         if (btnSrT) btnSrT.style.display = 'none';
+        const btnPipT = document.getElementById('tab-btn-pipeline-externo');
+        if (btnPipT) btnPipT.style.display = 'none';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'inline-flex';
         const btnBotTecT = document.getElementById('tab-btn-bot-tecnico');
         if (btnBotTecT) btnBotTecT.style.display = 'inline-flex';
