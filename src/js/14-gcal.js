@@ -8,11 +8,17 @@
     async function inicializarGoogleAgendaNaAba(forcar = false) {
       const box = document.getElementById('gcal-agenda-wrap');
       if (!box) return;
-      if (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente') {
+      if (!tecnicoLogado) {
         box.style.display = 'none';
         return;
       }
       box.style.display = 'block';
+      const tituloEl = box.querySelector('strong');
+      if (tituloEl) {
+        tituloEl.textContent = tecnicoLogado.cargo === 'gerente'
+          ? '📅 Google Agenda da Unidade (Gerência)'
+          : `📅 Meu Google Agenda (${tecnicoLogado.nome || 'Técnico'})`;
+      }
       try {
         const res = await fetch('/api/gcal/config', { headers: obterHeadersNuvem(false) });
         const data = await res.json().catch(() => ({}));
@@ -100,10 +106,13 @@
         alert('Conecte primeiro o Google Agenda da unidade clicando em "⚙️ Conectar Google Agenda".');
         return;
       }
+      const isGer = tecnicoLogado && tecnicoLogado.cargo === 'gerente';
       const osLista = (typeof obterListaOS === 'function' ? obterListaOS() : [])
-        .filter(o => o && !o.arquivada && o.status !== 'finalizado' && o.dataAgendada);
+        .filter(o => o && !o.arquivada && o.status !== 'finalizado' && o.dataAgendada && (isGer || o.tecnicoId === tecnicoLogado?.usuario));
       if (!osLista.length) {
-        alert('Não há O.S. abertas ou em andamento com data agendada para sincronizar.');
+        alert(isGer
+          ? 'Não há O.S. abertas ou em andamento com data agendada para sincronizar.'
+          : 'Você não tem O.S. agendadas em aberto ou em andamento para sincronizar agora.');
         return;
       }
       const eventos = osLista.map(o => {
@@ -116,7 +125,7 @@
           start: startDate.toISOString(),
           end: endDate.toISOString(),
           location: o.endereco || '',
-          description: `Cliente: ${o.cliente || ''}\nTelefone: ${o.telefone || ''}\nServiço: ${o.tipoServ || ''}\nTécnico: ${o.tecnicoNome || 'A definir'}\nDescrição: ${o.desc || ''}`
+          description: `Cliente: ${o.cliente || ''}${isGer && o.telefone ? `\nTelefone: ${o.telefone}` : ''}\nServiço: ${o.tipoServ || ''}\nTécnico: ${o.tecnicoNome || 'A definir'}\nDescrição: ${o.desc || ''}`
         };
       });
 

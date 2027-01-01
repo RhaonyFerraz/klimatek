@@ -134,27 +134,32 @@ export async function handleGCal(request, env, url) {
   if (!path.startsWith('/api/gcal/')) return null;
 
   const sess = await verifyToken(request, env);
-  if (!sess || sess.role !== 'gerente') {
-    return Response.json({ ok: false, error: 'Acesso exclusivo da Gerência da unidade.' }, { status: 403 });
+  if (!sess || (sess.role !== 'gerente' && sess.role !== 'tecnico')) {
+    return Response.json({ ok: false, error: 'Faça login no sistema AMPLIX para acessar o Google Agenda.' }, { status: 401 });
   }
 
   const hdrUnidade = request.headers.get('X-Amplix-Unidade') || '';
-  const effectiveUnidadeId = (sess.isMatriz && hdrUnidade)
+  const effectiveUnidadeId = (sess.isMatriz && sess.role === 'gerente' && hdrUnidade)
     ? sanitizeUnidadeId(hdrUnidade)
     : sanitizeUnidadeId(sess.unidadeId);
-  const cfgPath = scopedPath(effectiveUnidadeId, 'amplix_gcal_cfg');
+
+  // Gerente usa a agenda da unidade; Técnico usa a própria agenda pessoal isolada dentro da unidade!
+  const userSlug = String(sess.sub || 'tec').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+  const cfgKey = sess.role === 'gerente' ? 'amplix_gcal_cfg' : `amplix_gcal_cfg_tec_${userSlug}`;
+  const cfgPath = scopedPath(effectiveUnidadeId, cfgKey);
 
   if (path === '/api/gcal/config' && request.method === 'GET') {
     const r = await fbFetch(env, cfgPath, 'GET');
     const c = (r.ok && r.data && typeof r.data === 'object') ? r.data : {};
     return Response.json({
       ok: true,
+      role: sess.role,
       config: {
         bridgeUrl: c.bridgeUrl || '',
         hasSecret: Boolean(c.bridgeSecret),
         calendarId: c.calendarId || 'primary'
       },
-      appsScriptCode: gerarCodigoAppsScriptCalendar('AMPLIX-CAL-' + effectiveUnidadeId.toUpperCase().slice(0, 10))
+      appsScriptCode: gerarCodigoAppsScriptCalendar('AMPLIX-CAL-' + (sess.role === 'gerente' ? effectiveUnidadeId : userSlug).toUpperCase().slice(0, 10))
     }, { headers: { 'Cache-Control': 'no-store' } });
   }
 
