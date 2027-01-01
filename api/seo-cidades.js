@@ -6,6 +6,23 @@
 
 const FB_BASE = 'https://klimatek-pro-default-rtdb.firebaseio.com/klimatek_cloud';
 const WA_CENTRAL = '5511998695746';
+const WA_FILIAL_SJRP = '5519971081700';
+
+const CIDADES_FILIAL_SJRP_SET = new Set([
+  'itobi-sp',
+  'casa-branca-sp',
+  'sao-sebastiao-da-grama-sp',
+  'santa-cruz-das-palmeiras-sp',
+  'tambau-sp',
+  'sao-jose-do-rio-pardo-sp',
+  'arceburgo-mg',
+  'guaxupe-mg',
+  'guaranesia-mg',
+  'tapiratiba-sp',
+  'caconde-sp',
+  'porto-ferreira-sp',
+  'divinolandia-sp'
+]);
 
 export const CIDADES_PADRAO_AMPLIX = [
   'São João da Boa Vista - SP',
@@ -85,12 +102,13 @@ async function obterMapaCidadesComUnidades(env) {
   const mapa = new Map();
   CIDADES_PADRAO_AMPLIX.forEach(cid => {
     const slug = slugifyCidade(cid);
+    const ehFilialSjrp = CIDADES_FILIAL_SJRP_SET.has(slug);
     mapa.set(slug, {
       cidadeCompleta: cid,
       slug,
-      unidade: 'AMPLIX Central — São João da Boa Vista',
-      whatsapp: WA_CENTRAL,
-      isFilial: false
+      unidade: ehFilialSjrp ? 'AMPLIX São José do Rio Pardo' : 'AMPLIX Central — São João da Boa Vista',
+      whatsapp: ehFilialSjrp ? WA_FILIAL_SJRP : WA_CENTRAL,
+      isFilial: ehFilialSjrp
     });
   });
 
@@ -120,7 +138,8 @@ async function obterMapaCidadesComUnidades(env) {
       : (registry && typeof registry === 'object' ? Object.values(registry) : []);
     listaReg.forEach(u => {
       if (!u || u.ativa === false || !Array.isArray(u.cidadesCobertura)) return;
-      const wpp = normalizarWhatsApp(u.whatsappAtendimento || u.telefone || WA_CENTRAL);
+      const wppFallbackFil = u.id === 'filial-sao-jose-do-rio-pardo-sp' ? WA_FILIAL_SJRP : (u.telefone || WA_CENTRAL);
+      const wpp = normalizarWhatsApp(u.whatsappAtendimento || wppFallbackFil);
       const uNome = u.nome || 'AMPLIX Filial';
       u.cidadesCobertura.forEach(cid => {
         const limpo = String(cid || '').trim();

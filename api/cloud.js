@@ -300,7 +300,7 @@ export async function handleCloud(request, env, url) {
           .filter(u => u && u.ativa !== false)
           .map(u => ({
             nome: u.nome || u.id,
-            whatsapp: u.whatsappAtendimento || u.telefone || '(11) 99869-5746',
+            whatsapp: u.whatsappAtendimento || (u.id === 'filial-sao-jose-do-rio-pardo-sp' ? '(19) 97108-1700' : (u.telefone || '(11) 99869-5746')),
             cidades: Array.isArray(u.cidadesCobertura) ? u.cidadesCobertura : []
           }))
       ];
