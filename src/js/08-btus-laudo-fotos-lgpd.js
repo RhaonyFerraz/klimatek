@@ -1434,7 +1434,7 @@
   <!-- Footer -->
   <div class="doc-footer">
     ${(() => {
-      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', endereco: 'Itobi, SP', cnpj: '26.265.129/0001-15', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
+      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', endereco: 'São João da Boa Vista, SP', cnpj: '26.265.129/0001-15', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
       const linhaInfo = [uPdf.nome, uPdf.endereco || uPdf.cidade, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : ''].filter(Boolean).join(' • ');
       const linhaContato = [uPdf.whatsappAtendimento, uPdf.emailAtendimento].filter(Boolean).join(' • ');
       return `

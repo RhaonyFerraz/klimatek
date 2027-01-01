@@ -674,7 +674,7 @@ ${barraAcaoTop}
     <div>
       <img src="${logoAbsUrl}" alt="AMPLIX" style="height:48px;width:auto;display:block;margin-bottom:4px;" />
       ${(() => {
-        const uPdf = (o && o.unidadePerfil) || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'Itobi - SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' });
+        const uPdf = (o && o.unidadePerfil) || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'São João da Boa Vista - SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' });
         const subLinha = [uPdf.nome, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : '', uPdf.endereco].filter(Boolean).join(' • ');
         return `<div style="font-size:10.5px;color:#64748b;letter-spacing:0.06em;text-transform:uppercase;font-weight:700;">${escHtml(subLinha || 'Especialistas em Climatização & HVAC')}</div>`;
       })()}
@@ -746,7 +746,7 @@ ${barraAcaoTop}
   <div class="ftr">
     <img src="${logoAbsUrl}" alt="AMPLIX" style="height:22px;width:auto;" />
     ${(() => {
-      const uPdf = (o && o.unidadePerfil) || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { emailAtendimento: 'contato@klimatek.com.br', whatsappAtendimento: '(11) 99869-5746', cidade: 'Itobi - SP', cnpj: '26.265.129/0001-15' });
+      const uPdf = (o && o.unidadePerfil) || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { emailAtendimento: 'contato@klimatek.com.br', whatsappAtendimento: '(11) 99869-5746', cidade: 'São João da Boa Vista - SP', cnpj: '26.265.129/0001-15' });
       const rodape = [uPdf.emailAtendimento, uPdf.whatsappAtendimento, uPdf.cidade || uPdf.endereco, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : ''].filter(Boolean).join(' • ');
       return `<div>${escHtml(rodape)}</div>`;
     })()}
@@ -1010,11 +1010,11 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
   <div class="sig-wrap">
     ${(() => {
-      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX CLIMATIZAÇÃO', cidade: 'Itobi - SP', responsavel: 'Rhaony', cnpj: '26.265.129/0001-15', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
+      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX CLIMATIZAÇÃO', cidade: 'São João da Boa Vista - SP', responsavel: 'Rhaony', cnpj: '26.265.129/0001-15', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
       const rodapeRec = [uPdf.emailAtendimento, uPdf.whatsappAtendimento, uPdf.nome, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : ''].filter(Boolean).join(' • ');
       return `
     <div style="font-size:11px;color:#64748b;">
-      ${escHtml(uPdf.cidade || 'Itobi - SP')}, ${formatarDataBR(f.data)}<br>
+      ${escHtml(uPdf.cidade || 'São João da Boa Vista - SP')}, ${formatarDataBR(f.data)}<br>
       Autenticação digital: <strong>${f.id}</strong>
     </div>
     <div class="sig-col">
@@ -1148,7 +1148,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         `).join('')
         : `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:14px;">Nenhuma O.S. registrada em ${escHtml(tituloMes)}.</td></tr>`;
 
-      const uPdfFech = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'Rua Antonio Luiz Pires, 1359 — Itobi/SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
+      const uPdfFech = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'São João da Boa Vista - SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
       const msgContador = encodeURIComponent(
         `📊 *FECHAMENTO MENSAL ${uPdfFech.nome} — ${tituloMes}*\n` +
         `• Razão Social: ${uPdfFech.razaoSocial}${uPdfFech.cnpj ? ' (CNPJ ' + uPdfFech.cnpj + ')' : ''}\n\n` +

@@ -156,7 +156,7 @@
           </tr>
         `).join('');
 
-        const uOrc = orc.unidadePerfil || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', cnpj: '26.265.129/0001-15', endereco: 'Itobi - SP', whatsappAtendimento: '(11) 99869-5746' });
+        const uOrc = orc.unidadePerfil || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', cnpj: '26.265.129/0001-15', endereco: 'São João da Boa Vista - SP', whatsappAtendimento: '(11) 99869-5746' });
         const empTxt = [uOrc.nome || 'AMPLIX', uOrc.cnpj ? 'CNPJ ' + uOrc.cnpj : ''].filter(Boolean).join(' • ');
         const endTelTxt = [uOrc.endereco || uOrc.cidade, uOrc.whatsappAtendimento].filter(Boolean).join(' • ');
         det.innerHTML = `

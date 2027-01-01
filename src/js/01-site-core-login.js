@@ -1606,8 +1606,8 @@
         nome: 'AMPLIX Climatização',
         razaoSocial: 'Rhaony Moura Ferraz',
         cnpj: '26.265.129/0001-15',
-        endereco: 'Rua Antonio Luiz Pires, 1359 — Itobi/SP',
-        cidade: 'Itobi - SP',
+        endereco: 'São João da Boa Vista - SP',
+        cidade: 'São João da Boa Vista - SP',
         responsavel: 'Rhaony Moura Ferraz',
         whatsappAtendimento: '(11) 99869-5746',
         emailAtendimento: 'contato@klimatek.com.br'
