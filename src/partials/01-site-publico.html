@@ -316,11 +316,11 @@
       <div class="cinema-media-stack">
         <div class="cinema-slide active" data-slide="0">
           <img src="imagenscinema/img2.webp" alt="Climatização residencial de alto padrão AMPLIX" class="cinema-img"
-            loading="eager" />
+            width="1280" height="720" loading="eager" />
         </div>
         <div class="cinema-slide" data-slide="1">
           <img src="imagenscinema/img3.webp" alt="Fluxo de ar puro e climatização inteligente AMPLIX"
-            class="cinema-img" loading="lazy" decoding="async" />
+            class="cinema-img" width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="cinema-vignette"></div>
       </div>
@@ -893,15 +893,15 @@
 
         <div class="loja-filters-row">
           <input type="text" id="loja-busca" class="loja-input" placeholder="🔎 Buscar marca, modelo, Wi-Fi, R-32..." oninput="aplicarFiltrosLoja()" />
-          <select id="loja-marca" class="loja-select" onchange="aplicarFiltrosLoja()">
+          <select id="loja-marca" class="loja-select" aria-label="Filtrar por marca" onchange="aplicarFiltrosLoja()">
             <option value="">Todas as Marcas</option>
           </select>
-          <select id="loja-ciclo" class="loja-select" onchange="aplicarFiltrosLoja()">
+          <select id="loja-ciclo" class="loja-select" aria-label="Filtrar por ciclo" onchange="aplicarFiltrosLoja()">
             <option value="">Todos os Ciclos</option>
             <option value="Só Frio">❄️ Só Frio</option>
             <option value="Quente/Frio">🔥❄️ Quente e Frio</option>
           </select>
-          <select id="loja-ordem" class="loja-select" onchange="aplicarFiltrosLoja()">
+          <select id="loja-ordem" class="loja-select" aria-label="Ordenar produtos" onchange="aplicarFiltrosLoja()">
             <option value="price_asc">Menor Preço</option>
             <option value="price_desc">Maior Preço</option>
             <option value="name_asc">Nome (A–Z)</option>
@@ -947,7 +947,7 @@
         <div class="loc-art-card">
           <img src="imgamplix/locacao-amplix-hero.jpg?v=2"
             alt="Locação de máquinas de climatização AMPLIX — Split, Piso-Teto, Cassete e Climatizadores Industriais"
-            class="loc-art-img" loading="lazy" />
+            class="loc-art-img" width="1280" height="720" loading="lazy" decoding="async" />
           <div class="loc-art-overlay">
             <span class="loc-art-pill">AMPLIX LOCAÇÃO • FROTA COMPLETA</span>
             <div class="loc-machine-tags">
@@ -1068,7 +1068,7 @@
         <div class="frq-photo-card">
           <img src="imgamplix/franquias-amplix-hero.jpg"
             alt="Expansão Nacional de Franquias AMPLIX Climatização em todo o Brasil"
-            class="frq-photo-img" loading="lazy" />
+            class="frq-photo-img" width="1280" height="720" loading="lazy" decoding="async" />
           <div class="frq-photo-overlay">
             <span class="frq-photo-pill">MODELO CHAVE NA MÃO • REDE NACIONAL AMPLIX</span>
             <div class="frq-photo-stats">
@@ -1172,14 +1172,14 @@
             <input type="text" id="frq-nome" placeholder="Seu nome completo *" required />
             <input type="tel" id="frq-tel" placeholder="Seu WhatsApp com DDD *" required />
             <input type="text" id="frq-cidade" placeholder="Cidade / Estado pretendido (Ex: Campinas - SP) *" required />
-            <select id="frq-regiao">
+            <select id="frq-regiao" aria-label="Selecionar região de interesse">
               <option value="Sudeste">Região: Sudeste</option>
               <option value="Sul">Região: Sul</option>
               <option value="Centro-Oeste">Região: Centro-Oeste</option>
               <option value="Nordeste">Região: Nordeste</option>
               <option value="Norte">Região: Norte</option>
             </select>
-            <select id="frq-perfil" style="grid-column:1/-1;">
+            <select id="frq-perfil" aria-label="Selecionar perfil do investidor" style="grid-column:1/-1;">
               <option value="Empresário / Investidor">Perfil: Empresário / Investidor buscando negócio escalável</option>
               <option value="Já atua com Climatização / HVAC">Perfil: Já atuo no setor de climatização e quero virar unidade AMPLIX</option>
               <option value="Engenheiro / Técnico">Perfil: Engenheiro / Técnico buscando estrutura completa para crescer</option>
@@ -1286,7 +1286,7 @@
         <form id="form-cursos-amplix" class="curso-enroll-form" onsubmit="enviarInscricaoCurso(event)">
           <input type="text" id="cur-nome" placeholder="Seu nome completo *" required />
           <input type="tel" id="cur-tel" placeholder="Seu WhatsApp com DDD *" required />
-          <select id="cur-trilha">
+          <select id="cur-trilha" aria-label="Selecionar trilha do curso">
             <option value="Curso de Climatização — Nível Iniciante">Trilha: Iniciante (Do Zero à 1ª Instalação)</option>
             <option value="Curso de Climatização — Especialização Avançada (Inverter, VRF & PMOC)">Trilha: Avançado (Inverter, VRF &amp; PMOC)</option>
             <option value="Combo Completo AMPLIX Academy (Iniciante + Avançado)">Trilha: Combo Completo (Iniciante + Avançado)</option>
