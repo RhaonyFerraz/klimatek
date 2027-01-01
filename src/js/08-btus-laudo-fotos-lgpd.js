@@ -2113,7 +2113,21 @@
       window.open(`https://wa.me/5511998695746?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     }
 
-    // Carrega o catálogo da Loja automaticamente assim que a página iniciar
+    // Carrega o catálogo da Loja sob demanda ao se aproximar da seção #loja (reduz TBT e rede inicial)
     window.addEventListener('DOMContentLoaded', () => {
-      carregarCatalogoLoja();
+      const secLoja = document.getElementById('loja');
+      const abrirLojaDireto = window.location.pathname.toLowerCase().startsWith('/loja')
+        || window.location.hash === '#loja'
+        || new URLSearchParams(window.location.search).get('loja') === '1';
+      if (abrirLojaDireto || !secLoja || typeof IntersectionObserver === 'undefined') {
+        carregarCatalogoLoja();
+        return;
+      }
+      const obsLoja = new IntersectionObserver((entries) => {
+        if (entries.some(e => e.isIntersecting)) {
+          obsLoja.disconnect();
+          if (!lojaCarregada) carregarCatalogoLoja();
+        }
+      }, { rootMargin: '700px 0px' });
+      obsLoja.observe(secLoja);
     });
