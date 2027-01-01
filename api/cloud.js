@@ -61,7 +61,7 @@ async function signToken(payload, env) {
   return `${header}.${body}.${sig}`;
 }
 
-async function verifyToken(request, env) {
+export async function verifyToken(request, env) {
   const auth = request.headers.get('Authorization') || '';
   const m = auth.match(/^Bearer\s+([^\s]+)$/i);
   if (!m) return null;
@@ -119,7 +119,7 @@ function fbUrl(env, path) {
   return `${base}/klimatek_cloud${cleanPath ? '/' + cleanPath : ''}.json${authQ}`;
 }
 
-function sanitizeUnidadeId(raw) {
+export function sanitizeUnidadeId(raw) {
   const s = String(raw || '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
@@ -141,7 +141,7 @@ function isSharedPublicPath(relPath) {
   );
 }
 
-function scopedPath(unidadeId, relPath) {
+export function scopedPath(unidadeId, relPath) {
   const clean = String(relPath || '').replace(/^\/+|\/+$/g, '');
   if (isUnidadeMatriz(unidadeId) || isSharedPublicPath(clean)) return clean;
   return clean ? `unidades/${unidadeId}/${clean}` : `unidades/${unidadeId}`;
@@ -152,7 +152,7 @@ async function listarUnidadesRegistry(env) {
   return (r.ok && Array.isArray(r.data)) ? r.data.filter(Boolean) : [];
 }
 
-async function fbFetch(env, path, method = 'GET', bodyObj = undefined) {
+export async function fbFetch(env, path, method = 'GET', bodyObj = undefined) {
   const init = { method, headers: {} };
   if (bodyObj !== undefined) {
     init.headers['Content-Type'] = 'application/json';

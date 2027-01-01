@@ -5,6 +5,7 @@ import { handleCloud } from './api/cloud.js';
 import { handleLoja } from './api/loja.js';
 import { handleLaudoVisitaPublico } from './api/laudo-visita.js';
 import { handleSeoCidades } from './api/seo-cidades.js';
+import { handleEmailGmail } from './api/email-gmail.js';
 
 export default {
   async fetch(request, env) {
@@ -50,6 +51,11 @@ export default {
     if (url.pathname.startsWith('/api/cloud/')) {
       const cloudRes = await handleCloud(request, env, url);
       if (cloudRes) return cloudRes;
+    }
+
+    if (url.pathname.startsWith('/api/email/')) {
+      const emailRes = await handleEmailGmail(request, env, url);
+      if (emailRes) return emailRes;
     }
 
     if (url.pathname.startsWith('/api/loja/')) {

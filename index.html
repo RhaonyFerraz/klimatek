@@ -143,7 +143,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="css/style.css?v=175" />
+  <link rel="stylesheet" href="css/style.css?v=176" />
 </head>
 
 <body>
@@ -2302,6 +2302,13 @@
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg> <span>CRM &amp; Clientes</span> <span class="tab-badge-count purple" id="badge-crm-total">0</span>
         </button>
+        <button class="portal-tab-btn" id="tab-btn-email" onclick="trocarAbaPortal('email')" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+            <polyline points="22,6 12,13 2,6" />
+          </svg> <span>E-mail</span> <span class="tab-badge-count" id="badge-email-nao-lidos">0</span>
+        </button>
         <button class="portal-tab-btn" id="tab-btn-indicar-cliente" onclick="abrirModalIndicarClienteTec()"
           style="display:none;">
           <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
@@ -2450,6 +2457,133 @@
             style="background:#ffffff;color:#0b1324;border-color:transparent;font-weight:800;font-size:0.78rem;padding:7px 14px;">
             ← Voltar para AMPLIX Matriz
           </button>
+        </div>
+
+        <!-- ================= ABA: E-MAIL AMPLIX INTEGRADO AO GMAIL (ISOLADO POR UNIDADE) ================= -->
+        <div class="portal-tab-content" id="tab-content-email">
+          <div class="mail-toolbar">
+            <div class="mail-toolbar-left">
+              <button type="button" class="btn-emitir" style="padding:9px 15px;font-size:0.82rem;" onclick="mostrarPainelEmail('compose')">
+                ✉️ Escrever E-mail
+              </button>
+              <button type="button" class="mail-folder-btn active" onclick="trocarPastaEmailAmplix('inbox', this)">📥 Caixa de Entrada</button>
+              <button type="button" class="mail-folder-btn" onclick="trocarPastaEmailAmplix('unread', this)">🔔 Não Lidos</button>
+              <button type="button" class="mail-folder-btn" onclick="trocarPastaEmailAmplix('sent', this)">📤 Enviados</button>
+            </div>
+            <div class="mail-toolbar-right">
+              <input type="search" id="mail-search-input" class="mail-search-inp" placeholder="Buscar por remetente ou assunto..." onkeydown="if(event.key==='Enter'){carregarListaEmailsAmplix();}" />
+              <button type="button" class="crm-action-btn" onclick="carregarListaEmailsAmplix()" title="Atualizar e-mails">🔄 Atualizar</button>
+              <button type="button" class="crm-action-btn" onclick="mostrarPainelEmail('config')" title="Conectar Gmail e configurar assinatura">⚙️ Conectar / Assinatura</button>
+            </div>
+          </div>
+
+          <div id="mail-conta-conectada-lbl" style="font-size:0.78rem;color:#475569;margin-bottom:10px;padding:0 2px;"></div>
+
+          <!-- VISÃO 1: CAIXA DE ENTRADA + LEITOR -->
+          <div id="mail-view-split" class="mail-split">
+            <div class="mail-list-col" id="mail-list-items">
+              <div style="padding:32px 14px;text-align:center;color:#94a3b8;font-size:0.84rem;">Conecte o Gmail da unidade para visualizar seus e-mails aqui.</div>
+            </div>
+            <div class="mail-reader-col" id="mail-reader-pane">
+              <div style="padding:48px 20px;text-align:center;color:#94a3b8;font-size:0.86rem;">
+                <div style="font-size:2rem;margin-bottom:8px;">📧</div>
+                Selecione um e-mail na lista ao lado para ler e responder diretamente por aqui.
+              </div>
+            </div>
+          </div>
+
+          <!-- VISÃO 2: ESCREVER NOVO E-MAIL -->
+          <div id="mail-view-compose" class="mail-panel-card" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+              <h3 style="margin:0;font-size:1.05rem;color:#0b1324;">✉️ Novo E-mail Oficial AMPLIX</h3>
+              <button type="button" class="crm-action-btn" onclick="mostrarPainelEmail('inbox')">← Voltar para Caixa de Entrada</button>
+            </div>
+            <form onsubmit="enviarNovoEmailAmplix(event)" style="display:flex;flex-direction:column;gap:10px;">
+              <select id="mail-compose-crm-pick" class="mail-inp" onchange="if(this.value){document.getElementById('mail-compose-to').value=this.value;}">
+                <option value="">👥 Selecionar e-mail de um cliente do CRM...</option>
+              </select>
+              <input type="email" id="mail-compose-to" class="mail-inp" placeholder="Para: cliente@exemplo.com.br" required />
+              <input type="text" id="mail-compose-subject" class="mail-inp" placeholder="Assunto do e-mail *" required />
+              <textarea id="mail-compose-body" class="mail-inp" rows="7" placeholder="Escreva sua mensagem aqui..." required></textarea>
+
+              <div style="margin-top:4px;">
+                <div style="font-size:0.74rem;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:6px;">✒️ Assinatura que vai automaticamente no rodapé:</div>
+                <div id="mail-sig-preview"></div>
+              </div>
+
+              <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+                <button type="button" class="crm-action-btn" onclick="mostrarPainelEmail('inbox')">Cancelar</button>
+                <button type="submit" id="btn-mail-compose-send" class="btn-emitir" style="padding:10px 22px;">📤 Enviar E-mail</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- VISÃO 3: CONFIGURAÇÃO DO GMAIL + ASSINATURA DA UNIDADE -->
+          <div id="mail-view-config" class="mail-panel-card" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h3 style="margin:0;font-size:1.05rem;color:#0b1324;">⚙️ Conectar Gmail da Unidade &amp; Assinatura Oficial</h3>
+                <p style="margin:3px 0 0;font-size:0.78rem;color:#64748b;">100% gratuito (R$ 0/mês) e isolado para esta unidade. Envia com sua máscara @grupoamplix.com.br.</p>
+              </div>
+              <button type="button" class="crm-action-btn" onclick="mostrarPainelEmail('inbox')">← Voltar</button>
+            </div>
+
+            <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:14px;margin-bottom:16px;">
+              <div style="font-size:0.82rem;font-weight:800;color:#0369a1;margin-bottom:6px;">⚡ Como conectar o Gmail desta unidade em 2 minutos:</div>
+              <ol style="margin:0 0 10px 18px;font-size:0.78rem;color:#334155;line-height:1.55;">
+                <li>Clique no botão abaixo para copiar o código do conector AMPLIX.</li>
+                <li>Acesse <strong>script.google.com</strong> logado no Gmail desta unidade → clique em <strong>Novo projeto</strong>, apague tudo e cole o código.</li>
+                <li>Clique em <strong>Implantar → Nova implantação → Tipo: App da Web</strong> (Executar como: <em>Eu</em> | Quem pode acessar: <em>Qualquer pessoa</em>) e autorize.</li>
+                <li>Copie a <strong>URL do App da Web</strong> (termina em <code>/exec</code>) e a <strong>AMPLIX_SECRET</strong> e salve abaixo!</li>
+              </ol>
+              <button type="button" class="crm-action-btn primary" onclick="copiarCodigoConectorGmailAmplix(this)">
+                📋 Copiar Código do Conector Gmail (Apps Script)
+              </button>
+            </div>
+
+            <form onsubmit="salvarConfigEmailAmplix(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+              <div style="grid-column:1/-1;">
+                <label for="mail-cfg-url" class="mail-lbl">URL do Conector Google Apps Script (termina em /exec) *</label>
+                <input type="url" id="mail-cfg-url" class="mail-inp" placeholder="https://script.google.com/macros/s/.../exec" required />
+              </div>
+              <div>
+                <label for="mail-cfg-secret" class="mail-lbl">Chave Secreta (AMPLIX_SECRET)</label>
+                <input type="password" id="mail-cfg-secret" class="mail-inp" placeholder="Mesma chave do código Apps Script" />
+                <small id="mail-cfg-secret-status" style="font-size:0.7rem;color:#64748b;"></small>
+              </div>
+              <div>
+                <label for="mail-cfg-alias" class="mail-lbl">E-mail Máscara / Alias (ex: contato@grupoamplix.com.br)</label>
+                <input type="email" id="mail-cfg-alias" class="mail-inp" placeholder="contato@grupoamplix.com.br" oninput="atualizarPreviewAssinaturaEmail()" />
+              </div>
+              <div>
+                <label for="mail-cfg-nome" class="mail-lbl">Nome na Assinatura</label>
+                <input type="text" id="mail-cfg-nome" class="mail-inp" placeholder="Ex: Rhaony Ferraz" oninput="atualizarPreviewAssinaturaEmail()" />
+              </div>
+              <div>
+                <label for="mail-cfg-cargo" class="mail-lbl">Cargo / Setor</label>
+                <input type="text" id="mail-cfg-cargo" class="mail-inp" placeholder="Atendimento & Engenharia HVAC" oninput="atualizarPreviewAssinaturaEmail()" />
+              </div>
+              <div>
+                <label for="mail-cfg-unidade" class="mail-lbl">Unidade / Filial na Assinatura</label>
+                <input type="text" id="mail-cfg-unidade" class="mail-inp" placeholder="AMPLIX São José do Rio Pardo" oninput="atualizarPreviewAssinaturaEmail()" />
+              </div>
+              <div>
+                <label for="mail-cfg-tel" class="mail-lbl">WhatsApp na Assinatura</label>
+                <input type="text" id="mail-cfg-tel" class="mail-inp" placeholder="(19) 97108-1700" oninput="atualizarPreviewAssinaturaEmail()" />
+              </div>
+              <div>
+                <label for="mail-cfg-site" class="mail-lbl">Site na Assinatura</label>
+                <input type="text" id="mail-cfg-site" class="mail-inp" placeholder="www.grupoamplix.com.br" oninput="atualizarPreviewAssinaturaEmail()" />
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding-top:20px;">
+                <input type="checkbox" id="mail-cfg-ass-ativa" checked />
+                <label for="mail-cfg-ass-ativa" style="font-size:0.8rem;font-weight:700;color:#0f172a;cursor:pointer;">Incluir assinatura oficial AMPLIX automaticamente em todos os envios</label>
+              </div>
+              <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+                <button type="submit" id="btn-salvar-cfg-email" class="btn-emitir" style="padding:10px 22px;">💾 Salvar e Conectar Gmail</button>
+              </div>
+            </form>
+          </div>
         </div>
 
         <!-- ================= ABA EXCLUSIVA MATRIZ: GESTÃO DE FILIAIS & FRANQUIAS ================= -->
@@ -6577,7 +6711,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=175" defer></script>
+  <script src="js/app.js?v=176" defer></script>
 </body>
 
 </html>
