@@ -143,7 +143,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="css/style.css?v=179" />
+  <link rel="stylesheet" href="css/style.css?v=180" />
 </head>
 
 <body>
@@ -4668,6 +4668,61 @@
           </div>
 
           <div id="agenda-visual-container"></div>
+
+          <!-- INTEGRAÇÃO GOOGLE AGENDA (ISOLADA POR UNIDADE) -->
+          <div id="gcal-agenda-wrap" class="mail-panel-card" style="margin-top:16px;display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:0.96rem;color:#0b1324;">📅 Google Agenda Integrado</strong>
+                <span id="gcal-status-pill" style="font-size:0.72rem;font-weight:800;padding:3px 10px;border-radius:999px;background:#f1f5f9;color:#475569;">⚪ Não conectado</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="crm-action-btn primary" onclick="sincronizarOSComGoogleAgenda(this)">🔄 Sincronizar O.S. no Google Agenda</button>
+                <button type="button" class="crm-action-btn" onclick="alternarPainelNovoEventoGCal()">➕ Novo Compromisso</button>
+                <button type="button" class="crm-action-btn" onclick="carregarEventosGoogleAgenda()">👁️ Atualizar</button>
+                <button type="button" class="crm-action-btn" onclick="alternarPainelConfigGCal()">⚙️ Conectar Google Agenda</button>
+              </div>
+            </div>
+
+            <!-- FORM NOVO EVENTO -->
+            <form id="gcal-novo-evento-panel" onsubmit="criarEventoGoogleAgendaAmplix(event)" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:12px;">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;">
+                <input type="text" id="gcal-ev-titulo" class="mail-inp" placeholder="Título do compromisso *" required />
+                <input type="date" id="gcal-ev-data" class="mail-inp" required />
+                <input type="time" id="gcal-ev-hora" class="mail-inp" value="09:00" />
+                <input type="text" id="gcal-ev-local" class="mail-inp" placeholder="Endereço / Local (opcional)" />
+                <input type="text" id="gcal-ev-desc" class="mail-inp" placeholder="Observações (opcional)" style="grid-column:1/-1;" />
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+                <button type="button" class="crm-action-btn" onclick="alternarPainelNovoEventoGCal()">Cancelar</button>
+                <button type="submit" id="btn-gcal-criar-ev" class="btn-emitir" style="padding:8px 16px;font-size:0.8rem;">💾 Salvar no Google Agenda</button>
+              </div>
+            </form>
+
+            <!-- PAINEL CONFIGURAÇÃO -->
+            <div id="gcal-config-panel" style="display:none;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:14px;margin-bottom:12px;">
+              <div style="font-size:0.8rem;font-weight:800;color:#0369a1;margin-bottom:6px;">⚡ Conectar Google Agenda desta unidade em 2 minutos (R$ 0/mês):</div>
+              <ol style="margin:0 0 10px 18px;font-size:0.76rem;color:#334155;line-height:1.55;">
+                <li>Clique abaixo para copiar o código do conector Google Agenda AMPLIX.</li>
+                <li>Acesse <strong>script.google.com</strong> na conta Google da unidade → <strong>Novo projeto</strong> → cole o código → <strong>Implantar → App da Web</strong> (<em>Executar como: Eu | Quem pode acessar: Qualquer pessoa</em>).</li>
+                <li>Cole a URL (<code>/exec</code>) e a <strong>AMPLIX_SECRET</strong> abaixo e salve!</li>
+              </ol>
+              <button type="button" class="crm-action-btn primary" style="margin-bottom:10px;" onclick="copiarCodigoConectorGCalAmplix(this)">📋 Copiar Código do Conector Google Agenda</button>
+              <form onsubmit="salvarConfigGCalAmplix(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">
+                <input type="url" id="gcal-cfg-url" class="mail-inp" placeholder="URL do Apps Script (termina em /exec) *" required />
+                <input type="password" id="gcal-cfg-secret" class="mail-inp" placeholder="Chave Secreta (AMPLIX_SECRET)" />
+                <input type="text" id="gcal-cfg-calid" class="mail-inp" placeholder="ID da Agenda (padrão: primary)" value="primary" />
+                <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;">
+                  <button type="button" class="crm-action-btn" onclick="alternarPainelConfigGCal()">Fechar</button>
+                  <button type="submit" id="btn-gcal-salvar-cfg" class="btn-emitir" style="padding:8px 16px;font-size:0.8rem;">💾 Salvar e Conectar Google Agenda</button>
+                </div>
+              </form>
+            </div>
+
+            <div id="gcal-eventos-lista">
+              <div style="padding:10px;color:#64748b;font-size:0.8rem;">Conecte o Google Agenda para sincronizar automaticamente todas as O.S. agendadas e visualizar seus próximos 14 dias aqui.</div>
+            </div>
+          </div>
         </div>
 
       </div><!-- /.portal-workspace -->
@@ -6920,7 +6975,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=179" defer></script>
+  <script src="js/app.js?v=180" defer></script>
 </body>
 
 </html>

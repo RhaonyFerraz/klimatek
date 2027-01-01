@@ -1083,6 +1083,7 @@
         renderizarDashboardGerencial();
       } else if (aba === 'agenda') {
         renderizarAgendaTecnicos();
+        if (typeof inicializarGoogleAgendaNaAba === 'function') inicializarGoogleAgendaNaAba();
       } else if (aba === 'laudo') {
         if (typeof atualizarProxDataPMOC === 'function' && !document.getElementById('l-pmoc-prox')?.value) atualizarProxDataPMOC();
         setTimeout(inicializarCanvasAssinatura, 80);
