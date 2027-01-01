@@ -2,13 +2,30 @@
 <html lang="pt-BR">
 
 <head>
-  <!-- Google Tag / Google Analytics (GTM-P9DL3GT7) -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-P9DL3GT7"></script>
+  <!-- Google Tag / Google Analytics (GTM-P9DL3GT7) — carregamento adiado p/ PageSpeed Mobile -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
     gtag('js', new Date());
     gtag('config', 'GTM-P9DL3GT7');
+    (function () {
+      var gtmCarregado = false;
+      function carregarGTM() {
+        if (gtmCarregado) return;
+        gtmCarregado = true;
+        ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) {
+          window.removeEventListener(ev, carregarGTM, true);
+        });
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P9DL3GT7';
+        document.head.appendChild(s);
+      }
+      ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) {
+        window.addEventListener(ev, carregarGTM, { passive: true, capture: true, once: true });
+      });
+      window.addEventListener('load', function () { setTimeout(carregarGTM, 5500); }, { once: true });
+    })();
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -101,7 +118,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="css/style.css?v=169" />
+  <link rel="stylesheet" href="css/style.css?v=170" />
 </head>
 
 <body>
@@ -115,7 +132,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=169" defer></script>
+  <script src="js/app.js?v=170" defer></script>
 </body>
 
 </html>

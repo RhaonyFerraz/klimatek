@@ -85,6 +85,27 @@ function buildConcatDir(srcDir, ext, outPath, label) {
   }
 
   fs.writeFileSync(outPath, merged, 'utf8');
+  if (ext === '.js') {
+    const rawBytes = merged.length;
+    try {
+      const cmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+      execFileSync(cmd, [
+        '--yes', 'esbuild', outPath,
+        '--minify-whitespace',
+        '--minify-syntax',
+        '--legal-comments=none',
+        '--charset=utf8',
+        '--allow-overwrite',
+        `--outfile=${outPath}`
+      ], { stdio: 'pipe', shell: process.platform === 'win32' });
+      merged = fs.readFileSync(outPath, 'utf8');
+      const pct = (((rawBytes - merged.length) / rawBytes) * 100).toFixed(1);
+      console.log(`✅ ${label} montado e minificado (${files.length} módulos, ${rawBytes} → ${merged.length} bytes, -${pct}%).`);
+      return merged;
+    } catch (minErr) {
+      console.warn(`⚠️ Aviso: minificação JS via esbuild indisponível (${minErr.message}); mantendo versão padrão.`);
+    }
+  }
   console.log(`✅ ${label} montado (${files.length} módulos, ${merged.length} bytes).`);
   return merged;
 }
