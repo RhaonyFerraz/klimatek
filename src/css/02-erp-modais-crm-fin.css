@@ -3153,8 +3153,60 @@
       color: #ffffff;
     }
     #modal-portal .tr-add-btn {
-      background: #0f172a;
+      background: #0079bf;
       border-radius: 8px;
       font-weight: 700;
     }
-    #modal-portal .tr-add-btn:hover { background: #0284c7; }
+    #modal-portal .tr-add-btn:hover { background: #026aa7; }
+
+    /* ================= IDENTIDADE DE CORES POR MÓDULO (CORPORATIVO COM DESTAQUE) ================= */
+    #tab-btn-os .kt-ico-sm { color: #38bdf8; }
+    #tab-btn-nova-os .kt-ico-sm { color: #60a5fa; }
+    #tab-btn-escalacao .kt-ico-sm { color: #06b6d4; }
+    #tab-btn-agenda .kt-ico-sm { color: #3b82f6; }
+    #tab-btn-laudo .kt-ico-sm, #tab-btn-laudo-visita .kt-ico-sm { color: #818cf8; }
+
+    #tab-btn-crm .kt-ico-sm { color: #c084fc; }
+    #tab-btn-crm .tab-badge-count { background: rgba(168, 85, 247, 0.22); color: #e9d5ff; border-color: rgba(192, 132, 252, 0.4); }
+
+    #tab-btn-whatsapp .kt-ico-sm { color: #22c55e; }
+    #tab-btn-whatsapp .tab-badge-count { background: rgba(34, 197, 94, 0.22); color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
+    #tab-btn-whatsapp.active { border-left: 3px solid #22c55e !important; background: rgba(34, 197, 94, 0.14) !important; }
+    #tab-content-whatsapp .btn-emitir { background: linear-gradient(180deg, #16a34a 0%, #15803d 100%) !important; }
+    #tab-content-whatsapp .btn-emitir:hover { background: linear-gradient(180deg, #15803d 0%, #166534 100%) !important; }
+
+    #tab-btn-email .kt-ico-sm { color: #f87171; }
+    #tab-btn-email .tab-badge-count { background: rgba(239, 68, 68, 0.22); color: #fecaca; border-color: rgba(248, 113, 113, 0.45); }
+    #tab-btn-email.active { border-left: 3px solid #ef4444 !important; background: rgba(239, 68, 68, 0.14) !important; }
+    #tab-content-email .btn-emitir { background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%) !important; }
+    #tab-content-email .btn-emitir:hover { background: linear-gradient(180deg, #b91c1c 0%, #991b1b 100%) !important; }
+
+    #tab-btn-trello .kt-ico-sm { color: #38bdf8; }
+    #tab-btn-trello .tab-badge-count { background: rgba(0, 121, 191, 0.28); color: #bae6fd; border-color: rgba(56, 189, 248, 0.45); }
+    #tab-btn-trello.active { border-left: 3px solid #0079bf !important; background: rgba(0, 121, 191, 0.18) !important; }
+    #tab-content-trello .crm-action-btn.primary { background: #0079bf !important; border-color: #0079bf !important; }
+
+    #tab-btn-gdrive .kt-ico-sm { color: #facc15; }
+    #tab-btn-gdrive .tab-badge-count { background: rgba(234, 179, 8, 0.22); color: #fef08a; border-color: rgba(250, 204, 21, 0.45); }
+    #tab-btn-gdrive.active { border-left: 3px solid #eab308 !important; background: rgba(234, 179, 8, 0.14) !important; }
+    #tab-content-gdrive .btn-emitir { background: linear-gradient(180deg, #16a34a 0%, #15803d 100%) !important; }
+
+    #tab-btn-suporte-remoto .kt-ico-sm { color: #a78bfa; }
+    #tab-btn-suporte-remoto .tab-badge-count { background: rgba(139, 92, 246, 0.24); color: #ddd6fe; border-color: rgba(167, 139, 250, 0.45); }
+
+    #tab-btn-pipeline-externo .kt-ico-sm { color: #fb923c; }
+    #tab-btn-pipeline-externo .tab-badge-count { background: rgba(249, 115, 22, 0.24); color: #fed7aa; border-color: rgba(251, 146, 60, 0.45); }
+
+    #tab-btn-contratos .kt-ico-sm { color: #34d399; }
+    #tab-btn-estoque .kt-ico-sm { color: #fbbf24; }
+    #tab-btn-financeiro .kt-ico-sm { color: #10b981; }
+    #tab-btn-dashboard .kt-ico-sm { color: #38bdf8; }
+    #tab-btn-filiais .kt-ico-sm { color: #2dd4bf; }
+
+    #gcal-agenda-wrap .crm-action-btn.primary {
+      background: #2563eb !important;
+      border-color: #2563eb !important;
+    }
+    #gcal-agenda-wrap .crm-action-btn.primary:hover {
+      background: #1d4ed8 !important;
+    }
