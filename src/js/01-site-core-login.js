@@ -1019,6 +1019,10 @@
         alert('🔒 O quadro Trello da unidade é exclusivo da Gerência.');
         return;
       }
+      if (aba === 'gdrive' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente')) {
+        alert('🔒 O Google Drive da unidade é exclusivo da Gerência.');
+        return;
+      }
       if (aba === 'filiais' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente' || tecnicoLogado.isMatriz === false)) {
         alert('🔒 A Gestão de Filiais é exclusiva da Diretoria da Matriz AMPLIX.');
         return;
@@ -1035,6 +1039,7 @@
         'crm': 'CRM & Clientes',
         'email': 'E-mail AMPLIX',
         'trello': 'Trello Kanban',
+        'gdrive': 'Google Drive',
         'contratos': 'Contratos PMOC',
         'estoque': 'Estoque',
         'financeiro': 'Financeiro & Orç.',
@@ -1064,6 +1069,8 @@
         if (typeof inicializarModuloEmailAmplix === 'function') inicializarModuloEmailAmplix();
       } else if (aba === 'trello') {
         if (typeof inicializarModuloTrelloAmplix === 'function') inicializarModuloTrelloAmplix();
+      } else if (aba === 'gdrive') {
+        if (typeof inicializarModuloGDriveAmplix === 'function') inicializarModuloGDriveAmplix();
       } else if (aba === 'contratos') {
         renderizarContratosPMOC();
       } else if (aba === 'estoque') {
@@ -1288,6 +1295,8 @@
         if (btnEmailG) btnEmailG.style.display = 'inline-flex';
         const btnTrelloG = document.getElementById('tab-btn-trello');
         if (btnTrelloG) btnTrelloG.style.display = 'inline-flex';
+        const btnDriveG = document.getElementById('tab-btn-gdrive');
+        if (btnDriveG) btnDriveG.style.display = 'inline-flex';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'none';
         const btnBotTecG = document.getElementById('tab-btn-bot-tecnico');
         if (btnBotTecG) btnBotTecG.style.display = 'none';
@@ -1334,6 +1343,8 @@
         if (btnEmailT) btnEmailT.style.display = 'none';
         const btnTrelloT = document.getElementById('tab-btn-trello');
         if (btnTrelloT) btnTrelloT.style.display = 'none';
+        const btnDriveT = document.getElementById('tab-btn-gdrive');
+        if (btnDriveT) btnDriveT.style.display = 'none';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'inline-flex';
         const btnBotTecT = document.getElementById('tab-btn-bot-tecnico');
         if (btnBotTecT) btnBotTecT.style.display = 'inline-flex';

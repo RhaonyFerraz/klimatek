@@ -7,6 +7,7 @@ import { handleLaudoVisitaPublico } from './api/laudo-visita.js';
 import { handleSeoCidades } from './api/seo-cidades.js';
 import { handleEmailGmail } from './api/email-gmail.js';
 import { handleTrello } from './api/trello.js';
+import { handleGDrive } from './api/gdrive.js';
 
 export default {
   async fetch(request, env) {
@@ -62,6 +63,11 @@ export default {
     if (url.pathname.startsWith('/api/trello/')) {
       const trelloRes = await handleTrello(request, env, url);
       if (trelloRes) return trelloRes;
+    }
+
+    if (url.pathname.startsWith('/api/gdrive/')) {
+      const gdriveRes = await handleGDrive(request, env, url);
+      if (gdriveRes) return gdriveRes;
     }
 
     if (url.pathname.startsWith('/api/loja/')) {

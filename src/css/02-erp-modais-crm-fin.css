@@ -2994,3 +2994,33 @@
       cursor: pointer;
     }
     .tr-add-btn:hover { background: #026aa7; }
+
+    /* ================= MÓDULO GOOGLE DRIVE INTEGRADO ================= */
+    .gd-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+    }
+    .gd-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .gd-folder { cursor: pointer; background: #eff6ff; border-color: #bfdbfe; }
+    .gd-folder:hover { background: #dbeafe; border-color: #3b82f6; }
+    .gd-ico { font-size: 1.35rem; flex-shrink: 0; }
+    .gd-info { flex: 1; min-width: 0; }
+    .gd-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #0f172a;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .gd-meta { font-size: 0.7rem; color: #64748b; }

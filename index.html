@@ -143,7 +143,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="css/style.css?v=177" />
+  <link rel="stylesheet" href="css/style.css?v=178" />
 </head>
 
 <body>
@@ -2317,6 +2317,12 @@
             <rect x="14" y="7" width="3" height="5" />
           </svg> <span>Trello</span> <span class="tab-badge-count" style="background:#0079bf;color:#fff;">KANBAN</span>
         </button>
+        <button class="portal-tab-btn" id="tab-btn-gdrive" onclick="trocarAbaPortal('gdrive')" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg> <span>Google Drive</span> <span class="tab-badge-count" style="background:#16a34a;color:#fff;">DOCS</span>
+        </button>
         <button class="portal-tab-btn" id="tab-btn-indicar-cliente" onclick="abrirModalIndicarClienteTec()"
           style="display:none;">
           <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
@@ -2646,6 +2652,91 @@
               </div>
               <div style="grid-column:1/-1;display:flex;justify-content:flex-end;margin-top:4px;">
                 <button type="submit" id="btn-salvar-trello-cfg" class="btn-emitir" style="padding:10px 22px;background:linear-gradient(135deg,#0079bf,#026aa7);">💾 Conectar Trello Oficial</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- ================= ABA: GOOGLE DRIVE INTEGRADO (KIT FRANQUEADO + DRIVE DA UNIDADE) ================= -->
+        <div class="portal-tab-content" id="tab-content-gdrive">
+          <div class="mail-toolbar">
+            <div class="mail-toolbar-left">
+              <button type="button" id="gdrive-btn-unidade" class="mail-folder-btn gdrive-tab-btn active" onclick="trocarModoGDriveAmplix('unidade', this)">📁 Arquivos da Unidade</button>
+              <button type="button" id="gdrive-btn-kit" class="mail-folder-btn gdrive-tab-btn" onclick="trocarModoGDriveAmplix('kit', this)">📚 Kit Franqueado AMPLIX</button>
+            </div>
+            <div class="mail-toolbar-right">
+              <button type="button" class="crm-action-btn" onclick="inicializarModuloGDriveAmplix(true)">🔄 Atualizar</button>
+              <button type="button" id="gdrive-btn-config" class="crm-action-btn gdrive-tab-btn" onclick="trocarModoGDriveAmplix('config', this)">⚙️ Configurar Drive</button>
+            </div>
+          </div>
+
+          <!-- BARRA DE UPLOAD / CRIAR PASTA (QUANDO CONECTOR APPS SCRIPT ESTÁ ATIVO) -->
+          <div id="gdrive-actions-bar" class="mail-toolbar" style="display:none;background:#f0fdf4;border-color:#bbf7d0;">
+            <div class="mail-toolbar-left">
+              <button type="button" id="btn-gdrive-upload" class="btn-emitir" style="padding:8px 14px;font-size:0.8rem;background:linear-gradient(135deg,#16a34a,#15803d);" onclick="acionarUploadGDriveAmplix()">⬆️ Enviar Arquivo</button>
+              <input type="file" id="gdrive-file-upload-inp" style="display:none;" onchange="enviarArquivoParaGDriveAmplix(this)" />
+              <button type="button" class="crm-action-btn" onclick="criarPastaGDriveAmplix()">📁+ Nova Pasta</button>
+            </div>
+            <div class="mail-toolbar-right">
+              <input type="search" id="gdrive-search-inp" class="mail-search-inp" placeholder="Filtrar arquivos nesta pasta..." onkeydown="if(event.key==='Enter'){carregarArquivosViaBridgeDrive();}" />
+              <button type="button" class="crm-action-btn" onclick="carregarArquivosViaBridgeDrive()">🔍 Buscar</button>
+            </div>
+          </div>
+
+          <div id="gdrive-view-content" class="mail-panel-card">
+            <div id="gdrive-content-area">
+              <div style="padding:36px 20px;text-align:center;color:#94a3b8;">Carregando Google Drive...</div>
+            </div>
+          </div>
+
+          <div id="gdrive-view-config" class="mail-panel-card" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h3 style="margin:0;font-size:1.05rem;color:#0b1324;">⚙️ Configurar Google Drive (R$ 0/mês • Isolado por Unidade)</h3>
+                <p style="margin:3px 0 0;font-size:0.78rem;color:#64748b;">Modo Rápido: só colar o link da pasta do Drive. Modo Completo: conecte também o Apps Script grátis para fazer upload direto pelo ERP.</p>
+              </div>
+              <button type="button" class="crm-action-btn" onclick="trocarModoGDriveAmplix('unidade')">← Voltar</button>
+            </div>
+
+            <form onsubmit="salvarConfigGDriveAmplix(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+              <div style="grid-column:1/-1;">
+                <label for="gdrive-cfg-folder" class="mail-lbl">📁 Link da Pasta do Google Drive desta Unidade (Modo Rápido)</label>
+                <input type="url" id="gdrive-cfg-folder" class="mail-inp" placeholder="https://drive.google.com/drive/folders/..." />
+                <small style="font-size:0.71rem;color:#64748b;">No Google Drive, abra a pasta da unidade, copie o link da barra de endereços e cole aqui.</small>
+              </div>
+
+              <div id="gdrive-cfg-kit-matriz-wrap" style="grid-column:1/-1;display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px;">
+                <div style="font-size:0.8rem;font-weight:800;color:#1d4ed8;margin-bottom:8px;">👑 Exclusivo Matriz — Pasta Global "Kit Oficial do Franqueado" (todas as filiais enxergam)</div>
+                <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;">
+                  <div>
+                    <label for="gdrive-cfg-kit-titulo" class="mail-lbl">Título do Kit</label>
+                    <input type="text" id="gdrive-cfg-kit-titulo" class="mail-inp" value="Kit Oficial do Franqueado AMPLIX" />
+                  </div>
+                  <div>
+                    <label for="gdrive-cfg-kit-url" class="mail-lbl">Link da Pasta Compartilhada da Matriz (Modo Leitor)</label>
+                    <input type="url" id="gdrive-cfg-kit-url" class="mail-inp" placeholder="https://drive.google.com/drive/folders/..." />
+                  </div>
+                </div>
+              </div>
+
+              <div style="grid-column:1/-1;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px;">
+                <div style="font-size:0.8rem;font-weight:800;color:#15803d;margin-bottom:6px;">🚀 Opcional (Upload Direto &amp; Pastas Privadas) — Conector Apps Script Grátis</div>
+                <p style="font-size:0.75rem;color:#334155;margin:0 0 8px;">Cole este código em <strong>script.google.com</strong> → Implantar como <em>App da Web</em> (Executar como: Eu | Quem pode acessar: Qualquer pessoa) para subir arquivos e criar pastas direto pelo sistema AMPLIX:</p>
+                <button type="button" class="crm-action-btn primary" onclick="copiarCodigoConectorDriveAmplix(this)">📋 Copiar Código do Conector Drive (Apps Script)</button>
+              </div>
+
+              <div>
+                <label for="gdrive-cfg-bridge" class="mail-lbl">URL do Conector Drive Apps Script (opcional, termina em /exec)</label>
+                <input type="url" id="gdrive-cfg-bridge" class="mail-inp" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div>
+                <label for="gdrive-cfg-secret" class="mail-lbl">Chave Secreta (AMPLIX_SECRET — opcional)</label>
+                <input type="password" id="gdrive-cfg-secret" class="mail-inp" placeholder="Mesma chave do código Apps Script" />
+                <small id="gdrive-cfg-secret-st" style="font-size:0.7rem;color:#64748b;"></small>
+              </div>
+
+              <div style="grid-column:1/-1;display:flex;justify-content:flex-end;margin-top:4px;">
+                <button type="submit" id="btn-salvar-gdrive-cfg" class="btn-emitir" style="padding:10px 22px;background:linear-gradient(135deg,#16a34a,#15803d);">💾 Salvar Configuração do Drive</button>
               </div>
             </form>
           </div>
@@ -6776,7 +6867,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=177" defer></script>
+  <script src="js/app.js?v=178" defer></script>
 </body>
 
 </html>
