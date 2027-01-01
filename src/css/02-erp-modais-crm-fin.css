@@ -3062,3 +3062,99 @@
       text-align: right;
       margin-top: 3px;
     }
+
+    /* ================= DESIGN SYSTEM CORPORATIVO AMPLIX (ENTERPRISE POLISH) ================= */
+    .corp-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      margin-right: 5px;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+    .corp-dot.online { background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16); }
+    .corp-dot.warn   { background: #d97706; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16); }
+    .corp-dot.info   { background: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16); }
+    .corp-dot.danger { background: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16); }
+
+    #modal-portal .crm-action-btn,
+    #modal-portal .mail-folder-btn,
+    #modal-portal .os-filter-btn,
+    #modal-portal .fin-subtab-btn {
+      border-radius: 8px !important;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+    #modal-portal .crm-action-btn {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    #modal-portal .crm-action-btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+    #modal-portal .crm-action-btn.primary {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    #modal-portal .crm-action-btn.primary:hover {
+      background: #1e293b;
+      border-color: #1e293b;
+    }
+    #modal-portal .crm-action-btn.danger {
+      background: #ffffff;
+      border-color: #fecaca;
+      color: #b91c1c;
+    }
+    #modal-portal .crm-action-btn.danger:hover {
+      background: #fef2f2;
+      border-color: #f87171;
+    }
+    #modal-portal .btn-emitir {
+      border-radius: 9px !important;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+    }
+    #modal-portal .btn-emitir:hover {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+    }
+    #modal-portal .portal-tab-btn .tab-badge-count {
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    #modal-portal .portal-tab-btn.active .tab-badge-count {
+      background: rgba(56, 189, 248, 0.22);
+      color: #e0f2fe;
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+    #modal-portal .mail-toolbar {
+      border-radius: 10px;
+      border-color: #e2e8f0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    #modal-portal .mail-folder-btn.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    #modal-portal .tr-add-btn {
+      background: #0f172a;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+    #modal-portal .tr-add-btn:hover { background: #0284c7; }

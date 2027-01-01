@@ -16,8 +16,8 @@
       const tituloEl = box.querySelector('strong');
       if (tituloEl) {
         tituloEl.textContent = tecnicoLogado.cargo === 'gerente'
-          ? '📅 Google Agenda da Unidade (Gerência)'
-          : `📅 Meu Google Agenda (${tecnicoLogado.nome || 'Técnico'})`;
+          ? 'Google Agenda da Unidade'
+          : `Google Agenda — ${tecnicoLogado.nome || 'Técnico'}`;
       }
       try {
         const res = await fetch('/api/gcal/config', { headers: obterHeadersNuvem(false) });
@@ -31,8 +31,10 @@
           const st = document.getElementById('gcal-status-pill');
           const conectado = Boolean(gcalConfigCache.bridgeUrl && gcalConfigCache.hasSecret);
           if (st) {
-            st.textContent = conectado ? '🟢 Google Agenda Conectado' : '⚪ Google Agenda não conectado';
-            st.style.background = conectado ? '#dcfce7' : '#f1f5f9';
+            st.innerHTML = conectado
+              ? '<span class="corp-dot online"></span>Conectado'
+              : '<span class="corp-dot"></span>Não conectado';
+            st.style.background = conectado ? '#f0fdf4' : '#f1f5f9';
             st.style.color = conectado ? '#15803d' : '#475569';
           }
           if (conectado && (forcar || !document.getElementById('gcal-eventos-lista')?.dataset?.loaded)) {

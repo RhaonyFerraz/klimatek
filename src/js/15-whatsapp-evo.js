@@ -61,13 +61,15 @@
         const data = await res.json().catch(() => ({}));
         const aberto = data.ok && data.state === 'open';
         if (pill) {
-          pill.textContent = aberto ? '🟢 WhatsApp Conectado' : '⚪ Desconectado (Ler QR Code)';
-          pill.style.background = aberto ? '#dcfce7' : '#fef3c7';
+          pill.innerHTML = aberto
+            ? '<span class="corp-dot online"></span>WhatsApp Conectado'
+            : '<span class="corp-dot warn"></span>Aguardando QR Code';
+          pill.style.background = aberto ? '#f0fdf4' : '#fffbeb';
           pill.style.color = aberto ? '#15803d' : '#92400e';
+          pill.style.borderColor = aberto ? '#bbf7d0' : '#fde68a';
         }
         if (badge) {
           badge.textContent = aberto ? 'ON' : 'QR';
-          badge.style.background = aberto ? '#16a34a' : '#f59e0b';
         }
         if (aberto) {
           pararTimerQrWpp();
