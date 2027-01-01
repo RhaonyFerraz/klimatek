@@ -9,6 +9,7 @@ import { handleEmailGmail } from './api/email-gmail.js';
 import { handleTrello } from './api/trello.js';
 import { handleGDrive } from './api/gdrive.js';
 import { handleGCal } from './api/gcal.js';
+import { handleWhatsAppEvo } from './api/whatsapp-evo.js';
 
 export default {
   async fetch(request, env) {
@@ -74,6 +75,11 @@ export default {
     if (url.pathname.startsWith('/api/gcal/')) {
       const gcalRes = await handleGCal(request, env, url);
       if (gcalRes) return gcalRes;
+    }
+
+    if (url.pathname.startsWith('/api/wpp/')) {
+      const wppRes = await handleWhatsAppEvo(request, env, url);
+      if (wppRes) return wppRes;
     }
 
     if (url.pathname.startsWith('/api/loja/')) {

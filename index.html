@@ -143,7 +143,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="css/style.css?v=182" />
+  <link rel="stylesheet" href="css/style.css?v=183" />
 </head>
 
 <body>
@@ -2302,6 +2302,12 @@
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg> <span>CRM &amp; Clientes</span> <span class="tab-badge-count purple" id="badge-crm-total">0</span>
         </button>
+        <button class="portal-tab-btn" id="tab-btn-whatsapp" onclick="trocarAbaPortal('whatsapp')" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg> <span>WhatsApp</span> <span class="tab-badge-count" id="badge-wpp-status" style="background:#16a34a;color:#fff;">LIVE</span>
+        </button>
         <button class="portal-tab-btn" id="tab-btn-email" onclick="trocarAbaPortal('email')" style="display:none;">
           <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
@@ -2753,6 +2759,95 @@
 
               <div style="grid-column:1/-1;display:flex;justify-content:flex-end;margin-top:4px;">
                 <button type="submit" id="btn-salvar-gdrive-cfg" class="btn-emitir" style="padding:10px 22px;background:linear-gradient(135deg,#16a34a,#15803d);">💾 Salvar Configuração do Drive</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- ================= ABA: WHATSAPP INTEGRADO (EVOLUTION API v2 NA VPS HOSTINGER) ================= -->
+        <div class="portal-tab-content" id="tab-content-whatsapp">
+          <div class="mail-toolbar">
+            <div class="mail-toolbar-left">
+              <span id="wpp-status-pill" style="font-size:0.78rem;font-weight:800;padding:6px 12px;border-radius:999px;background:#f1f5f9;color:#475569;">⏳ Verificando...</span>
+              <button type="button" class="btn-emitir" style="padding:8px 14px;font-size:0.8rem;background:linear-gradient(135deg,#16a34a,#15803d);" onclick="mostrarPainelWpp('novo')">✉️ Nova Mensagem</button>
+              <button type="button" class="crm-action-btn" onclick="mostrarPainelWpp('chat');carregarConversasWppEvo();">💬 Conversas</button>
+              <button type="button" class="crm-action-btn" onclick="mostrarPainelWpp('qr');gerarQrCodeWppEvo();">📱 QR Code</button>
+            </div>
+            <div class="mail-toolbar-right">
+              <span id="wpp-instance-lbl" style="font-size:0.72rem;color:#64748b;font-weight:700;"></span>
+              <button type="button" class="crm-action-btn" onclick="verificarStatusWppEvo(true)">🔄 Atualizar</button>
+              <button type="button" id="wpp-btn-config-srv" class="crm-action-btn" style="display:none;" onclick="mostrarPainelWpp('config')">⚙️ Servidor VPS</button>
+              <button type="button" class="crm-action-btn danger" onclick="desconectarWppEvo()" title="Desconectar WhatsApp desta unidade">🔌 Sair</button>
+            </div>
+          </div>
+
+          <!-- VISÃO 1: CHAT AO VIVO -->
+          <div id="wpp-view-chat" class="mail-split" style="display:none;">
+            <div class="mail-list-col" id="wpp-chats-list"></div>
+            <div class="mail-reader-col" id="wpp-messages-pane">
+              <div style="padding:48px 20px;text-align:center;color:#94a3b8;">
+                <div style="font-size:2rem;margin-bottom:8px;">💬</div>
+                Selecione uma conversa ao lado para ler e responder ao vivo direto pelo sistema AMPLIX.
+              </div>
+            </div>
+          </div>
+
+          <!-- VISÃO 2: CONECTAR VIA QR CODE (1 POR UNIDADE) -->
+          <div id="wpp-view-qr" class="mail-panel-card" style="display:none;">
+            <div style="text-align:center;max-width:520px;margin:0 auto;">
+              <h3 style="margin:0 0 6px;font-size:1.08rem;color:#0b1324;">📱 Conectar WhatsApp desta Unidade</h3>
+              <p style="font-size:0.8rem;color:#64748b;margin:0 0 14px;">Cada filial conecta o seu próprio número escaneando o QR Code abaixo (100% isolado — sem misturar conversas).</p>
+              <button type="button" class="btn-emitir" style="background:linear-gradient(135deg,#16a34a,#15803d);margin-bottom:14px;" onclick="gerarQrCodeWppEvo()">📱 Gerar QR Code Agora</button>
+              <div id="wpp-qr-stage"></div>
+            </div>
+          </div>
+
+          <!-- VISÃO 3: NOVA MENSAGEM DIRETA (COM SELETOR DE CLIENTE DO CRM) -->
+          <div id="wpp-view-novo" class="mail-panel-card" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+              <h3 style="margin:0;font-size:1.02rem;color:#0b1324;">✉️ Enviar Mensagem Direta pelo WhatsApp da Unidade</h3>
+              <button type="button" class="crm-action-btn" onclick="mostrarPainelWpp('chat')">← Voltar às Conversas</button>
+            </div>
+            <form onsubmit="enviarNovaMensagemWppEvo(event)" style="display:flex;flex-direction:column;gap:10px;">
+              <select id="wpp-novo-crm-pick" class="mail-inp" onchange="if(this.value){document.getElementById('wpp-novo-num').value=this.value;}">
+                <option value="">👥 Escolher cliente do CRM...</option>
+              </select>
+              <input type="tel" id="wpp-novo-num" class="mail-inp" placeholder="Número com DDD (ex: 19 97108-1700)" required />
+              <textarea id="wpp-novo-msg" class="mail-inp" rows="5" placeholder="Digite a mensagem para enviar direto no WhatsApp do cliente..." required></textarea>
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="crm-action-btn" onclick="mostrarPainelWpp('chat')">Cancelar</button>
+                <button type="submit" id="btn-wpp-novo-send" class="btn-emitir" style="background:linear-gradient(135deg,#16a34a,#15803d);padding:10px 20px;">📤 Enviar Agora no WhatsApp</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- VISÃO 4: CONFIGURAR SERVIDOR EVOLUTION API NA VPS HOSTINGER (EXCLUSIVO MATRIZ) -->
+          <div id="wpp-view-config" class="mail-panel-card" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h3 style="margin:0;font-size:1.05rem;color:#0b1324;">⚙️ Configurar Evolution API na VPS Hostinger (1x para Toda a Rede)</h3>
+                <p style="margin:3px 0 0;font-size:0.78rem;color:#64748b;">A Matriz configura o servidor 1 única vez. Depois, cada filial só clica em <strong>Gerar QR Code</strong>!</p>
+              </div>
+              <button type="button" class="crm-action-btn" onclick="mostrarPainelWpp('qr')">← Voltar</button>
+            </div>
+
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:14px;margin-bottom:14px;">
+              <div style="font-size:0.82rem;font-weight:800;color:#15803d;margin-bottom:6px;">🚀 Instalar Evolution API na sua VPS Hostinger em 1 comando (R$ 0/mês):</div>
+              <p style="font-size:0.76rem;color:#334155;margin:0 0 10px;">Conecte via SSH na sua VPS Hostinger (onde já roda o <code>fotos.klimatek.com.br</code>), rode o comando abaixo para subir o Docker na porta <code>8085</code> e aponte o subdomínio <code>wpp.klimatek.com.br</code> (ou <code>wpp.grupoamplix.com.br</code>) no Nginx/Cloudflare:</p>
+              <button type="button" class="crm-action-btn primary" onclick="copiarComandoDockerEvo(this)">📋 Copiar Comando Docker da Evolution API (VPS Hostinger)</button>
+            </div>
+
+            <form onsubmit="salvarConfigServidorEvo(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+              <div>
+                <label for="wpp-cfg-url" class="mail-lbl">URL da Evolution API na VPS *</label>
+                <input type="url" id="wpp-cfg-url" class="mail-inp" placeholder="https://wpp.klimatek.com.br" required />
+              </div>
+              <div>
+                <label for="wpp-cfg-key" class="mail-lbl">Global API Key (AUTHENTICATION_API_KEY) *</label>
+                <input type="password" id="wpp-cfg-key" class="mail-inp" placeholder="Cole a mesma AUTHENTICATION_API_KEY do Docker" />
+              </div>
+              <div style="grid-column:1/-1;display:flex;justify-content:flex-end;">
+                <button type="submit" id="btn-wpp-salvar-srv" class="btn-emitir" style="background:linear-gradient(135deg,#16a34a,#15803d);padding:10px 22px;">💾 Salvar Servidor Evolution API</button>
               </div>
             </form>
           </div>
@@ -6983,7 +7078,7 @@
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=182" defer></script>
+  <script src="js/app.js?v=183" defer></script>
 </body>
 
 </html>

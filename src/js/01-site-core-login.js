@@ -1023,6 +1023,10 @@
         alert('🔒 O Google Drive da unidade é exclusivo da Gerência.');
         return;
       }
+      if (aba === 'whatsapp' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente')) {
+        alert('🔒 O WhatsApp integrado da unidade é exclusivo da Gerência.');
+        return;
+      }
       if (aba === 'filiais' && (!tecnicoLogado || tecnicoLogado.cargo !== 'gerente' || tecnicoLogado.isMatriz === false)) {
         alert('🔒 A Gestão de Filiais é exclusiva da Diretoria da Matriz AMPLIX.');
         return;
@@ -1040,6 +1044,7 @@
         'email': 'E-mail AMPLIX',
         'trello': 'Trello Kanban',
         'gdrive': 'Google Drive',
+        'whatsapp': 'WhatsApp Ao Vivo',
         'contratos': 'Contratos PMOC',
         'estoque': 'Estoque',
         'financeiro': 'Financeiro & Orç.',
@@ -1071,6 +1076,8 @@
         if (typeof inicializarModuloTrelloAmplix === 'function') inicializarModuloTrelloAmplix();
       } else if (aba === 'gdrive') {
         if (typeof inicializarModuloGDriveAmplix === 'function') inicializarModuloGDriveAmplix();
+      } else if (aba === 'whatsapp') {
+        if (typeof inicializarModuloWhatsAppEvo === 'function') inicializarModuloWhatsAppEvo();
       } else if (aba === 'contratos') {
         renderizarContratosPMOC();
       } else if (aba === 'estoque') {
@@ -1302,6 +1309,8 @@
         if (btnSrG) btnSrG.style.display = 'inline-flex';
         const btnPipG = document.getElementById('tab-btn-pipeline-externo');
         if (btnPipG) btnPipG.style.display = 'inline-flex';
+        const btnWppG = document.getElementById('tab-btn-whatsapp');
+        if (btnWppG) btnWppG.style.display = 'inline-flex';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'none';
         const btnBotTecG = document.getElementById('tab-btn-bot-tecnico');
         if (btnBotTecG) btnBotTecG.style.display = 'none';
@@ -1354,6 +1363,8 @@
         if (btnSrT) btnSrT.style.display = 'none';
         const btnPipT = document.getElementById('tab-btn-pipeline-externo');
         if (btnPipT) btnPipT.style.display = 'none';
+        const btnWppT = document.getElementById('tab-btn-whatsapp');
+        if (btnWppT) btnWppT.style.display = 'none';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'inline-flex';
         const btnBotTecT = document.getElementById('tab-btn-bot-tecnico');
         if (btnBotTecT) btnBotTecT.style.display = 'inline-flex';
