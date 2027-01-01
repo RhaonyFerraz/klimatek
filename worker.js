@@ -6,6 +6,7 @@ import { handleLoja } from './api/loja.js';
 import { handleLaudoVisitaPublico } from './api/laudo-visita.js';
 import { handleSeoCidades } from './api/seo-cidades.js';
 import { handleEmailGmail } from './api/email-gmail.js';
+import { handleTrello } from './api/trello.js';
 
 export default {
   async fetch(request, env) {
@@ -56,6 +57,11 @@ export default {
     if (url.pathname.startsWith('/api/email/')) {
       const emailRes = await handleEmailGmail(request, env, url);
       if (emailRes) return emailRes;
+    }
+
+    if (url.pathname.startsWith('/api/trello/')) {
+      const trelloRes = await handleTrello(request, env, url);
+      if (trelloRes) return trelloRes;
     }
 
     if (url.pathname.startsWith('/api/loja/')) {
