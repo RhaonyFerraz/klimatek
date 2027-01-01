@@ -143,7 +143,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="stylesheet" href="css/style.css?v=178" />
+  <link rel="stylesheet" href="css/style.css?v=179" />
 </head>
 
 <body>
@@ -2322,6 +2322,14 @@
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
           </svg> <span>Google Drive</span> <span class="tab-badge-count" style="background:#16a34a;color:#fff;">DOCS</span>
+        </button>
+        <button class="portal-tab-btn" id="tab-btn-suporte-remoto" onclick="abrirModalSuporteRemotoAmplix()" style="display:none;">
+          <svg class="kt-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+          </svg> <span>Suporte Remoto</span> <span class="tab-badge-count" style="background:#0284c7;color:#fff;">REMOTE</span>
         </button>
         <button class="portal-tab-btn" id="tab-btn-indicar-cliente" onclick="abrirModalIndicarClienteTec()"
           style="display:none;">
@@ -6864,10 +6872,55 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL SUPORTE REMOTO (GOOGLE CHROME REMOTE DESKTOP) ==================== -->
+  <div class="modal-overlay" id="modal-suporte-remoto" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:540px;">
+      <button class="modal-close" onclick="fecharModal('modal-suporte-remoto')" aria-label="Fechar">✕</button>
+      <div class="modal-logo"><img src="imgamplix/logo-amplix.png" alt="AMPLIX" class="modal-logo-img" /></div>
+      <div class="modal-tag" style="background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;">🎧 Suporte Remoto ao Vivo • Google Remote</div>
+      <h2 class="modal-title" style="font-size:1.25rem;">Acesso Remoto AMPLIX (Gratuito)</h2>
+      <p class="modal-subtitle" style="margin-bottom:14px;">
+        Compartilhe sua tela com segurança usando o <strong>Chrome Remote Desktop</strong> do Google para receber suporte imediato da Central AMPLIX — ou conecte-se na tela de uma filial.
+      </p>
+
+      <!-- BLOCO 1: PEDIR SUPORTE (FILIAL -> CENTRAL) -->
+      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-bottom:14px;">
+        <div style="font-size:0.8rem;font-weight:800;color:#0b1324;margin-bottom:8px;">🖥️ Precisa de ajuda na sua tela? (Enviar acesso para a Central)</div>
+        <ol style="margin:0 0 10px 18px;font-size:0.77rem;color:#334155;line-height:1.55;">
+          <li>Clique no botão abaixo para abrir o <strong>Google Remote Support</strong> e clique em <em>"Gerar código"</em>.</li>
+          <li>Cole o <strong>código de 12 dígitos</strong> abaixo e envie para o WhatsApp da Central AMPLIX.</li>
+        </ol>
+        <a href="https://remotedesktop.google.com/support" target="_blank" rel="noopener" class="crm-action-btn primary" style="display:inline-flex;width:100%;justify-content:center;text-decoration:none;padding:9px 14px;margin-bottom:10px;font-weight:800;">
+          🖥️ 1. Abrir Google Remote (Gerar Código de 12 Dígitos)
+        </a>
+        <div style="display:grid;gap:8px;">
+          <input type="text" id="sr-codigo-12" class="mail-inp" maxlength="14" placeholder="Cole o código aqui (ex: 1234 5678 9012)" oninput="mascararCodigoGoogleRemote(this)" style="font-weight:800;letter-spacing:0.08em;text-align:center;font-size:0.95rem;" />
+          <input type="text" id="sr-motivo" class="mail-inp" placeholder="Opcional: o que precisa de ajuda? (ex: configurar e-mail / dúvida em O.S.)" />
+          <button type="button" class="btn-action-qr btn-action-wa" style="width:100%;justify-content:center;padding:11px;font-size:0.86rem;" onclick="enviarCodigoSuporteRemotoWhatsApp()">
+            💬 2. Enviar Código no WhatsApp da Central AMPLIX
+          </button>
+        </div>
+      </div>
+
+      <!-- BLOCO 2: ATENDER UMA FILIAL (MATRIZ -> FILIAL) -->
+      <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:12px 14px;">
+        <div style="font-size:0.8rem;font-weight:800;color:#0369a1;margin-bottom:6px;">🔧 Vai ajudar uma filial agora? (Conectar na tela dela)</div>
+        <p style="font-size:0.76rem;color:#334155;margin:0 0 10px;">Abra o Google Remote, cole o código de 12 dígitos que a filial te enviou em <em>"Conectar a outro computador"</em> e clique em Conectar.</p>
+        <a href="https://remotedesktop.google.com/support" target="_blank" rel="noopener" class="crm-action-btn" style="display:inline-flex;width:100%;justify-content:center;text-decoration:none;padding:9px 14px;font-weight:800;background:#ffffff;">
+          🔧 Abrir Google Remote para Conectar em uma Filial ↗️
+        </a>
+      </div>
+
+      <div style="font-size:0.71rem;color:#64748b;text-align:center;margin-top:10px;">
+        🔒 100% seguro: o código expira automaticamente em 5 minutos e você pode encerrar o compartilhamento a qualquer momento.
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== ÁREA DE IMPRESSÃO DO LAUDO ==================== -->
   <div id="laudo-print-area"></div>
 
-  <script src="js/app.js?v=178" defer></script>
+  <script src="js/app.js?v=179" defer></script>
 </body>
 
 </html>

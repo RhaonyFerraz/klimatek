@@ -1297,6 +1297,8 @@
         if (btnTrelloG) btnTrelloG.style.display = 'inline-flex';
         const btnDriveG = document.getElementById('tab-btn-gdrive');
         if (btnDriveG) btnDriveG.style.display = 'inline-flex';
+        const btnSrG = document.getElementById('tab-btn-suporte-remoto');
+        if (btnSrG) btnSrG.style.display = 'inline-flex';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'none';
         const btnBotTecG = document.getElementById('tab-btn-bot-tecnico');
         if (btnBotTecG) btnBotTecG.style.display = 'none';
@@ -1345,6 +1347,8 @@
         if (btnTrelloT) btnTrelloT.style.display = 'none';
         const btnDriveT = document.getElementById('tab-btn-gdrive');
         if (btnDriveT) btnDriveT.style.display = 'none';
+        const btnSrT = document.getElementById('tab-btn-suporte-remoto');
+        if (btnSrT) btnSrT.style.display = 'none';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'inline-flex';
         const btnBotTecT = document.getElementById('tab-btn-bot-tecnico');
         if (btnBotTecT) btnBotTecT.style.display = 'inline-flex';
@@ -1628,6 +1632,42 @@
       } else {
         copiarFallback();
       }
+    }
+
+    function abrirModalSuporteRemotoAmplix() {
+      fecharMenuPortalMobile();
+      const inpCod = document.getElementById('sr-codigo-12');
+      const inpMot = document.getElementById('sr-motivo');
+      if (inpCod) inpCod.value = '';
+      if (inpMot) inpMot.value = '';
+      abrirModal('modal-suporte-remoto');
+    }
+
+    function mascararCodigoGoogleRemote(inp) {
+      if (!inp) return;
+      const d = String(inp.value || '').replace(/\D/g, '').slice(0, 12);
+      inp.value = d.replace(/(\d{4})(?=\d)/g, '$1 ');
+    }
+
+    function enviarCodigoSuporteRemotoWhatsApp() {
+      const cod = (document.getElementById('sr-codigo-12')?.value || '').trim();
+      const dig = cod.replace(/\D/g, '');
+      if (dig.length < 12) {
+        alert('Digite ou cole o código completo de 12 dígitos gerado no Google Remote Support.');
+        document.getElementById('sr-codigo-12')?.focus();
+        return;
+      }
+      const motivo = (document.getElementById('sr-motivo')?.value || '').trim();
+      const unid = (tecnicoLogado && tecnicoLogado.unidadeNome) ? tecnicoLogado.unidadeNome : 'Unidade AMPLIX';
+      const usr = (tecnicoLogado && tecnicoLogado.nome) ? tecnicoLogado.nome : 'Gerente';
+      const msg =
+        `🎧 *PEDIDO DE SUPORTE REMOTO — REDE AMPLIX*\n\n` +
+        `🏢 *Unidade:* ${unid}\n` +
+        `👤 *Responsável:* ${usr}\n` +
+        `🔑 *Código Google Remote:* *${cod}*\n` +
+        (motivo ? `📝 *Motivo:* ${motivo}\n` : '') +
+        `\n🖥️ Acesse https://remotedesktop.google.com/support para conectar na minha tela!`;
+      window.open(`https://wa.me/5511998695746?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     }
 
     let perfilUnidadeAtivaAmplix = null;
