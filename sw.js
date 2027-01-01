@@ -1,5 +1,5 @@
 /* AMPLIX Pro — Service Worker (Exclusivo Equipe Técnica & Gerência) */
-const CACHE_NAME = 'klimatek-pro-v173';
+const CACHE_NAME = 'klimatek-pro-v174';
 const APP_SHELL = [
   './',
   './index.html',

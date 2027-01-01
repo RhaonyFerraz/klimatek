@@ -4,6 +4,7 @@ import { handleIA } from './api/ia.js';
 import { handleCloud } from './api/cloud.js';
 import { handleLoja } from './api/loja.js';
 import { handleLaudoVisitaPublico } from './api/laudo-visita.js';
+import { handleSeoCidades } from './api/seo-cidades.js';
 
 export default {
   async fetch(request, env) {
@@ -59,6 +60,11 @@ export default {
     if (url.pathname.startsWith('/laudo-visita/')) {
       const lvRes = await handleLaudoVisitaPublico(request, env, url);
       if (lvRes) return lvRes;
+    }
+
+    if (p === '/sitemap.xml' || p.startsWith('/ar-condicionado/')) {
+      const seoRes = await handleSeoCidades(request, env, url);
+      if (seoRes) return seoRes;
     }
 
     // Link especial de Cursos AMPLIX Academy (/cursos): entrega Open Graph exclusivo p/ WhatsApp, Instagram e Facebook

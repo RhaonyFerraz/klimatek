@@ -1669,9 +1669,9 @@
           if (countEl) countEl.textContent = `${data.cidades.length} cidades atendidas`;
           const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
           listEl.innerHTML = data.cidades.map(item => {
-            const msg = `Olá! Gostaria de um orçamento AMPLIX em ${item.cidade}.`;
-            const href = `https://wa.me/${encodeURIComponent(item.whatsapp || '5511998695746')}?text=${encodeURIComponent(msg)}`;
-            return `<a class="footer-cidade-pill" href="${href}" target="_blank" rel="noopener" title="Atendimento ${esc(item.unidade)}">${esc(item.cidade)}</a>`;
+            const slug = String(item.cidade || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            const href = `/ar-condicionado/${encodeURIComponent(slug)}`;
+            return `<a class="footer-cidade-pill" href="${href}" title="Ar-Condicionado em ${esc(item.cidade)} — ${esc(item.unidade)}">${esc(item.cidade)}</a>`;
           }).join('');
 
           // Popula também os seletores de cidade do Formulário de Orçamento e da Calculadora de BTUs
