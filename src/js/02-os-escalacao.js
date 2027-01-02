@@ -319,8 +319,8 @@
 
             <div class="os-card-body">
               <div class="os-info-block">
-                <div class="os-info-line">👤 <strong>${os.cliente}</strong>${isGerente && os.telefone ? ` • ${escHtml(os.telefone)}` : ''}</div>
-                <div class="os-info-line" style="font-size:0.8rem;color:var(--text-muted);">📍 ${os.endereco}</div>
+                <div class="os-info-line">${axIco('user', 'ax-slate')} <strong>${os.cliente}</strong>${isGerente && os.telefone ? ` • ${escHtml(os.telefone)}` : ''}</div>
+                <div class="os-info-line" style="font-size:0.8rem;color:var(--text-muted);">${axIco('pin', 'ax-blue')} ${os.endereco}</div>
                 ${blocoValorGerente}
                 ${(os.marca && os.marca !== 'Conforme Orçamento') ? `
                 <div class="os-info-line" style="margin-top:4px;">
@@ -361,20 +361,20 @@
 
               <div class="os-action-btns">
                 ${isGerente ? `
-                  <button type="button" class="btn-os-mini" style="${os.nfArquivoNome ? 'background:#dcfce7;border:1px solid #16a34a;color:#15803d;' : (os.emitirNF ? 'background:#ede9fe;border:1.5px solid #7c3aed;color:#6d28d9;' : 'background:#f8fafc;border:1px solid #cbd5e1;color:#475569;')}" onclick="alternarPainelNFOS('${os.id}')" title="Abrir / recolher todas as opções de Nota Fiscal desta O.S.">
-                    🧾 NF${os.nfArquivoNome ? ' ✓' : (os.emitirNF ? ' • Sim' : '')} ${osNfExpandido.has(os.id) ? '▲' : '▼'}
+                  <button type="button" class="btn-os-mini" style="${os.nfArquivoNome ? 'background:#dcfce7;border:1px solid #16a34a;color:#15803d;' : (os.emitirNF ? 'background:#ede9fe;border:1.5px solid #7c3aed;color:#6d28d9;' : 'background:#f8fafc;border:1px solid #cbd5e1;color:#334155;')}" onclick="alternarPainelNFOS('${os.id}')" title="Abrir / recolher todas as opções de Nota Fiscal desta O.S.">
+                    ${axIco('nf', os.nfArquivoNome ? 'ax-green' : (os.emitirNF ? 'ax-purple' : 'ax-slate'))} NF${os.nfArquivoNome ? ' ✓' : (os.emitirNF ? ' • Sim' : '')} ${osNfExpandido.has(os.id) ? '▲' : '▼'}
                   </button>
                   <button class="btn-os-mini btn-pag-ok${pagConfirmado ? ' confirmado' : ''}" onclick="alternarPagamentoOkOS('${os.id}')" title="Confirmar que o pagamento desta O.S. está OK">
-                    ${pagConfirmado ? '✅ Pagamento OK' : '💳 Marcar Pagamento OK'}
+                    ${pagConfirmado ? `${axIco('check', 'ax-green')} Pagamento OK` : `${axIco('pay', 'ax-amber')} Pagamento`}
                   </button>
-                  <button class="btn-os-mini" style="background:rgba(14,165,233,0.12);border:1px solid #0284c7;color:#0369a1;" onclick="notificarTecnicoWhatsApp('${os.id}')" title="Enviar esta O.S. para o WhatsApp do técnico designado">
-                    📲 Avisar Técnico
+                  <button class="btn-os-mini" style="background:rgba(14,165,233,0.10);border:1px solid #0284c7;color:#0369a1;" onclick="notificarTecnicoWhatsApp('${os.id}')" title="Enviar esta O.S. para o WhatsApp do técnico designado">
+                    ${axIco('send', 'ax-blue')} Avisar Técnico
                   </button>
                   <button class="btn-os-mini" style="background:#f0fdf4;border:1px solid #86efac;color:#15803d;" onclick="abrirModalSaidaEstoque('${os.id}')" title="Marcar peças, gás ou materiais enviados para esta O.S.">
-                    📦 Materiais
+                    ${axIco('box', 'ax-green')} Materiais
                   </button>
                   <button type="button" class="btn-os-mini" style="background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;" onclick="anexarPdfOS('${os.id}')" title="Anexar PDF (planta, manual, laudo, autorização) visível para o técnico designado">
-                    📎 Anexar PDF${Array.isArray(os.anexosPdf) && os.anexosPdf.length ? ` (${os.anexosPdf.length})` : ''}
+                    ${axIco('clip', 'ax-blue')} Anexar PDF${Array.isArray(os.anexosPdf) && os.anexosPdf.length ? ` (${os.anexosPdf.length})` : ''}
                   </button>
                 ` : ''}
                 ${(() => {
@@ -383,40 +383,40 @@
                   const piscarHist = msgNaoLidaTec || msgNaoLidaGer;
                   const totalMsgsHist = Array.isArray(os.mensagensHistorico) ? os.mensagensHistorico.length : 0;
                   return `
-                    <button class="btn-os-mini${piscarHist ? ' btn-hist-nao-lida' : ''}" style="${piscarHist ? '' : 'background:#f1f5f9;border:1px solid #94a3b8;color:#334155;'}" onclick="abrirModalHistoricoOS('${os.id}')" title="${piscarHist ? (isGerente ? 'Nova mensagem do Técnico no Histórico! Clique para ler.' : 'Nova mensagem da Gerência no Histórico! Clique para ler.') : 'Ver histórico completo: deslocamento, GPS, saídas/retornos e mensagens internas'}">
-                      ${piscarHist ? '🔔 Histórico • Nova Msg!' : `📜 Histórico${totalMsgsHist > 0 ? ` (${totalMsgsHist})` : ''}`}
+                    <button class="btn-os-mini${piscarHist ? ' btn-hist-nao-lida' : ''}" style="${piscarHist ? '' : 'background:#f8fafc;border:1px solid #cbd5e1;color:#334155;'}" onclick="abrirModalHistoricoOS('${os.id}')" title="${piscarHist ? (isGerente ? 'Nova mensagem do Técnico no Histórico! Clique para ler.' : 'Nova mensagem da Gerência no Histórico! Clique para ler.') : 'Ver histórico completo: deslocamento, GPS, saídas/retornos e mensagens internas'}">
+                      ${piscarHist ? `${axIco('bell', 'ax-amber')} Histórico • Nova Msg` : `${axIco('history', 'ax-slate')} Histórico${totalMsgsHist > 0 ? ` (${totalMsgsHist})` : ''}`}
                     </button>
                   `;
                 })()}
-                <button class="btn-os-mini" style="background:rgba(14,165,233,0.15);border:1.5px solid var(--cyan);color:var(--cyan);" onclick="imprimirEtiquetaOS('${os.id}')" title="Imprimir etiqueta adesiva com QR Code para o técnico levar e colar na máquina">
-                  🏷️ Imprimir Etiqueta
+                <button class="btn-os-mini" style="background:rgba(14,165,233,0.10);border:1px solid #0284c7;color:#0369a1;" onclick="imprimirEtiquetaOS('${os.id}')" title="Imprimir etiqueta adesiva com QR Code para o técnico levar e colar na máquina">
+                  ${axIco('tag', 'ax-blue')} Etiqueta QR
                 </button>
                 <a href="${linkWa}" target="_blank" rel="noopener" class="btn-os-mini btn-os-wa" title="${isGerente ? 'Chamar cliente pelo WhatsApp Oficial AMPLIX (+55 11 99869-5746)' : 'Falar com a Central AMPLIX (+55 11 99869-5746) sobre esta O.S.'}">
-                  ${isGerente ? '💬 WhatsApp' : '🏢 Central AMPLIX'}
+                  ${isGerente ? `${axIco('wa', 'ax-green')} WhatsApp` : `${axIco('building', 'ax-green')} Central AMPLIX`}
                 </a>
                 <a href="${linkMap}" target="_blank" rel="noopener" class="btn-os-mini btn-os-map" title="Abrir rota no Google Maps">
-                  📍 Maps
+                  ${axIco('pin', 'ax-red')} Maps
                 </a>
 
                 ${!os.checkinHora && os.status !== 'finalizado' ? `
                   <button class="btn-os-mini btn-checkin-campo" onclick="registrarCheckinOS('${os.id}')" title="Registrar horário exato de chegada no local do cliente">
-                    📍 Cheguei no Serviço
+                    ${axIco('pin', 'ax-white')} Cheguei no Serviço
                   </button>
                 ` : ''}
 
                 ${!isGerente && os.checkinHora && os.status !== 'finalizado' ? (os.foraDoServico ? `
-                  <button class="btn-os-mini" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#ffffff;border:none;font-weight:800;" onclick="alternarSaidaRetornoServico('${os.id}')" title="Registrar retorno ao serviço com horário e localização GPS">
-                    🔄 Voltei para o Serviço
+                  <button class="btn-os-mini" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#ffffff;border:none;font-weight:700;" onclick="alternarSaidaRetornoServico('${os.id}')" title="Registrar retorno ao serviço com horário e localização GPS">
+                    ${axIco('refresh', 'ax-white')} Voltei para o Serviço
                   </button>
                 ` : `
-                  <button class="btn-os-mini" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#ffffff;border:none;font-weight:800;" onclick="alternarSaidaRetornoServico('${os.id}')" title="Registrar saída temporária ou término com horário e GPS (almoço, lanche, comprar peça/ferramenta)">
-                    🚪 Saí do Serviço
+                  <button class="btn-os-mini" style="background:linear-gradient(135deg,#d97706,#b45309);color:#ffffff;border:none;font-weight:700;" onclick="alternarSaidaRetornoServico('${os.id}')" title="Registrar saída temporária ou término com horário e GPS (almoço, lanche, comprar peça/ferramenta)">
+                    ${axIco('logout', 'ax-white')} Saí do Serviço
                   </button>
                 `) : ''}
 
                 ${os.status === 'aberto' ? `
                   <button class="btn-os-mini btn-os-concluir" onclick="alterarStatusOS('${os.id}', 'andamento')">
-                    ▶ Iniciar Trajeto
+                    ${axIco('play', 'ax-white')} Iniciar Trajeto
                   </button>
                 ` : ''}
 
@@ -471,7 +471,7 @@
                     📌 Observações Finais (Exclusivo Gerência)${os.obsFinaisGerenteEm ? ` <span style="font-weight:600;color:#64748b;text-transform:none;">• salvo em ${escHtml(os.obsFinaisGerenteEm)}</span>` : ''}
                   </label>
                   <button type="button" class="btn-os-mini" style="background:#0f172a;color:#ffffff;border:none;padding:4px 10px;font-size:0.72rem;" onclick="salvarObsFinaisOS('${os.id}', this)">
-                    💾 Salvar Obs.
+                    ${axIco('save', 'ax-white')} Salvar Obs.
                   </button>
                 </div>
                 <textarea id="obs-finais-${escHtml(os.id)}" rows="2" placeholder="Escreva observações finais internas desta O.S. (visível apenas para a Gerência)..." onchange="salvarObsFinaisOS('${os.id}')" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.8rem;color:#0f172a;resize:vertical;font-family:inherit;">${escHtml(os.obsFinaisGerente || '')}</textarea>

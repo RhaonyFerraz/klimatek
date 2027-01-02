@@ -3210,3 +3210,27 @@
     #gcal-agenda-wrap .crm-action-btn.primary:hover {
       background: #1d4ed8 !important;
     }
+
+    /* ================= ÍCONES VETORIAIS EXCLUSIVOS AMPLIX (.ax-ico) ================= */
+    .ax-ico {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      vertical-align: -2px;
+      flex-shrink: 0;
+      margin-right: 4px;
+    }
+    .ax-blue   { color: #0284c7; }
+    .ax-green  { color: #16a34a; }
+    .ax-amber  { color: #d97706; }
+    .ax-red    { color: #dc2626; }
+    .ax-purple { color: #7c3aed; }
+    .ax-teal   { color: #0d9488; }
+    .ax-slate  { color: #475569; }
+    .ax-white  { color: #ffffff; }
+    .btn-os-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-os-mini .ax-ico { margin-right: 0; }
