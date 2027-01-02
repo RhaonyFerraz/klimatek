@@ -21,7 +21,7 @@ async function carregarConfigIntegracaoPipeline() {
   if (statusEl) statusEl.textContent = 'Carregando configuração da unidade...';
   try {
     const res = await fetch('/api/pipeline/config', {
-      headers: typeof obterHeadersAuthCloud === 'function' ? obterHeadersAuthCloud() : {}
+      headers: typeof obterHeadersNuvem === 'function' ? obterHeadersNuvem(false) : {}
     });
     const data = await res.json();
     if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao carregar.');
@@ -77,7 +77,7 @@ async function salvarConfigIntegracaoPipeline(regenerarSecret = false) {
   try {
     const res = await fetch('/api/pipeline/config', {
       method: 'POST',
-      headers: Object.assign({ 'Content-Type': 'application/json' }, typeof obterHeadersAuthCloud === 'function' ? obterHeadersAuthCloud() : {}),
+      headers: typeof obterHeadersNuvem === 'function' ? obterHeadersNuvem(true) : { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ativo, exigirAssinatura, regenerarSecret })
     });
     const data = await res.json();
