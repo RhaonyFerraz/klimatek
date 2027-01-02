@@ -10,6 +10,7 @@ import { handleTrello } from './api/trello.js';
 import { handleGDrive } from './api/gdrive.js';
 import { handleGCal } from './api/gcal.js';
 import { handleWhatsAppEvo } from './api/whatsapp-evo.js';
+import { handlePipelineWebhook } from './api/pipeline-webhook.js';
 
 export default {
   async fetch(request, env) {
@@ -80,6 +81,11 @@ export default {
     if (url.pathname.startsWith('/api/wpp/')) {
       const wppRes = await handleWhatsAppEvo(request, env, url);
       if (wppRes) return wppRes;
+    }
+
+    if (url.pathname.startsWith('/api/pipeline/')) {
+      const pipeRes = await handlePipelineWebhook(request, env, url);
+      if (pipeRes) return pipeRes;
     }
 
     if (url.pathname.startsWith('/api/loja/')) {
