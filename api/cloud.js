@@ -339,8 +339,13 @@ export async function handleCloud(request, env, url) {
       const mensagem = String(body.mensagem || '').trim().slice(0, 600);
       const origem = String(body.origem || 'Site AMPLIX').trim().slice(0, 60);
       const aparelhos = String(body.aparelhos || servico || 'Interesse via Site').trim().slice(0, 140);
+      const valorPotencial = String(body.valorPotencial || '').trim().slice(0, 40) || 'A avaliar';
       const tipoPessoa = body.tipoPessoa === 'PJ' ? 'PJ' : 'PF';
       const obsExtra = String(body.obs || '').trim().slice(0, 600);
+      const pubHoje = Boolean(body.pubHoje);
+      const pubCicloNum = Number(body.pubCiclo);
+      const pubCicloFinal = [7, 15, 30, 60, 90].includes(pubCicloNum) ? pubCicloNum : (pubHoje ? 15 : 30);
+      const aceitePublicidade = body.aceitePublicidade !== false;
 
       if (!nome || !telefone) {
         return Response.json({ ok: false, error: 'Informe nome e WhatsApp.' }, { status: 400 });
@@ -390,7 +395,9 @@ export async function handleCloud(request, env, url) {
       const listaCRM = (fbCrm.ok && Array.isArray(fbCrm.data)) ? fbCrm.data.filter(Boolean) : [];
 
       const hojeISO = new Date().toISOString().split('T')[0];
-      const d30 = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+      const dProx = pubHoje
+        ? hojeISO
+        : new Date(Date.now() + pubCicloFinal * 86400000).toISOString().split('T')[0];
       const telDig = telefone.replace(/\D/g, '');
       const cidExib = (cidade && cidade !== '__CENTRAL__') ? cidade : 'Não informada / Central';
       const obsFinal = obsExtra || (mensagem ? `Mensagem via site (${cidExib}): "${mensagem}"` : `Lead via ${origem} (${cidExib}).`);
@@ -398,8 +405,14 @@ export async function handleCloud(request, env, url) {
       const idxExist = listaCRM.findIndex(c => c && ((telDig && String(c.telefone || '').replace(/\D/g, '') === telDig) || String(c.nome || '').toLowerCase() === nome.toLowerCase()));
       if (idxExist !== -1) {
         listaCRM[idxExist].aparelhos = aparelhos || listaCRM[idxExist].aparelhos;
+        if (valorPotencial && valorPotencial !== 'A avaliar') listaCRM[idxExist].valorPotencial = valorPotencial;
         if (!listaCRM[idxExist].endereco && cidExib !== 'Não informada / Central') listaCRM[idxExist].endereco = cidExib;
         if (!listaCRM[idxExist].email && email) listaCRM[idxExist].email = email;
+        listaCRM[idxExist].aceitePublicidade = aceitePublicidade;
+        if (pubHoje && aceitePublicidade) {
+          listaCRM[idxExist].pubCiclo = pubCicloFinal;
+          listaCRM[idxExist].pubProximaData = hojeISO;
+        }
         listaCRM[idxExist].obs = (listaCRM[idxExist].obs ? listaCRM[idxExist].obs + '\n' : '') + `[${hojeISO}] ${obsFinal}`;
       } else {
         listaCRM.unshift({
@@ -411,13 +424,14 @@ export async function handleCloud(request, env, url) {
           endereco: cidExib !== 'Não informada / Central' ? cidExib : '',
           statusFunil: 'lead',
           aparelhos,
-          valorPotencial: 'A avaliar',
+          valorPotencial,
           origem,
           dataCadastro: hojeISO,
           obs: obsFinal,
           osHistorico: [],
-          pubCiclo: 30,
-          pubProximaData: d30,
+          aceitePublicidade,
+          pubCiclo: aceitePublicidade ? pubCicloFinal : 0,
+          pubProximaData: aceitePublicidade ? dProx : '',
           pubUltimaData: '',
           pubHistorico: []
         });

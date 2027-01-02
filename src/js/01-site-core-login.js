@@ -1776,6 +1776,8 @@
           if (selContato) selContato.innerHTML = '<option value="">Selecione sua cidade *</option>' + optsHtml;
           const selBtu = document.getElementById('btu-lead-cidade');
           if (selBtu) selBtu.innerHTML = '<option value="">Selecione sua cidade *</option>' + optsHtml;
+          const selLoja = document.getElementById('loja-lead-cidade');
+          if (selLoja) selLoja.innerHTML = '<option value="">Selecione sua cidade *</option>' + optsHtml;
         } catch (e) {}
       };
       if (document.readyState === 'loading') {

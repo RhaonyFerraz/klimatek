@@ -1017,9 +1017,15 @@
 
       document.getElementById('pub-wa-status').style.display = 'none';
 
-      // Aplica primeiro template padrão
+      // Aplica template adequado (se veio da Loja, já abre com Oferta de Aparelho)
+      const ehLeadLoja = String(c.origem || '').toLowerCase().includes('loja');
+      const btnLoja = document.getElementById('pub-tpl-loja-btn');
       const firstTplBtn = document.querySelector('#modal-publicidade-crm .pub-tpl-btn');
-      aplicarTemplatePublicidade('higienizacao', firstTplBtn);
+      if (ehLeadLoja && btnLoja) {
+        aplicarTemplatePublicidade('loja', btnLoja);
+      } else {
+        aplicarTemplatePublicidade('higienizacao', firstTplBtn);
+      }
 
       // Pré-seleciona o ciclo atual do cliente (ou 30 dias se não tiver)
       const cicloSugerido = [30, 60, 90].includes(Number(c.pubCiclo)) ? Number(c.pubCiclo) : 30;
@@ -1032,9 +1038,16 @@
       document.querySelectorAll('#modal-publicidade-crm .pub-tpl-btn').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
 
+      const id = document.getElementById('pub-cliente-id').value;
+      const lista = obterListaCRM();
+      const cli = lista.find(item => item.id === id) || {};
       const nome = document.getElementById('pub-cliente-nome').textContent || 'Cliente';
       let msg = '';
-      if (tipo === 'higienizacao') {
+      if (tipo === 'loja') {
+        const eq = (cli.aparelhos && cli.aparelhos !== 'Interesse via Site') ? cli.aparelhos : 'Ar-Condicionado Inverter';
+        const val = (cli.valorPotencial && cli.valorPotencial !== 'A avaliar') ? ` (a partir de ${cli.valorPotencial})` : '';
+        msg = `Olá ${nome}! ❄️ Aqui é da *AMPLIX Climatização*.\n\nVi que você se interessou pelo *${eq}*${val} na nossa Loja Oficial!\n\nConseguimos uma condição especial de *pagamento facilitado e instalação profissional AMPLIX* com garantia digital.\n\nPosso reservar essa oferta para você hoje?`;
+      } else if (tipo === 'higienizacao') {
         msg = `Olá ${nome}! ❄️ Aqui é da *AMPLIX Climatização*.\n\nPassando para lembrar da importância da *higienização e limpeza bactericida* do seu ar-condicionado para garantir ar puro, mais rendimento e economia de energia.\n\nEstamos com condições especiais nesta semana! Gostaria de agendar um horário?`;
       } else if (tipo === 'preventiva') {
         msg = `Olá ${nome}! 🔧 Aqui é da *AMPLIX Climatização*.\n\nEstamos com campanha especial de *Manutenção Preventiva e Revisão Técnica* para evitar falhas e reduzir o consumo elétrico dos seus equipamentos.\n\nPosso enviar um orçamento sem compromisso?`;

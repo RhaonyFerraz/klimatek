@@ -2096,22 +2096,218 @@
       abrirModal('modal-loja-comparar');
     }
 
+    let lojaLeadProdutoAtual = null;
+    let lojaLeadComInstalacao = false;
+    let lojaLeadRascunhoSalvoKey = '';
+
     function pedirProdutoLojaWhatsApp(prodId, comInstalacao) {
       const p = lojaCatalogoCompleto.find(x => x.id === prodId);
       if (!p) return;
+      lojaLeadProdutoAtual = p;
+      lojaLeadComInstalacao = Boolean(comInstalacao);
+      lojaLeadRascunhoSalvoKey = '';
+
+      // Fecha QuickView ou Comparador se estiverem abertos
+      fecharModal('modal-loja-quickview');
+      fecharModal('modal-loja-comparar');
+
       const precoFmt = formatarMoedaBR(p.preco);
-      const tipoPedido = comInstalacao
+      const btuTxt = p.btu ? (p.btu.toLocaleString('pt-BR') + ' BTUs') : 'Inverter';
+
+      const imgEl = document.getElementById('loja-lead-prod-img');
+      const nomeEl = document.getElementById('loja-lead-prod-nome');
+      const specsEl = document.getElementById('loja-lead-prod-specs');
+      const precoEl = document.getElementById('loja-lead-prod-preco');
+      const modEl = document.getElementById('loja-lead-prod-mod');
+      const formEl = document.getElementById('form-loja-lead');
+      const sucEl = document.getElementById('loja-lead-sucesso');
+
+      if (imgEl) { imgEl.src = p.foto || ''; imgEl.alt = p.nome || ''; }
+      if (nomeEl) nomeEl.textContent = p.nome || '';
+      if (specsEl) specsEl.textContent = `${p.marca} • ${btuTxt} • ${p.ciclo} • ${p.voltagem}`;
+      if (precoEl) precoEl.textContent = precoFmt;
+      if (modEl) modEl.textContent = lojaLeadComInstalacao ? 'Aparelho + Instalação AMPLIX' : 'Compra do Aparelho';
+      if (formEl) formEl.style.display = 'block';
+      if (sucEl) sucEl.style.display = 'none';
+
+      // Garante opções de cidades atualizadas mesmo se o cache já carregou
+      const selLoja = document.getElementById('loja-lead-cidade');
+      if (selLoja && selLoja.options.length <= 2 && Array.isArray(window.amplixCoberturaPublicaCache) && window.amplixCoberturaPublicaCache.length) {
+        const ordenadas = [...window.amplixCoberturaPublicaCache].sort((a, b) => String(a.cidade || '').localeCompare(String(b.cidade || ''), 'pt-BR'));
+        selLoja.innerHTML = '<option value="">Selecione sua cidade *</option>' +
+          ordenadas.map(item => `<option value="${escHtml(item.cidade)}">${escHtml(item.cidade)}</option>`).join('') +
+          '<option value="__CENTRAL__">Outra cidade (Atendimento Central AMPLIX)</option>';
+      }
+
+      // Pré-preenche se o visitante já informou seus dados nesta sessão
+      try {
+        const salvo = JSON.parse(sessionStorage.getItem('amplix_loja_visitante') || 'null');
+        if (salvo) {
+          const iNome = document.getElementById('loja-lead-nome');
+          const iTel = document.getElementById('loja-lead-tel');
+          const iEmail = document.getElementById('loja-lead-email');
+          if (iNome && !iNome.value && salvo.nome) iNome.value = salvo.nome;
+          if (iTel && !iTel.value && salvo.telefone) iTel.value = salvo.telefone;
+          if (iEmail && !iEmail.value && salvo.email) iEmail.value = salvo.email;
+          if (selLoja && !selLoja.value && salvo.cidade) selLoja.value = salvo.cidade;
+        }
+      } catch (e) {}
+
+      abrirModal('modal-loja-lead');
+    }
+
+    function salvarRascunhoLeadLojaSilencioso() {
+      const p = lojaLeadProdutoAtual;
+      if (!p) return;
+      const nome = sanitizarTexto(document.getElementById('loja-lead-nome')?.value || '', 100);
+      const telefone = sanitizarTexto(document.getElementById('loja-lead-tel')?.value || '', 30);
+      const cidade = sanitizarTexto(document.getElementById('loja-lead-cidade')?.value || '', 100);
+      const email = sanitizarTexto(document.getElementById('loja-lead-email')?.value || '', 120);
+      const aceitePub = document.getElementById('loja-lead-aceite-pub')?.checked !== false;
+      const telDig = telefone.replace(/\D/g, '');
+      if (nome.length < 2 || telDig.length < 10) return;
+
+      const key = `${p.id}|${telDig}|${cidade}`;
+      if (lojaLeadRascunhoSalvoKey === key) return;
+      lojaLeadRascunhoSalvoKey = key;
+
+      try {
+        sessionStorage.setItem('amplix_loja_visitante', JSON.stringify({ nome, telefone, email, cidade }));
+      } catch (e) {}
+
+      const precoFmt = formatarMoedaBR(p.preco);
+      const btuTxt = p.btu ? (p.btu.toLocaleString('pt-BR') + ' BTUs') : 'Inverter';
+      const modTxt = lojaLeadComInstalacao ? 'Aparelho + Instalação AMPLIX' : 'Compra do Aparelho';
+
+      fetch('/api/cloud/leads-publico', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          nome,
+          telefone,
+          email,
+          cidade: cidade || '__CENTRAL__',
+          servico: modTxt,
+          origem: 'Loja AMPLIX (Início de Compra)',
+          aparelhos: `${p.nome} (${p.marca} • ${btuTxt})`,
+          valorPotencial: precoFmt,
+          pubHoje: true,
+          pubCiclo: 15,
+          aceitePublicidade: aceitePub,
+          obs: `Cliente iniciou compra na Loja AMPLIX: ${p.nome} — ${precoFmt} (${modTxt}). ${aceitePub ? 'Aceitou receber publicidade/ofertas.' : 'Sem aceite de publicidade.'}`
+        })
+      }).catch(() => {});
+    }
+
+    function fecharModalLojaLead() {
+      salvarRascunhoLeadLojaSilencioso();
+      fecharModal('modal-loja-lead');
+    }
+
+    async function enviarLeadCompraLoja(e) {
+      e.preventDefault();
+      const p = lojaLeadProdutoAtual;
+      if (!p) return;
+
+      const nome = sanitizarTexto(document.getElementById('loja-lead-nome')?.value || '', 100);
+      const telefone = sanitizarTexto(document.getElementById('loja-lead-tel')?.value || '', 30);
+      const cidade = sanitizarTexto(document.getElementById('loja-lead-cidade')?.value || '', 100);
+      const email = sanitizarTexto(document.getElementById('loja-lead-email')?.value || '', 120);
+      const aceitePub = document.getElementById('loja-lead-aceite-pub')?.checked !== false;
+
+      if (!nome || telefone.replace(/\D/g, '').length < 10 || !cidade) {
+        alert('Por favor, informe seu Nome, WhatsApp com DDD e sua Cidade.');
+        return;
+      }
+
+      try {
+        sessionStorage.setItem('amplix_loja_visitante', JSON.stringify({ nome, telefone, email, cidade }));
+      } catch (errS) {}
+
+      const btnSub = document.getElementById('btn-loja-lead-submit');
+      const txtOrig = btnSub ? btnSub.textContent : '';
+      if (btnSub) { btnSub.disabled = true; btnSub.textContent = '⏳ Salvando pré-reserva...'; }
+
+      const precoFmt = formatarMoedaBR(p.preco);
+      const btuTxt = p.btu ? (p.btu.toLocaleString('pt-BR') + ' BTUs') : 'Inverter';
+      const modTxt = lojaLeadComInstalacao ? 'Aparelho + Instalação AMPLIX' : 'Compra do Aparelho';
+      const cidLabel = cidade === '__CENTRAL__' ? 'Outra cidade' : cidade;
+
+      let unidadeDestino = 'AMPLIX Climatização';
+      let whatsappDestino = '5511998695746';
+
+      // Marca como já salvo para evitar duplicação no blur/close
+      lojaLeadRascunhoSalvoKey = `${p.id}|${telefone.replace(/\D/g, '')}|${cidade}`;
+
+      try {
+        const res = await fetch('/api/cloud/leads-publico', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nome,
+            telefone,
+            email,
+            cidade,
+            servico: modTxt,
+            origem: lojaLeadComInstalacao ? 'Loja AMPLIX (Aparelho + Instalação)' : 'Loja AMPLIX (Início de Compra)',
+            aparelhos: `${p.nome} (${p.marca} • ${btuTxt})`,
+            valorPotencial: precoFmt,
+            pubHoje: true,
+            pubCiclo: 15,
+            aceitePublicidade: aceitePub,
+            obs: `Início de compra confirmado na Loja AMPLIX (${cidLabel}): ${p.nome} — ${precoFmt} (${modTxt}). ${aceitePub ? 'Aceitou receber publicidade/ofertas.' : 'Sem aceite de publicidade.'}`
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          unidadeDestino = data.unidadeDestino || unidadeDestino;
+          whatsappDestino = data.whatsappDestino || whatsappDestino;
+        }
+      } catch (errLead) {
+        console.warn('Erro ao salvar lead da loja:', errLead);
+      } finally {
+        if (btnSub) { btnSub.disabled = false; btnSub.textContent = txtOrig; }
+      }
+
+      const tipoPedido = lojaLeadComInstalacao
         ? '🔧 *Quero o aparelho + Instalação Profissional AMPLIX*'
         : '📦 *Quero comprar o aparelho*';
       const msg =
-        `Olá AMPLIX! Vim pela *Loja Oficial no site* e tenho interesse neste equipamento:\n\n` +
+        `Olá *${unidadeDestino}*! Vim pela *Loja Oficial no site* e tenho interesse neste equipamento:\n\n` +
+        `👤 *Cliente:* ${nome} (${cidLabel})\n` +
         `❄️ *${p.nome}*\n` +
-        `• Marca: ${p.marca} | ${p.btu ? p.btu.toLocaleString('pt-BR') + ' BTUs' : 'Inverter'} | ${p.ciclo} | ${p.voltagem}\n` +
+        `• Marca: ${p.marca} | ${btuTxt} | ${p.ciclo} | ${p.voltagem}\n` +
         `• Valor exibido na loja: *${precoFmt}*\n` +
         `• Modalidade: ${tipoPedido}\n\n` +
         `Pode me passar as condições de pagamento e prazo?`;
-      window.open(`https://wa.me/5511998695746?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+
+      const waUrl = `https://wa.me/${whatsappDestino}?text=${encodeURIComponent(msg)}`;
+      const formEl = document.getElementById('form-loja-lead');
+      const sucEl = document.getElementById('loja-lead-sucesso');
+      const sucUnid = document.getElementById('loja-lead-suc-unidade');
+      const waLink = document.getElementById('loja-lead-wa-link');
+      if (sucUnid) sucUnid.textContent = unidadeDestino;
+      if (waLink) waLink.href = waUrl;
+      if (formEl) formEl.style.display = 'none';
+      if (sucEl) sucEl.style.display = 'block';
+
+      window.open(waUrl, '_blank', 'noopener');
     }
+
+    // Máscara automática de WhatsApp no modal de início de compra da Loja
+    document.addEventListener('DOMContentLoaded', () => {
+      const lojaTel = document.getElementById('loja-lead-tel');
+      if (lojaTel) {
+        lojaTel.addEventListener('input', function () {
+          let v = this.value.replace(/\D/g, '').slice(0, 11);
+          if (v.length > 10) v = v.replace(/^(\d{2})(\d{5})(\d{4}).*/, '($1) $2-$3');
+          else if (v.length > 6) v = v.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');
+          else if (v.length > 2) v = v.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+          this.value = v;
+        });
+      }
+    });
 
     // Carrega o catálogo da Loja sob demanda ao se aproximar da seção #loja (reduz TBT e rede inicial)
     window.addEventListener('DOMContentLoaded', () => {
