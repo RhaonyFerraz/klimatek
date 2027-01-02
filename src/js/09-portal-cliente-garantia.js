@@ -639,32 +639,11 @@
       return resultado;
     }
 
+    const PORTAL_CLIENTE_URL_UNICA = 'https://www.grupoamplix.com.br/?portal_cliente=1';
+
     function gerarUrlQRCliente(cliente) {
-      const urlBase = window.location.origin + window.location.pathname;
-      const laudos = obterLaudosDoCliente(cliente);
-      // Payload compacto para funcionar inclusive em outro dispositivo sem banco compartilhado
-      const compacto = {
-        id: cliente.id,
-        nome: cliente.nome,
-        telefone: cliente.telefone || '',
-        endereco: cliente.endereco || '',
-        laudos: laudos.slice(0, 8).map(l => ({
-          numLaudo: l.numLaudo,
-          os: l.os,
-          marca: l.marca,
-          btu: l.btu,
-          tipoServ: l.tipoServ,
-          dataServFmt: l.dataServFmt,
-          dataFimISO: l.dataFimISO || '',
-          dataFimFmt: l.dataFimFmt || '',
-          tecnico: l.tecnico || '',
-          status: l.status || 'finalizado',
-          desc: (l.desc || '').slice(0, 120)
-        }))
-      };
-      let cd = '';
-      try { cd = btoa(encodeURIComponent(JSON.stringify(compacto))); } catch (e) {}
-      const urlPortal = `${urlBase}?cliente=${encodeURIComponent(cliente.id)}&cn=${encodeURIComponent(cliente.nome)}${cd && cd.length < 1800 ? '&cd=' + encodeURIComponent(cd) : ''}`;
+      const laudos = cliente ? obterLaudosDoCliente(cliente) : [];
+      const urlPortal = PORTAL_CLIENTE_URL_UNICA;
       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=8&data=${encodeURIComponent(urlPortal)}`;
       return { urlPortal, qrUrl, qtdLaudos: laudos.length };
     }
@@ -676,11 +655,16 @@
       clienteQRAtual = { ...c, urlPortal, qrUrl, qtdLaudos };
 
       document.getElementById('qr-cli-nome').textContent = c.nome;
-      document.getElementById('qr-cli-id').textContent = `${c.id} • ${c.telefone || 'Cliente AMPLIX'}`;
+      document.getElementById('qr-cli-id').textContent = `Portal Oficial • ${urlPortal}`;
       document.getElementById('qr-cli-qtd-laudos').textContent = `${qtdLaudos} ${qtdLaudos === 1 ? 'laudo / serviço vinculado' : 'laudos / serviços vinculados'} no portal`;
       document.getElementById('qr-cli-img').src = qrUrl;
 
       abrirModal('modal-qr-cliente');
+    }
+
+    function baixarQRUnicoPortalCliente() {
+      const { qrUrl } = gerarUrlQRCliente(null);
+      window.open(qrUrl, '_blank', 'noopener');
     }
 
     function abrirPortalClienteAtual() {
@@ -740,16 +724,18 @@
 <body>
   <div class="sticker">
     <div class="hdr">
-      <img src="${logoAbsUrl}" alt="AMPLIX" style="height:26px;width:auto;display:block;" />
-      <div class="badge">PORTAL DE LAUDOS</div>
+      <div style="background:#000;padding:4px 9px;border-radius:7px;display:inline-flex;align-items:center;">
+        <img src="${logoAbsUrl}" alt="AMPLIX" style="height:22px;width:auto;display:block;" />
+      </div>
+      <div class="badge">PORTAL DO CLIENTE</div>
     </div>
     <div class="body">
-      <div class="qr"><img src="${C.qrUrl}" alt="QR Code Cliente" /></div>
+      <div class="qr"><img src="${C.qrUrl}" alt="QR Code Único Portal do Cliente AMPLIX" /></div>
       <div class="info">
         <div style="font-size:8px;font-weight:800;color:#0284c7;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px;">📱 Aponte a câmera do celular</div>
-        <h3>${C.nome}</h3>
-        <p>Acesse o banco de dados com <strong>todos os seus Laudos de Garantia</strong>, históricos técnicos e PDFs oficiais.</p>
-        <div class="pill">🛡️ ID: ${C.id}</div>
+        <h3>Portal do Cliente AMPLIX</h3>
+        <p>Acesse com seu e-mail e senha para ver <strong>todos os seus Laudos, Garantias, Orçamentos e PDFs oficiais</strong>.</p>
+        <div class="pill">🌐 www.grupoamplix.com.br</div>
       </div>
     </div>
     <div class="ftr">

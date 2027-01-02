@@ -124,21 +124,21 @@
       <button class="modal-close" onclick="fecharModal('modal-qr-cliente')" aria-label="Fechar">✕</button>
       <div class="modal-logo"><img src="imgamplix/logo-amplix.png"
           alt="AMPLIX" class="modal-logo-img" /></div>
-      <div class="modal-tag">📱 QR Code Exclusivo do Cliente</div>
-      <h2 class="modal-title" id="qr-cli-nome" style="font-size:1.25rem;">Cliente</h2>
+      <div class="modal-tag">📱 QR Code Único • Portal do Cliente</div>
+      <h2 class="modal-title" id="qr-cli-nome" style="font-size:1.25rem;">Portal do Cliente AMPLIX</h2>
       <p class="modal-subtitle" id="qr-cli-sub" style="margin-bottom:14px;">
-        Este QR Code dá acesso ao banco de dados com TODOS os laudos de garantia emitidos para este cliente.
+        QR Code oficial e permanente do Portal do Cliente AMPLIX — sempre o mesmo código para todos os clientes acessarem seus laudos, garantias e PDFs.
       </p>
 
       <div class="qr-success-card" style="text-align:center;">
-        <div class="qr-code-label" id="qr-cli-id">CRM-000</div>
+        <div class="qr-code-label" id="qr-cli-id">https://www.grupoamplix.com.br/?portal_cliente=1</div>
         <div class="qr-code-sub" id="qr-cli-qtd-laudos">0 laudos vinculados</div>
         <div class="qr-img-wrapper" style="margin:12px auto;">
-          <img id="qr-cli-img" src="" alt="QR Code Exclusivo do Cliente"
+          <img id="qr-cli-img" src="" alt="QR Code Único Portal do Cliente AMPLIX"
             style="width:210px;height:210px;margin:0 auto;" />
         </div>
         <div style="font-size:0.75rem;color:#64748b;">
-          Aponte a câmera do celular para abrir o Portal de Laudos do Cliente
+          QR Code fixo e definitivo • Nunca muda, pode imprimir em etiquetas e cartões
         </div>
       </div>
 
@@ -149,13 +149,16 @@
           👁️ Abrir Portal de Laudos do Cliente
         </button>
         <button class="btn-action-qr btn-action-etiqueta" onclick="imprimirEtiquetaQRCliente()">
-          🏷️ Imprimir Etiqueta QR do Cliente
+          🏷️ Imprimir Etiqueta QR Única do Portal
         </button>
         <button class="btn-action-qr btn-action-wa" onclick="enviarPortalClienteWhatsApp()">
           💬 Enviar Link do Portal no WhatsApp
         </button>
+        <button class="btn-limpar" style="width:100%;text-align:center;" onclick="baixarQRUnicoPortalCliente()">
+          ⬇️ Abrir / Salvar Imagem do QR Code Único
+        </button>
         <button class="btn-limpar" style="width:100%;text-align:center;" onclick="copiarLinkPortalCliente()">
-          🔗 Copiar Link de Acesso do Cliente
+          🔗 Copiar Link Único do Portal do Cliente
         </button>
       </div>
     </div>
