@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://klimatek.com.br/sitemap.xml
+Sitemap: https://www.grupoamplix.com.br/sitemap.xml

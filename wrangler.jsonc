@@ -15,6 +15,14 @@
   },
   "routes": [
     {
+      "pattern": "grupoamplix.com.br",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.grupoamplix.com.br",
+      "custom_domain": true
+    },
+    {
       "pattern": "klimatek.com.br",
       "custom_domain": true
     },

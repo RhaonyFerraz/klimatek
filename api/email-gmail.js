@@ -29,7 +29,7 @@ export function gerarAssinaturaHtmlAmplix(cfg) {
     <tr>
       <td style="padding-right:16px;vertical-align:middle;">
         <div style="background:#000000;padding:10px 14px;border-radius:10px;display:inline-block;">
-          <img src="https://klimatek.com.br/imgamplix/logo-amplix.png" alt="AMPLIX" width="110" style="display:block;height:auto;border:0;" />
+          <img src="https://www.grupoamplix.com.br/imgamplix/logo-amplix.png" alt="AMPLIX" width="110" style="display:block;height:auto;border:0;" />
         </div>
       </td>
       <td style="border-left:3px solid #0ea5e9;padding-left:14px;vertical-align:middle;line-height:1.45;">

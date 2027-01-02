@@ -16,6 +16,16 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const p = url.pathname.toLowerCase();
+    const host = url.hostname.toLowerCase();
+
+    // Redirecionamento 301 (ativado assim que grupoamplix.com.br estiver na mesma conta Cloudflare do Worker)
+    if (
+      host === 'grupoamplix.com.br' &&
+      !p.startsWith('/api/') &&
+      (request.method === 'GET' || request.method === 'HEAD')
+    ) {
+      return Response.redirect(`https://www.grupoamplix.com.br${url.pathname}${url.search}`, 301);
+    }
 
     // Blindagem: bloqueia acesso público a arquivos internos de build, código-fonte modular e configs
     if (
@@ -110,8 +120,8 @@ export default {
       let html = await assetRes.text();
       const curTitle = '🎓 AMPLIX Academy — Cursos de Climatização para Iniciantes e Avançados';
       const curDesc = 'Aprenda na prática do zero ao avançado! Instalação Split, Inverter, VRF, Eletrônica, Laudos Técnicos e PMOC com Certificado AMPLIX.';
-      const curUrl = 'https://klimatek.com.br/cursos';
-      const curImg = 'https://klimatek.com.br/imgamplix/og-cursos-amplix.jpg';
+      const curUrl = 'https://www.grupoamplix.com.br/cursos';
+      const curImg = 'https://www.grupoamplix.com.br/imgamplix/og-cursos-amplix.jpg';
       html = html
         .replace(/<title>[\s\S]*?<\/title>/i, `<title>${curTitle}</title>`)
         .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${curUrl}" />`)
@@ -138,8 +148,8 @@ export default {
       let html = await assetRes.text();
       const frqTitle = '🌎 Seja um Franqueado AMPLIX — Expansão de Norte a Sul do Brasil';
       const frqDesc = 'Leve uma Franquia AMPLIX para a sua cidade! Modelo chave na mão com ERP próprio, IA, Loja Inverter, Locação de Máquinas e Contratos PMOC com Monitoramento 24/7.';
-      const frqUrl = 'https://klimatek.com.br/franquias';
-      const frqImg = 'https://klimatek.com.br/imgamplix/og-franquias-amplix.jpg';
+      const frqUrl = 'https://www.grupoamplix.com.br/franquias';
+      const frqImg = 'https://www.grupoamplix.com.br/imgamplix/og-franquias-amplix.jpg';
       html = html
         .replace(/<title>[\s\S]*?<\/title>/i, `<title>${frqTitle}</title>`)
         .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${frqUrl}" />`)
@@ -166,8 +176,8 @@ export default {
       let html = await assetRes.text();
       const locTitle = '❄️ AMPLIX Locação — Aluguel de Todos os Tipos de Máquinas de Climatização';
       const locDesc = 'Climatização por Assinatura Corporativa, Eventos e Indústrias. Split Inverter, Piso-Teto, Cassete, VRF e Climatizadores Industriais com manutenção, PMOC e troca rápida inclusos!';
-      const locUrl = 'https://klimatek.com.br/locacao';
-      const locImg = 'https://klimatek.com.br/imgamplix/og-locacao-amplix.jpg';
+      const locUrl = 'https://www.grupoamplix.com.br/locacao';
+      const locImg = 'https://www.grupoamplix.com.br/imgamplix/og-locacao-amplix.jpg';
       html = html
         .replace(/<title>[\s\S]*?<\/title>/i, `<title>${locTitle}</title>`)
         .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${locUrl}" />`)
@@ -194,7 +204,7 @@ export default {
       let html = await assetRes.text();
       const lojaTitle = '🛒 Loja Oficial AMPLIX — Ar-Condicionado Inverter, Piso Teto, Cassete e Multi Split';
       const lojaDesc = 'Confira nossa Loja Oficial AMPLIX com aparelhos Inverter das melhores marcas, preços atualizados, opção de instalação profissional e garantia digital via QR Code!';
-      const lojaUrl = 'https://klimatek.com.br/loja';
+      const lojaUrl = 'https://www.grupoamplix.com.br/loja';
       html = html
         .replace(/<title>[\s\S]*?<\/title>/i, `<title>${lojaTitle}</title>`)
         .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${lojaUrl}" />`)

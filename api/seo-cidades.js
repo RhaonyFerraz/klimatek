@@ -171,7 +171,7 @@ function separarCidadeUF(cidadeCompleta) {
 function renderizarPaginaCidadeHTML(item, todasCidades) {
   const { nome, uf } = separarCidadeUF(item.cidadeCompleta);
   const cidadeUF = `${nome} - ${uf}`;
-  const canonical = `https://klimatek.com.br/ar-condicionado/${item.slug}`;
+  const canonical = `https://www.grupoamplix.com.br/ar-condicionado/${item.slug}`;
   const wppNum = item.whatsapp || WA_CENTRAL;
   const wppFmt = formatarWhatsAppBR(wppNum);
   const waMsg = (assunto) =>
@@ -190,9 +190,9 @@ function renderizarPaginaCidadeHTML(item, todasCidades) {
         '@id': `${canonical}#business`,
         name: `AMPLIX Climatização — ${cidadeUF}`,
         url: canonical,
-        image: 'https://klimatek.com.br/imgamplix/og-amplix.jpg',
+        image: 'https://www.grupoamplix.com.br/imgamplix/og-amplix.jpg',
         telephone: `+${wppNum}`,
-        email: 'contato@klimatek.com.br',
+        email: 'contato@grupoamplix.com.br',
         priceRange: '$$',
         address: {
           '@type': 'PostalAddress',
@@ -277,7 +277,7 @@ function renderizarPaginaCidadeHTML(item, todasCidades) {
   <meta property="og:url" content="${escHtml(canonical)}" />
   <meta property="og:title" content="${escHtml(title)}" />
   <meta property="og:description" content="${escHtml(desc)}" />
-  <meta property="og:image" content="https://klimatek.com.br/imgamplix/og-amplix.jpg" />
+  <meta property="og:image" content="https://www.grupoamplix.com.br/imgamplix/og-amplix.jpg" />
   <link rel="icon" href="/favicon.ico?v=158" sizes="any" />
   <link rel="icon" type="image/png" sizes="192x192" href="/imgamplix/favicon-amplix-192.png?v=158" />
   <script type="application/ld+json">${JSON.stringify(schemaGraph)}</script>
@@ -438,15 +438,15 @@ export async function handleSeoCidades(request, env, url) {
     const mapa = await obterMapaCidadesComUnidades(env);
     const hoje = new Date().toISOString().slice(0, 10);
     const urls = [
-      { loc: 'https://klimatek.com.br/', priority: '1.0', freq: 'weekly' },
-      { loc: 'https://klimatek.com.br/loja', priority: '0.9', freq: 'daily' },
-      { loc: 'https://klimatek.com.br/locacao', priority: '0.9', freq: 'weekly' },
-      { loc: 'https://klimatek.com.br/franquias', priority: '0.9', freq: 'weekly' },
-      { loc: 'https://klimatek.com.br/cursos', priority: '0.9', freq: 'weekly' }
+      { loc: 'https://www.grupoamplix.com.br/', priority: '1.0', freq: 'weekly' },
+      { loc: 'https://www.grupoamplix.com.br/loja', priority: '0.9', freq: 'daily' },
+      { loc: 'https://www.grupoamplix.com.br/locacao', priority: '0.9', freq: 'weekly' },
+      { loc: 'https://www.grupoamplix.com.br/franquias', priority: '0.9', freq: 'weekly' },
+      { loc: 'https://www.grupoamplix.com.br/cursos', priority: '0.9', freq: 'weekly' }
     ];
     mapa.forEach(item => {
       urls.push({
-        loc: `https://klimatek.com.br/ar-condicionado/${item.slug}`,
+        loc: `https://www.grupoamplix.com.br/ar-condicionado/${item.slug}`,
         priority: '0.85',
         freq: 'weekly'
       });
@@ -483,7 +483,7 @@ export async function handleSeoCidades(request, env, url) {
     const mapa = await obterMapaCidadesComUnidades(env);
     const item = mapa.get(slug);
     if (!item) {
-      return Response.redirect('https://klimatek.com.br/', 302);
+      return Response.redirect('https://www.grupoamplix.com.br/', 302);
     }
     const html = renderizarPaginaCidadeHTML(item, Array.from(mapa.values()));
     return new Response(html, {
