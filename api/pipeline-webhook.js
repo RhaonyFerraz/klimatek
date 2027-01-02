@@ -287,13 +287,13 @@ export async function handlePipelineWebhook(request, env, url) {
       } catch {}
     };
 
-    // Evento de teste de conexão ("Testar Conexão" do Pipeline)
+    // Evento de teste de conexão ("Testar Conexão" do Pipeline) — nunca cria lead fake no CRM
     const ehTeste = Boolean(payload.test || payload.ping) || /test|ping|health|verify/i.test(extraido.event);
-    if (ehTeste && !extraido.nome) {
+    if (ehTeste) {
       await gravarLog({
         dataHora: agoraISO,
         event: extraido.event,
-        contato: 'Teste de Conexão',
+        contato: 'Teste de Conexão (Pipeline)',
         acao: 'ping_ok',
         hmacOk: assinaturaValida
       });
@@ -338,9 +338,9 @@ export async function handlePipelineWebhook(request, env, url) {
         || (nomeLow && cNome === nomeLow);
     });
 
-    const resumoNota = `[Pipeline ${hojeISO} • ${extraido.event}]` +
+    const resumoNota = (`[Pipeline ${hojeISO} • ${extraido.event}]` +
       (extraido.etapa ? ` Etapa: ${extraido.etapa}.` : '') +
-      (extraido.nota ? ` ${extraido.nota}` : '');
+      (extraido.nota ? ` ${extraido.nota}` : '')).replace(/workflow\s*alchemy/gi, 'Pipeline');
 
     let acao = 'created';
     let clienteId = '';
