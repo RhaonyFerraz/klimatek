@@ -14,6 +14,7 @@ async function carregarConfigIntegracaoPipeline() {
   const urlInp = document.getElementById('pipe-webhook-url');
   const secInp = document.getElementById('pipe-webhook-secret');
   const chkAtivo = document.getElementById('pipe-webhook-ativo');
+  const chkSoFechado = document.getElementById('pipe-webhook-so-fechado');
   const chkHmac = document.getElementById('pipe-webhook-hmac');
   const logsEl = document.getElementById('pipe-webhook-logs');
   const statusEl = document.getElementById('pipe-webhook-status');
@@ -29,6 +30,7 @@ async function carregarConfigIntegracaoPipeline() {
     if (urlInp) urlInp.value = data.webhookUrl || '';
     if (secInp) secInp.value = data.secret || '';
     if (chkAtivo) chkAtivo.checked = data.ativo !== false;
+    if (chkSoFechado) chkSoFechado.checked = data.somenteFechado !== false;
     if (chkHmac) chkHmac.checked = Boolean(data.exigirAssinatura);
     if (statusEl) {
       statusEl.innerHTML = data.ativo !== false
@@ -52,12 +54,14 @@ function renderizarLogsPipelineWebhook(logs) {
   logsEl.innerHTML = logs.slice(0, 20).map(l => {
     const dt = l.dataHora ? new Date(l.dataHora).toLocaleString('pt-BR') : '—';
     const badge = l.acao === 'created'
-      ? '<span style="background:#dcfce7;color:#166534;padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:800;">Novo Lead</span>'
+      ? '<span style="background:#dcfce7;color:#166534;padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:800;">Acordo → CRM</span>'
       : l.acao === 'updated'
         ? '<span style="background:#dbeafe;color:#1e40af;padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:800;">Atualizado</span>'
-        : l.acao === 'ping_ok'
-          ? '<span style="background:#f3e8ff;color:#6b21a8;padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:800;">Teste OK</span>'
-          : '<span style="background:#f1f5f9;color:#475569;padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:800;">Recebido</span>';
+        : l.acao === 'aguardando_fechamento'
+          ? '<span style="background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:800;">Em Prospecção</span>'
+          : l.acao === 'ping_ok'
+            ? '<span style="background:#f3e8ff;color:#6b21a8;padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:800;">Teste OK</span>'
+            : '<span style="background:#f1f5f9;color:#475569;padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:800;">Recebido</span>';
     const hmac = l.hmacOk ? ' • 🔐 HMAC OK' : '';
     return `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:0.76rem;">
@@ -73,12 +77,13 @@ function renderizarLogsPipelineWebhook(logs) {
 async function salvarConfigIntegracaoPipeline(regenerarSecret = false) {
   if (regenerarSecret && !confirm('Gerar uma nova chave secreta HMAC? Você precisará atualizar a chave no Pipeline.')) return;
   const ativo = document.getElementById('pipe-webhook-ativo')?.checked !== false;
+  const somenteFechado = document.getElementById('pipe-webhook-so-fechado')?.checked !== false;
   const exigirAssinatura = Boolean(document.getElementById('pipe-webhook-hmac')?.checked);
   try {
     const res = await fetch('/api/pipeline/config', {
       method: 'POST',
       headers: typeof obterHeadersNuvem === 'function' ? obterHeadersNuvem(true) : { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ativo, exigirAssinatura, regenerarSecret })
+      body: JSON.stringify({ ativo, somenteFechado, exigirAssinatura, regenerarSecret })
     });
     const data = await res.json();
     if (!res.ok || !data.ok) throw new Error(data.error || 'Falha ao salvar.');

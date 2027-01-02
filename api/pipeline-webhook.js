@@ -131,6 +131,25 @@ function extrairDadosPayloadPipeline(payload, eventHeader) {
   };
 }
 
+function ehAcordoFechadoPipeline(payload, extraido) {
+  const data = (payload && typeof payload.data === 'object' && payload.data) ? payload.data : (payload || {});
+  const etapaRaw = String(extraido.etapa || data.stage || data.etapa || data.status || '').toLowerCase();
+  const eventoRaw = String(extraido.event || '').toLowerCase();
+  const dealObj = data.deal || payload?.deal || null;
+  const dealStatus = String(dealObj?.status || data.deal_status || '').toLowerCase();
+
+  // Etapas frias/intermediárias explícitas nunca entram como acordo fechado
+  if (/mapeado|1[ºo]?\s*contato|2[ºo]?\s*contato|respondeu|em\s*conversa|negocia[cç][aã]o|arquivad|perdido|lost/.test(etapaRaw) && !/takeover|fechado|won|ganho|closed/.test(etapaRaw)) {
+    return false;
+  }
+
+  if (/takeover|fechado|registrado|won|ganho|closed|acordo/.test(etapaRaw)) return true;
+  if (/takeover|deal\.won|deal_won|deal\.closed|fechado|won|ganho/.test(eventoRaw)) return true;
+  if (/won|ganho|fechado|closed/.test(dealStatus)) return true;
+  if (dealObj && (dealObj.won === true || dealObj.closed === true)) return true;
+  return false;
+}
+
 function resolverUnidadeAuth(sess, request) {
   const hdr = request.headers.get('X-Amplix-Unidade') || '';
   if (sess.isMatriz && hdr) return sanitizeUnidadeId(hdr);
@@ -159,6 +178,7 @@ export async function handlePipelineWebhook(request, env, url) {
     if (!cfg.secret) {
       cfg = {
         ativo: true,
+        somenteFechado: true,
         exigirAssinatura: false,
         secret: gerarSegredoHex(),
         criadoEm: new Date().toISOString()
@@ -174,6 +194,7 @@ export async function handlePipelineWebhook(request, env, url) {
       webhookUrl: `${origin}/api/pipeline/webhook?unidade=${encodeURIComponent(uid)}`,
       secret: cfg.secret,
       ativo: cfg.ativo !== false,
+      somenteFechado: cfg.somenteFechado !== false,
       exigirAssinatura: Boolean(cfg.exigirAssinatura),
       logs
     }, { headers: { 'Cache-Control': 'no-store' } });
@@ -194,6 +215,7 @@ export async function handlePipelineWebhook(request, env, url) {
 
     const novoCfg = {
       ativo: typeof body.ativo === 'boolean' ? body.ativo : (atual.ativo !== false),
+      somenteFechado: typeof body.somenteFechado === 'boolean' ? body.somenteFechado : (atual.somenteFechado !== false),
       exigirAssinatura: typeof body.exigirAssinatura === 'boolean' ? body.exigirAssinatura : Boolean(atual.exigirAssinatura),
       secret: (body.regenerarSecret || !atual.secret) ? gerarSegredoHex() : atual.secret,
       atualizadoEm: new Date().toISOString()
@@ -207,6 +229,7 @@ export async function handlePipelineWebhook(request, env, url) {
       webhookUrl: `${origin}/api/pipeline/webhook?unidade=${encodeURIComponent(uid)}`,
       secret: novoCfg.secret,
       ativo: novoCfg.ativo,
+      somenteFechado: novoCfg.somenteFechado,
       exigirAssinatura: novoCfg.exigirAssinatura
     }, { headers: { 'Cache-Control': 'no-store' } });
   }
@@ -306,6 +329,26 @@ export async function handlePipelineWebhook(request, env, url) {
       }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
+    // Regra de ouro: só entra no CRM da AMPLIX quando fechar acordo (Takeover / Deal / Fechado)
+    const somenteFechado = cfg.somenteFechado !== false;
+    const acordoFechado = ehAcordoFechadoPipeline(payload, extraido);
+    if (somenteFechado && !acordoFechado) {
+      await gravarLog({
+        dataHora: agoraISO,
+        event: extraido.event,
+        contato: extraido.nome || extraido.telefone || extraido.email || '(Em prospecção)',
+        acao: 'aguardando_fechamento',
+        etapa: extraido.etapa || '',
+        hmacOk: assinaturaValida
+      });
+      return Response.json({
+        ok: true,
+        ignored: true,
+        reason: 'aguardando_fechamento',
+        message: 'Empresa ainda em prospecção no Pipeline. Será gravada no CRM AMPLIX automaticamente ao fechar acordo (Takeover / Deal).'
+      }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+
     if (!extraido.nome && !extraido.telefone && !extraido.email) {
       await gravarLog({
         dataHora: agoraISO,
@@ -354,7 +397,11 @@ export async function handlePipelineWebhook(request, env, url) {
       if (extraido.endereco && !cli.endereco) cli.endereco = extraido.endereco;
       if (extraido.valorPotencial && extraido.valorPotencial !== 'A avaliar') cli.valorPotencial = extraido.valorPotencial;
       if (extraido.aparelhos && extraido.aparelhos !== 'Lead via Pipeline') cli.aparelhos = extraido.aparelhos;
-      if (cli.statusFunil === 'lead' && extraido.statusFunil !== 'lead') cli.statusFunil = extraido.statusFunil;
+      if (acordoFechado) {
+        cli.statusFunil = 'ativo';
+      } else if (cli.statusFunil === 'lead' && extraido.statusFunil !== 'lead') {
+        cli.statusFunil = extraido.statusFunil;
+      }
       cli.obs = (cli.obs ? cli.obs + '\n' : '') + resumoNota;
     } else {
       clienteId = 'CRM-PIPE-' + Date.now();
@@ -365,10 +412,10 @@ export async function handlePipelineWebhook(request, env, url) {
         telefone: extraido.telefone,
         email: extraido.email,
         endereco: extraido.endereco,
-        statusFunil: extraido.statusFunil,
+        statusFunil: acordoFechado ? 'ativo' : extraido.statusFunil,
         aparelhos: extraido.aparelhos,
         valorPotencial: extraido.valorPotencial,
-        origem: 'Pipeline de Leads',
+        origem: acordoFechado ? 'Pipeline (Acordo Fechado)' : 'Pipeline de Leads',
         dataCadastro: hojeISO,
         obs: resumoNota,
         osHistorico: [],

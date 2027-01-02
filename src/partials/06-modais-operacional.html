@@ -783,7 +783,7 @@
       <div class="modal-tag" style="margin-bottom:6px;background:#fff7ed;color:#c2410c;border-color:#fed7aa;">Integração CRM • Webhook HMAC-SHA256</div>
       <h3 style="margin:0 0 6px;font-size:1.12rem;color:#0f172a;">Conectar Pipeline de Leads ao CRM AMPLIX</h3>
       <p style="font-size:0.78rem;color:#64748b;margin:0 0 12px;line-height:1.45;">
-        Cole a URL e a Chave Secreta abaixo no seu <strong>Pipeline</strong> (<em>CRM → Webhook Genérico</em>) para receber automaticamente leads, notas, ligações e negócios direto no CRM desta unidade (sem duplicatas).
+        Trabalhe a prospecção e as mensagens no <strong>Pipeline</strong>. Quando a empresa fechar acordo (<strong>Takeover / Deal</strong>), ela entra automaticamente como <strong>Cliente Ativo</strong> no CRM desta unidade (sem sujar o CRM com contatos frios).
       </p>
 
       <div id="pipe-webhook-status" style="font-size:0.78rem;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:12px;">
@@ -808,10 +808,14 @@
           </div>
         </div>
 
-        <div style="display:flex;gap:16px;flex-wrap:wrap;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:0.76rem;">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:0.76rem;">
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#0f172a;font-weight:600;">
             <input type="checkbox" id="pipe-webhook-ativo" checked onchange="salvarConfigIntegracaoPipeline(false)" />
             Recebimento ativo
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#0369a1;font-weight:700;">
+            <input type="checkbox" id="pipe-webhook-so-fechado" checked onchange="salvarConfigIntegracaoPipeline(false)" />
+            Só importar no CRM ao fechar acordo (Takeover / Deal)
           </label>
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#0f172a;font-weight:600;">
             <input type="checkbox" id="pipe-webhook-hmac" onchange="salvarConfigIntegracaoPipeline(false)" />
