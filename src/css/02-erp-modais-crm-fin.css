@@ -1661,6 +1661,24 @@
       color: #15803d;
       border: 1px solid #86efac;
     }
+    .pub-novo {
+      background: linear-gradient(135deg, #ede9fe, #e0e7ff);
+      color: #5b21b6;
+      border: 1px solid #a78bfa;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+    .crm-pub-btn.novo-pill {
+      border-color: #c4b5fd;
+      background: #f5f3ff;
+      color: #5b21b6;
+      font-weight: 800;
+    }
+    .crm-pub-btn.novo-pill.active {
+      background: linear-gradient(135deg, #6d28d9, #4f46e5);
+      color: #ffffff;
+      border-color: transparent;
+    }
     .pub-none {
       background: #f1f5f9;
       color: #64748b;

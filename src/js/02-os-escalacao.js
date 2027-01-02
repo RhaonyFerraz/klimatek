@@ -593,8 +593,9 @@
         dataCadastro: hoje,
         obs: obs || `Possível cliente indicado em campo por ${tecnicoLogado.nome} (${serv}).`,
         osHistorico: [],
-        pubCiclo: 30,
-        pubProximaData: hoje,
+        etiquetaNovo: true,
+        pubCiclo: 0,
+        pubProximaData: '',
         pubUltimaData: '',
         pubHistorico: []
       };

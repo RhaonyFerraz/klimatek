@@ -208,10 +208,6 @@
         if (!cliente.endereco && novaOS.endereco) cliente.endereco = novaOS.endereco;
         if (!cliente.email && novaOS.email && novaOS.email !== '—') cliente.email = novaOS.email;
         if (aparelhoDesc) cliente.aparelhos = aparelhoDesc;
-        if (!cliente.pubCiclo) {
-          cliente.pubCiclo = 90;
-          cliente.pubProximaData = somarDiasISO(hoje, 90);
-        }
         cliente.obs = (cliente.obs ? cliente.obs + '\n' : '') + `[O.S. #${novaOS.id}] ${novaOS.tipoServ}: ${novaOS.desc || ''}`;
       } else {
         const isPJ = (novaOS.cpf && novaOS.cpf.includes('/')) || novaOS.cliente.toLowerCase().includes('ltda') || novaOS.cliente.toLowerCase().includes('tech') || novaOS.cliente.toLowerCase().includes('consult');
@@ -229,8 +225,9 @@
           dataCadastro: novaOS.dataAgendada || hoje,
           obs: `Cadastrado automaticamente via O.S. #${novaOS.id} (${novaOS.tipoServ}). ${novaOS.desc || ''}`,
           osHistorico: [novaOS.id],
-          pubCiclo: 90,
-          pubProximaData: somarDiasISO(hoje, 90),
+          etiquetaNovo: true,
+          pubCiclo: 0,
+          pubProximaData: '',
           pubUltimaData: '',
           pubHistorico: []
         };
@@ -257,11 +254,22 @@
 
     function obterStatusPublicidadeInfo(c) {
       if (!c.pubCiclo || Number(c.pubCiclo) === 0 || !c.pubProximaData) {
+        const semHistorico = !c.pubUltimaData && (!Array.isArray(c.pubHistorico) || c.pubHistorico.length === 0);
+        if (c.etiquetaNovo || semHistorico) {
+          return {
+            classe: 'pub-novo',
+            texto: 'NOVO • Programar Publicidade',
+            diff: null,
+            urgente: false,
+            ehNovo: true
+          };
+        }
         return {
           classe: 'pub-none',
           texto: '🏷️ Sem etiqueta de publicidade',
           diff: null,
-          urgente: false
+          urgente: false,
+          ehNovo: false
         };
       }
       const diff = calcularDiffDiasHoje(c.pubProximaData);
@@ -321,7 +329,8 @@
       const cAtivo      = lista.filter(c => c.statusFunil === 'ativo').length;
       const cContrato   = lista.filter(c => c.statusFunil === 'contrato').length;
 
-      // Atualizar contadores do Radar de Publicidade (Hoje / Semana / Mês / Sem etiqueta)
+      // Atualizar contadores do Radar de Publicidade (Novos / Hoje / Semana / Mês / Sem etiqueta)
+      const cPubNovos = lista.filter(c => obterStatusPublicidadeInfo(c).ehNovo).length;
       const cPubHoje = lista.filter(c => {
         if (!c.pubCiclo || !c.pubProximaData) return false;
         return calcularDiffDiasHoje(c.pubProximaData) <= 0;
@@ -348,6 +357,7 @@
       setTxt('count-crm-contrato', cContrato);
 
       setTxt('count-pub-todos', cTotal);
+      setTxt('count-pub-novos', cPubNovos);
       setTxt('count-pub-hoje', cPubHoje);
       setTxt('count-pub-semana', cPubSemana);
       setTxt('count-pub-mes', cPubMes);
@@ -364,7 +374,9 @@
         listaExibicao = listaExibicao.filter(c => c.statusFunil === filtroFunilCRMAtual);
       }
 
-      if (filtroPubCRMAtual === 'hoje') {
+      if (filtroPubCRMAtual === 'novo') {
+        listaExibicao = listaExibicao.filter(c => obterStatusPublicidadeInfo(c).ehNovo);
+      } else if (filtroPubCRMAtual === 'hoje') {
         listaExibicao = listaExibicao.filter(c => c.pubCiclo && c.pubProximaData && calcularDiffDiasHoje(c.pubProximaData) <= 0);
       } else if (filtroPubCRMAtual === 'semana') {
         listaExibicao = listaExibicao.filter(c => c.pubCiclo && c.pubProximaData && calcularDiffDiasHoje(c.pubProximaData) <= 7);
@@ -881,8 +893,8 @@
         const elUf = document.getElementById('crm-end-uf');
         if (elUf) elUf.value = 'SP';
         document.getElementById('crm-status-funil').value = 'lead';
-        document.getElementById('crm-pub-ciclo').value = '30';
-        document.getElementById('crm-pub-data').value = somarDiasISO(obterHojeISO(), 30);
+        document.getElementById('crm-pub-ciclo').value = '0';
+        document.getElementById('crm-pub-data').value = '';
       }
 
       atualizarCampoDocCRM();
@@ -959,6 +971,7 @@
           lista[idx].obs = document.getElementById('crm-obs').value.trim();
           lista[idx].pubCiclo = pubCiclo;
           lista[idx].pubProximaData = pubProximaData;
+          if (pubCiclo > 0 && pubProximaData) lista[idx].etiquetaNovo = false;
         }
       } else {
         const novoCliente = {
@@ -981,6 +994,7 @@
           dataCadastro: hoje,
           obs: document.getElementById('crm-obs').value.trim(),
           osHistorico: [],
+          etiquetaNovo: !(pubCiclo > 0 && pubProximaData),
           pubCiclo: pubCiclo,
           pubProximaData: pubProximaData,
           pubUltimaData: '',
@@ -1097,6 +1111,7 @@
       const msg = document.getElementById('pub-msg-texto').value.trim();
       const proxData = novoCicloPubSelecionado > 0 ? somarDiasISO(hoje, novoCicloPubSelecionado) : '';
 
+      lista[idx].etiquetaNovo = false;
       lista[idx].pubUltimaData = hoje;
       lista[idx].pubCiclo = novoCicloPubSelecionado;
       lista[idx].pubProximaData = proxData;

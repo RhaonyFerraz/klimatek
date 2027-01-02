@@ -430,8 +430,9 @@ export async function handleCloud(request, env, url) {
           obs: obsFinal,
           osHistorico: [],
           aceitePublicidade,
-          pubCiclo: aceitePublicidade ? pubCicloFinal : 0,
-          pubProximaData: aceitePublicidade ? dProx : '',
+          etiquetaNovo: true,
+          pubCiclo: 0,
+          pubProximaData: '',
           pubUltimaData: '',
           pubHistorico: []
         });

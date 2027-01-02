@@ -419,8 +419,9 @@ export async function handlePipelineWebhook(request, env, url) {
         dataCadastro: hojeISO,
         obs: resumoNota,
         osHistorico: [],
-        pubCiclo: 30,
-        pubProximaData: hojeISO,
+        etiquetaNovo: true,
+        pubCiclo: 0,
+        pubProximaData: '',
         pubUltimaData: '',
         pubHistorico: []
       });
