@@ -3234,3 +3234,50 @@
       gap: 4px;
     }
     .btn-os-mini .ax-ico { margin-right: 0; }
+
+    /* ================= DISCADOR CORPORATIVO AMPLIX ================= */
+    #tab-btn-telefone .kt-ico-sm { color: #2dd4bf; }
+    #tab-btn-telefone .tab-badge-count { background: rgba(20, 184, 166, 0.24); color: #99f6e4; border-color: rgba(45, 212, 191, 0.45); }
+    .disc-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .disc-keypad button {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 10px 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #0f172a;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .disc-keypad button:hover { background: #f0fdfa; border-color: #14b8a6; color: #0f766e; }
+    .disc-crm-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+    .disc-crm-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 0.76rem;
+      color: #0f172a;
+      cursor: pointer;
+      text-align: left;
+    }
+    .disc-crm-chip:hover { background: #eff6ff; border-color: #93c5fd; }
+    .disc-hist-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }

@@ -394,6 +394,11 @@
                 <a href="${linkWa}" target="_blank" rel="noopener" class="btn-os-mini btn-os-wa" title="${isGerente ? 'Chamar cliente pelo WhatsApp Oficial AMPLIX (+55 11 99869-5746)' : 'Falar com a Central AMPLIX (+55 11 99869-5746) sobre esta O.S.'}">
                   ${isGerente ? `${axIco('wa', 'ax-green')} WhatsApp` : `${axIco('building', 'ax-green')} Central AMPLIX`}
                 </a>
+                ${isGerente && os.telefone ? `
+                  <button type="button" class="btn-os-mini" style="background:#f0fdfa;border:1px solid #5eead4;color:#0f766e;" onclick="abrirDiscadorAmplix('${escHtml(os.telefone)}','${escHtml(os.cliente || '').replace(/'/g, "\\'")}')" title="Ligar para o cliente usando o Discador AMPLIX">
+                    ${axIco('phone', 'ax-teal')} Ligar
+                  </button>
+                ` : ''}
                 <a href="${linkMap}" target="_blank" rel="noopener" class="btn-os-mini btn-os-map" title="Abrir rota no Google Maps">
                   ${axIco('pin', 'ax-red')} Maps
                 </a>

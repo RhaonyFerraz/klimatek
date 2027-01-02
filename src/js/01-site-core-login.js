@@ -1311,6 +1311,8 @@
         if (btnPipG) btnPipG.style.display = 'inline-flex';
         const btnWppG = document.getElementById('tab-btn-whatsapp');
         if (btnWppG) btnWppG.style.display = 'inline-flex';
+        const btnTelG = document.getElementById('tab-btn-telefone');
+        if (btnTelG) btnTelG.style.display = 'inline-flex';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'none';
         const btnBotTecG = document.getElementById('tab-btn-bot-tecnico');
         if (btnBotTecG) btnBotTecG.style.display = 'none';
@@ -1365,6 +1367,8 @@
         if (btnPipT) btnPipT.style.display = 'none';
         const btnWppT = document.getElementById('tab-btn-whatsapp');
         if (btnWppT) btnWppT.style.display = 'none';
+        const btnTelT = document.getElementById('tab-btn-telefone');
+        if (btnTelT) btnTelT.style.display = 'none';
         document.getElementById('tab-btn-indicar-cliente').style.display = 'inline-flex';
         const btnBotTecT = document.getElementById('tab-btn-bot-tecnico');
         if (btnBotTecT) btnBotTecT.style.display = 'inline-flex';
