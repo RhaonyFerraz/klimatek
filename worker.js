@@ -18,9 +18,10 @@ export default {
     const p = url.pathname.toLowerCase();
     const host = url.hostname.toLowerCase();
 
-    // Redirecionamento 301 (ativado assim que grupoamplix.com.br estiver na mesma conta Cloudflare do Worker)
+    // Redirecionamento 301 permanente para o domínio oficial https://www.grupoamplix.com.br
+    // Mantém /api/* funcionando em ambos os domínios para não quebrar webhooks ou sessões ativas
     if (
-      host === 'grupoamplix.com.br' &&
+      (host === 'klimatek.com.br' || host === 'www.klimatek.com.br' || host === 'grupoamplix.com.br') &&
       !p.startsWith('/api/') &&
       (request.method === 'GET' || request.method === 'HEAD')
     ) {
