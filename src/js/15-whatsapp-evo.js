@@ -292,7 +292,7 @@ services:
     ports:
       - "8085:8080"
     environment:
-      - SERVER_URL=https://wpp.klimatek.com.br
+      - SERVER_URL=https://wpp.grupoamplix.com.br
       - AUTHENTICATION_API_KEY=AMPLIX_EVO_2027_SEGREDO
       - DATABASE_ENABLED=false
       - CACHE_LOCAL_ENABLED=true

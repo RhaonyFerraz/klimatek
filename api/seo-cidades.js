@@ -424,7 +424,7 @@ function renderizarPaginaCidadeHTML(item, todasCidades) {
   </main>
 
   <footer>
-    <p>© 2026 <strong>AMPLIX Climatização &amp; Sistemas HVAC</strong> • Central: São João da Boa Vista - SP • <a href="/">klimatek.com.br</a></p>
+    <p>© 2026 <strong>AMPLIX Climatização &amp; Sistemas HVAC</strong> • Central: São João da Boa Vista - SP • <a href="/">www.grupoamplix.com.br</a></p>
   </footer>
 </body>
 </html>`;

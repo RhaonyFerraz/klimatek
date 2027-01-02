@@ -106,7 +106,7 @@ export async function handleWhatsAppEvo(request, env, url) {
     const serverUrl = String(body.serverUrl || '').trim().replace(/\/+$/, '');
     const apiKey = String(body.apiKey || '').trim() || atual.apiKey || '';
     if (!serverUrl || !/^https?:\/\//i.test(serverUrl)) {
-      return Response.json({ ok: false, error: 'Informe a URL completa da Evolution API (ex: https://wpp.klimatek.com.br).' }, { status: 400 });
+      return Response.json({ ok: false, error: 'Informe a URL completa da Evolution API (ex: https://wpp.grupoamplix.com.br).' }, { status: 400 });
     }
     if (!apiKey) {
       return Response.json({ ok: false, error: 'Informe a Global API Key da Evolution API.' }, { status: 400 });

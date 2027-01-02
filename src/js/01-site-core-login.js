@@ -172,7 +172,7 @@
     })();
 
     function compartilharLinkLocacao(btn) {
-      const link = 'https://klimatek.com.br/locacao';
+      const link = 'https://www.grupoamplix.com.br/locacao';
       const okFeedback = () => {
         if (!btn) return;
         const orig = btn.textContent;
@@ -195,7 +195,7 @@
     }
 
     function compartilharLinkFranquias(btn) {
-      const link = 'https://klimatek.com.br/franquias';
+      const link = 'https://www.grupoamplix.com.br/franquias';
       const okFeedback = () => {
         if (!btn) return;
         const orig = btn.textContent;
@@ -242,7 +242,7 @@
     }
 
     function compartilharLinkCursos(btn) {
-      const link = 'https://klimatek.com.br/cursos';
+      const link = 'https://www.grupoamplix.com.br/cursos';
       const okFeedback = () => {
         if (!btn) return;
         const orig = btn.textContent;
@@ -647,7 +647,7 @@
       const txt = String(msg || '').trim();
       if (!txt) return '';
       if (txt.includes('99869-5746')) return txt;
-      return `${txt}\n\n—\n*AMPLIX Climatização & Sistemas HVAC*\n📲 Canal Oficial: ${AMPLIX_WA_FORMATADO}\n🌐 https://klimatek.com.br`;
+      return `${txt}\n\n—\n*AMPLIX Climatização & Sistemas HVAC*\n📲 Canal Oficial: ${AMPLIX_WA_FORMATADO}\n🌐 https://www.grupoamplix.com.br`;
     }
 
     function montarUrlWhatsAppPadrao(telDestino, msg, opcoes = {}) {
@@ -1703,7 +1703,7 @@
         cidade: 'São João da Boa Vista - SP',
         responsavel: 'Rhaony Moura Ferraz',
         whatsappAtendimento: '(11) 99869-5746',
-        emailAtendimento: 'contato@klimatek.com.br'
+        emailAtendimento: 'contato@grupoamplix.com.br'
       };
       let p = perfilUnidadeAtivaAmplix;
       if (!p) {

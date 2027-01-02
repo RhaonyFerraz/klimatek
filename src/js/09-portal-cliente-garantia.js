@@ -111,7 +111,7 @@
       const c = obterListaCRM().find(item => item.id === clienteId);
       if (!c) return;
       const emailQ = c.email ? `&email=${encodeURIComponent(c.email.trim())}` : '';
-      const linkPortal = `https://klimatek.com.br/?portal_cliente=1${emailQ}`;
+      const linkPortal = `https://www.grupoamplix.com.br/?portal_cliente=1${emailQ}`;
       const msg =
         `Olá ${c.nome}!\n\n` +
         `Seu acesso exclusivo ao *Portal do Cliente AMPLIX* já está liberado!\n\n` +
@@ -123,7 +123,7 @@
         `*Como acessar:*\n` +
         `1. Clique no link: ${linkPortal}\n` +
         `2. Em *"1º Acesso"*, use o e-mail *${c.email || '(seu e-mail cadastrado)'}* e crie sua senha pessoal!\n\n` +
-        `Atenciosamente,\nAMPLIX Climatização & Sistemas HVAC\nCanal Oficial: ${AMPLIX_WA_FORMATADO} • https://klimatek.com.br`;
+        `Atenciosamente,\nAMPLIX Climatização & Sistemas HVAC\nCanal Oficial: ${AMPLIX_WA_FORMATADO} • https://www.grupoamplix.com.br`;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(linkPortal).catch(() => {});
@@ -1400,7 +1400,7 @@
               ${cellStr('AMPLIX CLIMATIZAÇÃO & SISTEMAS HVAC — RELATÓRIO EXCLUSIVO DO CLIENTE', 'sBanner', 3)}
             </Row>
             <Row ss:Height="22">
-              ${cellStr('Portal do Cliente • Emitido em ' + emitidoEm + ' • WhatsApp Oficial: +55 11 99869-5746 • klimatek.com.br', 'sSubBanner', 3)}
+              ${cellStr('Portal do Cliente • Emitido em ' + emitidoEm + ' • WhatsApp Oficial: +55 11 99869-5746 • www.grupoamplix.com.br', 'sSubBanner', 3)}
             </Row>
             <Row ss:Height="10"/>
             <Row ss:Height="24">
@@ -1511,7 +1511,7 @@
           ${cellStr(aprov ? 'Aprovada' : 'Pendente', aprov ? 'sOk' : 'sWarn')}
           ${cellStr(o.pagamento || 'Pix / Cartão', st)}
           ${cellNum(val, 'sMoney')}
-          ${cellStr('https://klimatek.com.br/?orc=' + encodeURIComponent(o.id || '') + '&pdf=1', st)}
+          ${cellStr('https://www.grupoamplix.com.br/?orc=' + encodeURIComponent(o.id || '') + '&pdf=1', st)}
         </Row>`);
       });
       ordens.filter(o => o.nfArquivoNome).forEach((o, idx) => {
@@ -1523,7 +1523,7 @@
           ${cellStr('Emitida', 'sOk')}
           ${cellStr(o.nfArquivoNome || 'NF', st)}
           ${cellNum(Number(o.valorFinal || o.valor || 0), 'sMoney')}
-          ${cellStr('https://klimatek.com.br/?nf=' + encodeURIComponent(o.id || ''), st)}
+          ${cellStr('https://www.grupoamplix.com.br/?nf=' + encodeURIComponent(o.id || ''), st)}
         </Row>`);
       });
       const rowsDocsHtml = rowsDocs.length > 0
@@ -1713,7 +1713,7 @@
             </div>
             <strong style="font-size:0.9rem;color:#0b1324;">${escHtml(os.id)} — ${escHtml(os.tipoServ || 'Serviço AMPLIX')}</strong>
             <div style="font-size:0.76rem;color:#475569;">Arquivo: ${escHtml(os.nfArquivoNome)}</div>
-            <a href="https://klimatek.com.br/?nf=${encodeURIComponent(os.id)}" target="_blank" rel="noopener" class="btn-emitir" style="justify-content:center;text-decoration:none;padding:9px;font-size:0.82rem;background:linear-gradient(135deg,#16a34a,#15803d);">
+            <a href="https://www.grupoamplix.com.br/?nf=${encodeURIComponent(os.id)}" target="_blank" rel="noopener" class="btn-emitir" style="justify-content:center;text-decoration:none;padding:9px;font-size:0.82rem;background:linear-gradient(135deg,#16a34a,#15803d);">
               ⬇️ Baixar / Visualizar Nota Fiscal
             </a>
           </div>
@@ -1731,8 +1731,8 @@
             <strong style="font-size:0.9rem;color:#0b1324;">${escHtml(orc.id)} • ${formatarMoedaBR(orc.total || 0)}</strong>
             <div style="font-size:0.76rem;color:#475569;">Emissão: ${orc.dataEmissao ? formatarDataBR(orc.dataEmissao) : '—'} • ${escHtml(orc.pagamento || 'Pix / Cartão')}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <a href="https://klimatek.com.br/?orc=${encodeURIComponent(orc.id)}&pdf=1" target="_blank" rel="noopener" class="crm-action-btn primary" style="flex:1;justify-content:center;text-decoration:none;padding:8px;font-size:0.78rem;">📄 Baixar PDF</a>
-              ${!aprov ? `<a href="https://klimatek.com.br/?orc=${encodeURIComponent(orc.id)}" target="_blank" rel="noopener" class="crm-action-btn" style="flex:1;justify-content:center;text-decoration:none;padding:8px;font-size:0.78rem;background:#dcfce7;border-color:#16a34a;color:#15803d;font-weight:700;">✍️ Aprovar</a>` : ''}
+              <a href="https://www.grupoamplix.com.br/?orc=${encodeURIComponent(orc.id)}&pdf=1" target="_blank" rel="noopener" class="crm-action-btn primary" style="flex:1;justify-content:center;text-decoration:none;padding:8px;font-size:0.78rem;">📄 Baixar PDF</a>
+              ${!aprov ? `<a href="https://www.grupoamplix.com.br/?orc=${encodeURIComponent(orc.id)}" target="_blank" rel="noopener" class="crm-action-btn" style="flex:1;justify-content:center;text-decoration:none;padding:8px;font-size:0.78rem;background:#dcfce7;border-color:#16a34a;color:#15803d;font-weight:700;">✍️ Aprovar</a>` : ''}
             </div>
           </div>
         `);
@@ -1786,7 +1786,7 @@
       obterListaOS().filter(pertence).forEach(os => {
         const stTxt = os.status === 'finalizado' ? '🟢 Concluído' : (os.status === 'andamento' ? '🔵 Em Execução' : '🟡 Agendado');
         const nfBtn = os.nfArquivoNome
-          ? `<a href="https://klimatek.com.br/?nf=${encodeURIComponent(os.id)}" target="_blank" rel="noopener" class="crm-action-btn" style="padding:6px 12px;font-size:0.76rem;background:#dcfce7;border-color:#16a34a;color:#15803d;text-decoration:none;font-weight:700;">🧾 Baixar Nota Fiscal</a>`
+          ? `<a href="https://www.grupoamplix.com.br/?nf=${encodeURIComponent(os.id)}" target="_blank" rel="noopener" class="crm-action-btn" style="padding:6px 12px;font-size:0.76rem;background:#dcfce7;border-color:#16a34a;color:#15803d;text-decoration:none;font-weight:700;">🧾 Baixar Nota Fiscal</a>`
           : '';
         eventos.push({
           ord: os.dataAgendada ? new Date(os.dataAgendada).getTime() : 0,
@@ -1809,7 +1809,7 @@
           titulo: `Proposta Comercial ${orc.id} — ${formatarMoedaBR(orc.total || 0)}`,
           data: orc.dataEmissao ? formatarDataBR(orc.dataEmissao) : '—',
           desc: `Status: ${stTxt} • Pagamento: ${orc.pagamento || 'Pix / Cartão'}`,
-          acaoHtml: `<a href="https://klimatek.com.br/?orc=${encodeURIComponent(orc.id)}&pdf=1" target="_blank" rel="noopener" class="crm-action-btn" style="padding:6px 12px;font-size:0.76rem;text-decoration:none;font-weight:700;">📄 Ver Proposta PDF</a>`
+          acaoHtml: `<a href="https://www.grupoamplix.com.br/?orc=${encodeURIComponent(orc.id)}&pdf=1" target="_blank" rel="noopener" class="crm-action-btn" style="padding:6px 12px;font-size:0.76rem;text-decoration:none;font-weight:700;">📄 Ver Proposta PDF</a>`
         });
       });
 
@@ -1995,7 +1995,7 @@
     function renderizarCertificadoDigital(laudo) {
       laudoAtual = laudo;
       const isLocCert = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      const urlBaseCert = isLocCert ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
+      const urlBaseCert = isLocCert ? 'https://www.grupoamplix.com.br/' : (window.location.origin + window.location.pathname);
       laudoAtual.urlConsulta = `${urlBaseCert}?laudo=${encodeURIComponent(laudo.numLaudo || laudo.id || '')}`;
       laudoAtual.qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(laudoAtual.urlConsulta)}`;
       if (typeof renderizarBarraPrivacidadeLaudo === 'function') renderizarBarraPrivacidadeLaudo(laudoAtual);
@@ -2050,7 +2050,7 @@
       document.getElementById('view-tecnico').textContent = laudo.tecnico || laudo.tecnicoNome;
       document.getElementById('view-crea').textContent = laudo.crea || 'CREA-SP Autorizado';
       document.getElementById('view-cliente').textContent = laudoAbertoModoPublicoLGPD
-        ? '🔒 Dados pessoais protegidos (LGPD) — Acesse www.klimatek.com.br → Portal do Cliente'
+        ? '🔒 Dados pessoais protegidos (LGPD) — Acesse www.grupoamplix.com.br → Portal do Cliente'
         : laudo.cliente;
       document.getElementById('view-desc').textContent = laudo.desc;
 

@@ -834,13 +834,13 @@
       const telVal    = (document.getElementById('env-nf-tel')?.value || '').trim();
       const emailVal  = (document.getElementById('env-nf-email')?.value || '').trim();
 
-      const linkNF = `https://klimatek.com.br/?nf=${encodeURIComponent(os.id)}`;
+      const linkNF = `https://www.grupoamplix.com.br/?nf=${encodeURIComponent(os.id)}`;
       const msgNF =
         `Olá ${os.cliente}! ❄️\n\n` +
         `Segue a *Nota Fiscal (NFS-e)* referente ao atendimento *${os.id}* (${os.tipoServ || 'AMPLIX Climatização'}):\n\n` +
         `📄 *Baixar / Visualizar Nota Fiscal:*\n${linkNF}\n\n` +
         `Qualquer dúvida, estamos à disposição!\n` +
-        `Atenciosamente,\nAMPLIX Climatização & Sistemas HVAC\n📲 Canal Oficial: ${AMPLIX_WA_FORMATADO} • https://klimatek.com.br`;
+        `Atenciosamente,\nAMPLIX Climatização & Sistemas HVAC\n📲 Canal Oficial: ${AMPLIX_WA_FORMATADO} • https://www.grupoamplix.com.br`;
 
       const prev = document.getElementById('env-nf-preview');
       if (prev) prev.value = msgNF;
@@ -1576,7 +1576,7 @@
 
       // Gerar URL pública do laudo e QR Code na hora do cadastro da O.S.
       const isLocNova = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      const urlBase = isLocNova ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
+      const urlBase = isLocNova ? 'https://www.grupoamplix.com.br/' : (window.location.origin + window.location.pathname);
       const urlConsulta = `${urlBase}?laudo=${encodeURIComponent(numLaudo)}`;
       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(urlConsulta)}`;
 
@@ -1651,7 +1651,7 @@
       const ano = new Date().getFullYear();
       const numLaudo = os.numLaudo || os.laudoNum || `KTK-${ano}-${os.id.replace(/\D/g, '') || String(Date.now()).slice(-6)}`;
       const isLocEt = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      const urlBase = isLocEt ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
+      const urlBase = isLocEt ? 'https://www.grupoamplix.com.br/' : (window.location.origin + window.location.pathname);
       const urlConsulta = `${urlBase}?laudo=${encodeURIComponent(numLaudo)}`;
       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=8&data=${encodeURIComponent(urlConsulta)}`;
 
@@ -1990,7 +1990,7 @@
     }
 
     function obterLinkPublicoLaudoVisita(lvId) {
-      return `https://klimatek.com.br/laudo-visita/${encodeURIComponent(lvId)}`;
+      return `https://www.grupoamplix.com.br/laudo-visita/${encodeURIComponent(lvId)}`;
     }
 
     function copiarLinkLaudoVisita(lvId, btn) {

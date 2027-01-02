@@ -18,7 +18,7 @@ function fbPublicUrl(env, id) {
 }
 
 export function renderHtmlLaudoVisitaExecutivo(lv, originUrl) {
-  const origin = String(originUrl || 'https://klimatek.com.br').replace(/\/+$/, '');
+  const origin = String(originUrl || 'https://www.grupoamplix.com.br').replace(/\/+$/, '');
   const publicLink = `${origin}/laudo-visita/${encodeURIComponent(lv.id)}`;
   const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&color=0b1324&bgcolor=ffffff&data=${encodeURIComponent(publicLink)}`;
   const logoSrc = `${origin}/imgamplix/logo-amplix.png`;

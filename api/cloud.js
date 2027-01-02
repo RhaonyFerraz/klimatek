@@ -474,7 +474,7 @@ export async function handleCloud(request, env, url) {
         cidade: 'São João da Boa Vista - SP',
         responsavel: 'Rhaony Moura Ferraz',
         whatsappAtendimento: '(11) 99869-5746',
-        emailAtendimento: 'contato@klimatek.com.br'
+        emailAtendimento: 'contato@grupoamplix.com.br'
       };
       if (isUnidadeMatriz(alvoUid)) {
         const rMat = await fbFetch(env, 'amplix_matriz_config', 'GET');
@@ -684,7 +684,7 @@ export async function handleCloud(request, env, url) {
             cidade: m.cidade || 'São João da Boa Vista - SP',
             responsavel: m.responsavel || 'Rhaony Moura Ferraz',
             whatsappAtendimento: m.whatsappAtendimento || m.telefone || '(11) 99869-5746',
-            emailAtendimento: m.emailAtendimento || 'contato@klimatek.com.br'
+            emailAtendimento: m.emailAtendimento || 'contato@grupoamplix.com.br'
           }
         }, { headers: { 'Cache-Control': 'no-store' } });
       }
@@ -852,7 +852,7 @@ export async function handleCloud(request, env, url) {
           usado: false
         });
 
-        const linkConvite = `https://klimatek.com.br/?convite_equipe=${encodeURIComponent(tokenRaw)}`;
+        const linkConvite = `https://www.grupoamplix.com.br/?convite_equipe=${encodeURIComponent(tokenRaw)}`;
         return Response.json({ ok: true, unidade: novaUnidade, linkConvite, expiraEm }, { headers: { 'Cache-Control': 'no-store' } });
       } catch (err) {
         return Response.json({ ok: false, error: 'Erro ao criar filial: ' + (err && err.message ? err.message : 'tente novamente') }, { status: 500 });
@@ -888,7 +888,7 @@ export async function handleCloud(request, env, url) {
             responsavel: 'Rhaony Moura Ferraz',
             telefone: '(11) 99869-5746',
             whatsappAtendimento: '(11) 99869-5746',
-            emailAtendimento: 'contato@klimatek.com.br',
+            emailAtendimento: 'contato@grupoamplix.com.br',
             usuarioGerente: 'rhaony',
             royaltyPercent: 5,
             taxaSistema: 0,
@@ -1105,7 +1105,7 @@ export async function handleCloud(request, env, url) {
         responsavel: 'Rhaony Moura Ferraz',
         telefone: '(11) 99869-5746',
         whatsappAtendimento: '(11) 99869-5746',
-        emailAtendimento: 'contato@klimatek.com.br',
+        emailAtendimento: 'contato@grupoamplix.com.br',
         usuarioGerente: 'rhaony',
         royaltyPercent: 5,
         taxaSistema: 0,
@@ -1291,7 +1291,7 @@ export async function handleCloud(request, env, url) {
       const save = await fbFetch(env, `convites_equipe/${tokenHash}`, 'PUT', registro);
       if (!save.ok) return Response.json({ ok: false, error: 'Falha ao registrar convite.' }, { status: 502 });
 
-      const link = `https://klimatek.com.br/?convite_equipe=${encodeURIComponent(tokenRaw)}`;
+      const link = `https://www.grupoamplix.com.br/?convite_equipe=${encodeURIComponent(tokenRaw)}`;
       return Response.json({
         ok: true,
         link,

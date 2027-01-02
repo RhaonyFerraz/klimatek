@@ -417,7 +417,7 @@
       }
 
       const isLocalLaudo = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      const urlBase = isLocalLaudo ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
+      const urlBase = isLocalLaudo ? 'https://www.grupoamplix.com.br/' : (window.location.origin + window.location.pathname);
       const urlConsulta = `${urlBase}?laudo=${encodeURIComponent(numLaudo)}`;
       laudoAtual.urlConsulta = urlConsulta;
 
@@ -550,7 +550,7 @@
               🛡️ Visualização Pública (Sem Informações Pessoais — LGPD)
             </div>
             <div style="font-size:0.74rem;color:#334155;line-height:1.45;">
-              Este laudo está desbloqueado para visualização pública pelo link ou QR Code, <strong>sem as informações pessoais do cliente</strong>. Para ter acesso às informações pessoais, entre no site <strong>www.klimatek.com.br</strong> e acesse o <strong>Portal do Cliente</strong>.
+              Este laudo está desbloqueado para visualização pública pelo link ou QR Code, <strong>sem as informações pessoais do cliente</strong>. Para ter acesso às informações pessoais, entre no site <strong>www.grupoamplix.com.br</strong> e acesse o <strong>Portal do Cliente</strong>.
             </div>
             <button type="button" class="btn-emitir" style="margin-top:8px;padding:6px 12px;font-size:0.74rem;" onclick="fecharModal('modal-ver-laudo'); abrirConsultaGarantia();">
               🔐 Acessar Portal do Cliente
@@ -568,7 +568,7 @@
                 ${liberado ? '🔓 Laudo Desbloqueado (Link / QR Code)' : `🔒 Laudo Bloqueado (Senha ${escHtml(laudo.senhaAcesso)})`}
               </div>
               <div style="font-size:0.72rem;color:#475569;line-height:1.4;margin-top:3px;">
-                Se o laudo estiver desbloqueado, qualquer pessoa pode ver o laudo pelo link ou QR Code, <strong>mas sem as informações pessoais do cliente</strong>. Para ter acesso às informações pessoais, entre no site <strong>www.klimatek.com.br</strong> e acesse o <strong>Portal do Cliente</strong>.
+                Se o laudo estiver desbloqueado, qualquer pessoa pode ver o laudo pelo link ou QR Code, <strong>mas sem as informações pessoais do cliente</strong>. Para ter acesso às informações pessoais, entre no site <strong>www.grupoamplix.com.br</strong> e acesse o <strong>Portal do Cliente</strong>.
               </div>
             </div>
             <label class="kt-switch" title="Ligar/Desligar acesso público sem senha">
@@ -623,7 +623,7 @@
       const nomeUnidadeMsg = (cabMsg && cabMsg.nome) ? cabMsg.nome : 'AMPLIX Climatização';
       const wppUnidadeMsg  = (cabMsg && cabMsg.whatsapp) ? cabMsg.whatsapp : AMPLIX_WA_FORMATADO;
       const emailPortalQ   = (emailVal || (L.email && L.email !== '—' ? L.email : '')) ? `&email=${encodeURIComponent(emailVal || L.email)}` : '';
-      const urlPortalCliente = `https://klimatek.com.br/?portal_cliente=1${emailPortalQ}`;
+      const urlPortalCliente = `https://www.grupoamplix.com.br/?portal_cliente=1${emailPortalQ}`;
 
       const msgTexto =
         `Olá *${L.cliente}*!\n\n` +
@@ -639,7 +639,7 @@
         `Você também pode acompanhar este atendimento pelo *Portal do Cliente AMPLIX*. *Todos os seus laudos técnicos, fotos, certificados PMOC, histórico de manutenções e garantias* ficam salvos e organizados automaticamente por lá para consultar ou baixar quando precisar:\n` +
         `${urlPortalCliente}\n\n` +
         `Qualquer dúvida, estamos à disposição!\n` +
-        `Atenciosamente,\n*${nomeUnidadeMsg}*\nCanal Oficial: ${wppUnidadeMsg} • https://klimatek.com.br`;
+        `Atenciosamente,\n*${nomeUnidadeMsg}*\nCanal Oficial: ${wppUnidadeMsg} • https://www.grupoamplix.com.br`;
 
       const assunto = `Laudo Técnico & Garantia AMPLIX (${L.numLaudo}) — ${L.cliente}`;
       const waUrl = montarUrlWhatsAppPadrao(L.telefone, msgTexto);
@@ -1434,7 +1434,7 @@
   <!-- Footer -->
   <div class="doc-footer">
     ${(() => {
-      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', endereco: 'São João da Boa Vista, SP', cnpj: '26.265.129/0001-15', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
+      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', endereco: 'São João da Boa Vista, SP', cnpj: '26.265.129/0001-15', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@grupoamplix.com.br' };
       const linhaInfo = [uPdf.nome, uPdf.endereco || uPdf.cidade, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : ''].filter(Boolean).join(' • ');
       const linhaContato = [uPdf.whatsappAtendimento, uPdf.emailAtendimento].filter(Boolean).join(' • ');
       return `

@@ -59,7 +59,7 @@
     function gerarLinkAprovacaoOrcamento(o) {
       publicarOrcamentoNuvem(o);
       const isLocal = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      const base = isLocal ? 'https://klimatek.com.br/' : (window.location.origin + window.location.pathname);
+      const base = isLocal ? 'https://www.grupoamplix.com.br/' : (window.location.origin + window.location.pathname);
       return `${base}?orc=${encodeURIComponent(o.id)}`;
     }
 
@@ -1514,7 +1514,7 @@
       }
 
       if (Notification.permission === 'denied') {
-        alert('🔕 As notificações foram bloqueadas anteriormente neste navegador.\n\nPara liberar: toque no ícone de cadeado/configurações ao lado de "klimatek.com.br" na barra de endereço → Permissões → Notificações → Permitir, e recarregue a página.');
+        alert('🔕 As notificações foram bloqueadas anteriormente neste navegador.\n\nPara liberar: toque no ícone de cadeado/configurações ao lado de "www.grupoamplix.com.br" na barra de endereço → Permissões → Notificações → Permitir, e recarregue a página.');
         atualizarEstadoBotaoPush();
         return;
       }
@@ -1810,7 +1810,7 @@
       }
       if (Notification.permission === 'denied') {
         atualizarBotaoPushCliente();
-        alert('🔕 As notificações foram bloqueadas no navegador.\n\nToque no ícone de cadeado/configurações ao lado de klimatek.com.br → Permissões → Notificações → Permitir.');
+        alert('🔕 As notificações foram bloqueadas no navegador.\n\nToque no ícone de cadeado/configurações ao lado de www.grupoamplix.com.br → Permissões → Notificações → Permitir.');
         return;
       }
       try {

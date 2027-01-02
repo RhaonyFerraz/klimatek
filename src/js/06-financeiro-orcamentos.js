@@ -511,7 +511,7 @@
 
       const linkAprov = typeof gerarLinkAprovacaoOrcamento === 'function'
         ? gerarLinkAprovacaoOrcamento(orc)
-        : 'https://klimatek.com.br/';
+        : 'https://www.grupoamplix.com.br/';
       const linkPdf = `${linkAprov}&pdf=1`;
       const itensTexto = (orc.itens || []).map((it, i) =>
         `${i + 1}. ${it.qtd}x ${it.desc} — ${formatarMoedaBR(Number(it.qtd) * Number(it.unit))}`
@@ -528,7 +528,7 @@
         (orc.obs ? `Observações: ${orc.obs}\n` : '') +
         `\n📄 Ver / Baixar PDF do Orçamento:\n${linkPdf}\n\n` +
         `✍️ Aprovar e assinar em 1 clique pelo celular (Pix ou Cartão):\n${linkAprov}\n\n` +
-        `Atenciosamente,\nAMPLIX Climatização & Sistemas HVAC\n📲 Canal Oficial: ${AMPLIX_WA_FORMATADO} • https://klimatek.com.br`;
+        `Atenciosamente,\nAMPLIX Climatização & Sistemas HVAC\n📲 Canal Oficial: ${AMPLIX_WA_FORMATADO} • https://www.grupoamplix.com.br`;
 
       const waUrl = montarUrlWhatsAppPadrao(orc.telefone, corpoProposta);
 
@@ -610,7 +610,7 @@
       const faviconAbsUrl = new URL('imgamplix/favicon-amplix-192.png', window.location.href).href;
       const subtotalBruto = (o.itens || []).reduce((s, it) => s + (Number(it.qtd) * Number(it.unit)), 0);
       const dataEmissaoVal = o.dataEmissao || o.data || obterHojeISO();
-      const linkAprovDireto = `https://klimatek.com.br/?orc=${encodeURIComponent(o.id)}`;
+      const linkAprovDireto = `https://www.grupoamplix.com.br/?orc=${encodeURIComponent(o.id)}`;
 
       const linhasTabela = (o.itens || []).map((it, i) => `
         <tr>
@@ -674,7 +674,7 @@ ${barraAcaoTop}
     <div>
       <img src="${logoAbsUrl}" alt="AMPLIX" style="height:48px;width:auto;display:block;margin-bottom:4px;" />
       ${(() => {
-        const uPdf = (o && o.unidadePerfil) || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'São João da Boa Vista - SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' });
+        const uPdf = (o && o.unidadePerfil) || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX Climatização', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'São João da Boa Vista - SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@grupoamplix.com.br' });
         const subLinha = [uPdf.nome, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : '', uPdf.endereco].filter(Boolean).join(' • ');
         return `<div style="font-size:10.5px;color:#64748b;letter-spacing:0.06em;text-transform:uppercase;font-weight:700;">${escHtml(subLinha || 'Especialistas em Climatização & HVAC')}</div>`;
       })()}
@@ -746,7 +746,7 @@ ${barraAcaoTop}
   <div class="ftr">
     <img src="${logoAbsUrl}" alt="AMPLIX" style="height:22px;width:auto;" />
     ${(() => {
-      const uPdf = (o && o.unidadePerfil) || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { emailAtendimento: 'contato@klimatek.com.br', whatsappAtendimento: '(11) 99869-5746', cidade: 'São João da Boa Vista - SP', cnpj: '26.265.129/0001-15' });
+      const uPdf = (o && o.unidadePerfil) || (typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { emailAtendimento: 'contato@grupoamplix.com.br', whatsappAtendimento: '(11) 99869-5746', cidade: 'São João da Boa Vista - SP', cnpj: '26.265.129/0001-15' });
       const rodape = [uPdf.emailAtendimento, uPdf.whatsappAtendimento, uPdf.cidade || uPdf.endereco, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : ''].filter(Boolean).join(' • ');
       return `<div>${escHtml(rodape)}</div>`;
     })()}
@@ -778,7 +778,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
       if (!o) return;
       const linkAprov = typeof gerarLinkAprovacaoOrcamento === 'function'
         ? gerarLinkAprovacaoOrcamento(o)
-        : `https://klimatek.com.br/?orc=${encodeURIComponent(o.id)}`;
+        : `https://www.grupoamplix.com.br/?orc=${encodeURIComponent(o.id)}`;
       const linkPdf = `${linkAprov}&pdf=1`;
       const itensTxt = (o.itens || []).map(it => `• ${it.qtd}x ${it.desc} — ${formatarMoedaBR(it.qtd * it.unit)}`).join('\n');
       const msg = `Olá *${o.cliente}*! ❄️\nSegue o seu orçamento *AMPLIX Climatização* (${o.id}):\n\n${itensTxt}\n${Number(o.desconto || 0) > 0 ? `\n🎁 Desconto especial: - ${formatarMoedaBR(o.desconto)}` : ''}\n\n💰 *Valor Total: ${formatarMoedaBR(o.total)}*\n💳 Pagamento: ${o.pagamento || 'A combinar'}\n🛡️ Garantia: ${o.garantia || '90 dias com QR Code'}\n📅 Validade: até ${formatarDataBR(o.validade)}\n\n📄 *Ver / Baixar PDF do Orçamento:*\n${linkPdf}\n\n✍️ *Aprovar e Assinar em 1 Clique (Pix ou Cartão):*\n${linkAprov}\n\nSe aprovar, já agendamos nossa equipe técnica!`;
@@ -1010,7 +1010,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
 
   <div class="sig-wrap">
     ${(() => {
-      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX CLIMATIZAÇÃO', cidade: 'São João da Boa Vista - SP', responsavel: 'Rhaony', cnpj: '26.265.129/0001-15', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
+      const uPdf = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX CLIMATIZAÇÃO', cidade: 'São João da Boa Vista - SP', responsavel: 'Rhaony', cnpj: '26.265.129/0001-15', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@grupoamplix.com.br' };
       const rodapeRec = [uPdf.emailAtendimento, uPdf.whatsappAtendimento, uPdf.nome, uPdf.cnpj ? 'CNPJ ' + uPdf.cnpj : ''].filter(Boolean).join(' • ');
       return `
     <div style="font-size:11px;color:#64748b;">
@@ -1148,7 +1148,7 @@ ${abrirNaMesmaAba ? '' : '<script>window.onload = function(){ setTimeout(() => w
         `).join('')
         : `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:14px;">Nenhuma O.S. registrada em ${escHtml(tituloMes)}.</td></tr>`;
 
-      const uPdfFech = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'São João da Boa Vista - SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@klimatek.com.br' };
+      const uPdfFech = typeof obterCabecalhoUnidadePDF === 'function' ? obterCabecalhoUnidadePDF() : { nome: 'AMPLIX', razaoSocial: 'Rhaony Moura Ferraz', cnpj: '26.265.129/0001-15', endereco: 'São João da Boa Vista - SP', whatsappAtendimento: '(11) 99869-5746', emailAtendimento: 'contato@grupoamplix.com.br' };
       const msgContador = encodeURIComponent(
         `📊 *FECHAMENTO MENSAL ${uPdfFech.nome} — ${tituloMes}*\n` +
         `• Razão Social: ${uPdfFech.razaoSocial}${uPdfFech.cnpj ? ' (CNPJ ' + uPdfFech.cnpj + ')' : ''}\n\n` +

@@ -45,7 +45,7 @@ export async function handleIA(request, env, url) {
     }
 
     const systemPrompt =
-      `Você é o Assistente Virtual Oficial da AMPLIX Climatização & Sistemas HVAC (WhatsApp oficial: +55 11 99869-5746, site: https://klimatek.com.br).\n` +
+      `Você é o Assistente Virtual Oficial da AMPLIX Climatização & Sistemas HVAC (WhatsApp oficial: +55 11 99869-5746, site: https://www.grupoamplix.com.br).\n` +
       `REGRAS RIGOROSAS DE PRIVACIDADE (LGPD):\n` +
       `1. Você está atendendo EXCLUSIVAMENTE o cliente autenticado cujos dados estão no JSON abaixo.\n` +
       `2. Informe APENAS dados pertencentes a ESTE cliente. Nunca invente dados e NUNCA revele nem especule informações sobre outros clientes ou dados internos da empresa.\n` +
